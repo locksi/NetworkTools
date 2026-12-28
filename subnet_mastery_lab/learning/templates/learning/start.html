@@ -1,0 +1,17 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>Start Learning</h1>
+<section class="card">
+  {% if diagnostic_done %}
+    <p>Your weakest topic right now is <b>{{ topic }}</b>. You will get a problem first; an explanation appears only if you need it.</p>
+    <form method="post">{% csrf_token %}<button>Give me a problem</button></form>
+  {% else %}
+    <p>First find out what you already know: 12 questions, no hints.</p>
+    <a class="button" href="{% url 'diagnostic' %}">Go to the diagnostic</a>
+  {% endif %}
+</section>
+<section class="card">
+  <h2>How each topic is learned</h2>
+  <p class="cycle">Attempt → Targeted explanation → Visualize → Reconstruct → Practice → Retest</p>
+</section>
+{% endblock %}

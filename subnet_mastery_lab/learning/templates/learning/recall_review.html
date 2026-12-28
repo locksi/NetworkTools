@@ -1,0 +1,12 @@
+{% extends "learning/base.html" %}
+{% load static %}
+{% block content %}
+<p class="muted">Active recall · question {{ attempt.position }} of {{ length }}</p>
+<section class="card">
+  <h1 class="question">{{ prompt }}</h1>
+  <p class="{% if attempt.is_correct %}ok{% else %}bad{% endif %}" role="status">{{ attempt.outcome_label }} · you answered <span class="mono">{{ attempt.last_answer|default:"I don't know" }}</span></p>
+  <p><a class="button" href="{% url 'recall_session' session.pk %}" autofocus>{% if session.completed_at %}See the summary{% else %}Next question{% endif %}</a></p>
+  {% include "learning/_solution.html" %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'learning/js/viz.js' %}"></script>{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>Diagnostic assessment</h1>
+<section class="card">
+  <p>12 questions on CIDR, subnet masks, network and broadcast addresses, and host counts, from easy to harder.</p>
+  <ul>
+    <li>No hints and no calculator. Work it out on paper if you like.</li>
+    <li>Choose “I don't know” instead of guessing.</li>
+    <li>Results and explanations appear at the end. You can close the browser and resume.</li>
+  </ul>
+  <form method="post">{% csrf_token %}<button name="start" value="1">{% if previous %}Take it again{% else %}Begin{% endif %}</button></form>
+  {% if previous %}<p><a href="{% url 'diagnostic_result' previous.pk %}">See your last results</a></p>{% endif %}
+</section>
+{% endblock %}

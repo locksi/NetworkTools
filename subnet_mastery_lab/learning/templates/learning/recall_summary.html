@@ -1,0 +1,8 @@
+{% extends "learning/base.html" %}
+{% load static %}
+{% block content %}
+<h1>Recall set: {{ score }} / {{ total }} independently correct</h1>
+<p><a class="button" href="{% url 'recall' %}">New set</a> <a class="button secondary" href="{% url 'dashboard' %}">Dashboard</a></p>
+{% for item in items %}{% include "learning/_review_item.html" %}{% endfor %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'learning/js/viz.js' %}"></script>{% endblock %}

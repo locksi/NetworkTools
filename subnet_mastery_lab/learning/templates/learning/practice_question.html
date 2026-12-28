@@ -1,0 +1,26 @@
+{% extends "learning/base.html" %}
+{% load static %}
+{% block content %}
+<p class="muted">Practice · {{ attempt.topic_label }} · {{ attempt.difficulty }}</p>
+<section class="card">
+  <h1 class="question">{{ prompt }}</h1>
+  {% if attempt.is_open %}
+    {% if attempt.submissions %}<p class="bad" role="status">Not quite: <span class="mono">{{ attempt.last_answer }}</span> is incorrect. One more try.</p>{% endif %}
+    {% if attempt.hint %}<p class="hint"><b>Hint.</b> {{ attempt.hint }}</p>{% endif %}
+    {% include "learning/_answer_form.html" with mode="practice" %}
+    <p class="muted">Using a hint, a second try or the Visual Subnet Lab counts as assisted.</p>
+  {% else %}
+    <p class="{% if attempt.is_correct %}ok{% else %}bad{% endif %}" role="status">{{ attempt.outcome_label }}{% if attempt.last_answer %} · you answered <span class="mono">{{ attempt.last_answer }}</span>{% endif %}</p>
+    <div class="row">
+      <form method="post" action="{% url 'practice_similar' attempt.pk %}">{% csrf_token %}<button autofocus>Try a similar question</button></form>
+      <a class="button secondary" href="{% url 'practice' %}">Change type or difficulty</a>
+    </div>
+    {% if attempt.independent %}
+      <details><summary>Show the working</summary>{% include "learning/_solution.html" %}</details>
+    {% else %}
+      {% include "learning/_solution.html" %}
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'learning/js/viz.js' %}"></script>{% endblock %}

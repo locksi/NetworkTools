@@ -1,0 +1,20 @@
+{% extends "learning/base.html" %}
+{% load static %}
+{% block content %}
+<h1>Visual Subnet Lab</h1>
+<section class="card">
+  <form method="get" id="explorer" data-api="{% url 'subnet_api' %}" novalidate>
+    <div class="row">
+      <label>IPv4 address <input name="ip" id="ip" value="{{ form.data.ip }}" autocomplete="off" spellcheck="false" inputmode="decimal"></label>
+      <label>CIDR prefix <input name="prefix" id="prefix" value="{{ form.data.prefix }}" autocomplete="off" inputmode="numeric" size="3"></label>
+      <button>Calculate</button>
+    </div>
+    <label class="slider">Prefix slider <input type="range" id="slider" min="0" max="32" value="{{ form.data.prefix }}"></label>
+  </form>
+  <div id="errors" class="bad" role="alert">{% for field, errors in form.errors.items %}{% for e in errors %}<p>{{ e }}</p>{% endfor %}{% endfor %}</div>
+</section>
+<noscript><p class="notice">Turn on JavaScript to see the diagram.</p></noscript>
+<div class="viz" id="explorer-viz" data-source="explorer-data" aria-live="polite"></div>
+{{ viz|json_script:"explorer-data" }}
+{% endblock %}
+{% block scripts %}<script src="{% static 'learning/js/viz.js' %}"></script>{% endblock %}

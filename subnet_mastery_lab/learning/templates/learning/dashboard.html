@@ -1,0 +1,82 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>Dashboard</h1>
+
+{% if not diagnostic %}
+<section class="card callout">
+  <h2>Start with a 12-question diagnostic</h2>
+  <p>No hints, and “I don't know” is a perfectly good answer. It sets your baseline by topic.</p>
+  <a class="button" href="{% url 'diagnostic' %}">Start the diagnostic</a>
+</section>
+{% else %}
+<p><a class="button" href="{% url 'start' %}">Continue learning</a> <a class="button secondary" href="{% url 'recall' %}">Test recall</a></p>
+{% endif %}
+
+<div class="stats">
+  <div class="stat"><span>Current level</span><strong>{{ level }}</strong></div>
+  <div class="stat"><span>Diagnostic score</span><strong>{% if diagnostic %}{{ diagnostic.score }} / {{ diagnostic.total }}{% else %}—{% endif %}</strong>
+    {% if first_diagnostic %}<small>first attempt: {{ first_diagnostic.score }} / {{ first_diagnostic.total }}</small>{% endif %}</div>
+  <div class="stat"><span>Questions attempted</span><strong>{{ overall.attempted }}</strong><small>practice and recall</small></div>
+  <div class="stat"><span>Correct / incorrect</span><strong>{{ overall.correct }} / {{ overall.incorrect }}</strong></div>
+  <div class="stat"><span>Practice accuracy</span><strong>{% if overall.attempted %}{{ overall.accuracy }}%{% else %}—{% endif %}</strong>
+    <small>{% if overall.attempted %}independent: {{ overall.independent_accuracy }}%{% endif %}</small></div>
+  <div class="stat"><span>Independent / assisted</span><strong>{{ overall.unassisted }} / {{ overall.assisted }}</strong>
+    <small>correct: {{ overall.independent }} independent, {{ overall.assisted_correct }} assisted</small></div>
+  <div class="stat"><span>Average solving time</span><strong>{% if average_seconds is not None %}{{ average_seconds }} s{% else %}—{% endif %}</strong></div>
+  <div class="stat"><span>Time on questions</span><strong>{{ study_minutes }} min</strong></div>
+  <div class="stat"><span>Learning streak</span><strong>{{ streak }} day{{ streak|pluralize }}</strong></div>
+  <div class="stat"><span>Topics mastered</span><strong>{{ mastered }} / {{ topic_count }}</strong><small>mastery readiness</small></div>
+  <div class="stat"><span>Reviews due</span><strong>—</strong><small>scheduled reviews are upcoming</small></div>
+</div>
+
+<section class="card">
+  <h2>Proficiency by topic</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Topic</th><th>Status</th><th>Independent accuracy, last 10</th><th>All answers</th><th>Diagnostic</th></tr></thead>
+    <tbody>
+    {% for t in topics %}
+      <tr>
+        <th scope="row">{{ t.title }}</th>
+        <td>{{ t.status }}</td>
+        <td>{% if t.rolling is not None %}<span class="meter" aria-hidden="true"><span style="width: {{ t.rolling }}%"></span></span> {{ t.rolling }}%{% else %}—{% endif %}</td>
+        <td>{% if t.attempted %}{{ t.correct }} of {{ t.attempted }} ({{ t.accuracy }}%){% else %}—{% endif %}</td>
+        <td>{% if t.diagnostic is not None %}{{ t.diagnostic }}%{% else %}—{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="muted">A topic is <b>mastered</b> when at least 5 practice or recall questions have been answered, 90% or more of the last 10 were independently correct, and those correct answers span at least two different days.</p>
+</section>
+
+<div class="columns">
+  <section class="card">
+    <h2>Common mistakes</h2>
+    {% if mistakes %}
+      <ul class="plain">{% for label, count in mistakes %}<li><span>{{ label }}</span> <b>{{ count }}</b></li>{% endfor %}</ul>
+      <a href="{% url 'mistakes' %}">Review them</a>
+    {% else %}<p class="muted">None recorded yet.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Recent sessions</h2>
+    {% if sessions %}
+      <ul class="plain">{% for s in sessions %}
+        <li><span>{{ s.session.get_mode_display }}{% if s.session.difficulty %}, {{ s.session.difficulty }}{% endif %}<br><small class="muted">{{ s.session.started_at|date:"j M Y, H:i" }}</small></span>
+            <b>{{ s.correct }} / {{ s.attempted }}</b></li>
+      {% endfor %}</ul>
+    {% else %}<p class="muted">No sessions yet.</p>{% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>Curriculum</h2>
+  <ol class="modules">
+  {% for module in modules %}
+    <li><b>{{ module.title }}</b>
+      <ul>{% for topic in module.topics.all %}<li>{{ topic.title }}{% if not topic.practice_slug %} <span class="tag">upcoming</span>{% endif %}</li>{% endfor %}</ul>
+    </li>
+  {% endfor %}
+  </ol>
+</section>
+{% endblock %}

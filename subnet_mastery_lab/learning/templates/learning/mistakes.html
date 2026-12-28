@@ -1,0 +1,12 @@
+{% extends "learning/base.html" %}
+{% load static %}
+{% block content %}
+<h1>Review My Mistakes</h1>
+{% if items %}
+  <p class="muted">{{ total }} mistake{{ total|pluralize }} recorded. The latest 25 questions are shown. Try to solve each again before opening it.</p>
+  {% for item in items %}{% include "learning/_review_item.html" with show_retry=True %}{% endfor %}
+{% else %}
+  <section class="card"><p>No mistakes recorded yet.</p><a class="button" href="{% url 'practice' %}">Practise</a></section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'learning/js/viz.js' %}"></script>{% endblock %}

@@ -1,0 +1,35 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Subnet Mastery Lab{% endblock %}</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{% static 'learning/css/app.css' %}">
+  <script src="{% static 'learning/js/app.js' %}"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="brand" href="{% url 'dashboard' %}">Subnet Mastery Lab</a>
+    <button type="button" id="theme-toggle" class="ghost">Light / dark</button>
+    {% with here=request.resolver_match.url_name %}
+    <nav aria-label="Main">
+      <a href="{% url 'dashboard' %}" {% if here == "dashboard" %}aria-current="page"{% endif %}>Dashboard</a>
+      <a href="{% url 'start' %}" {% if here == "start" or here == "diagnostic" %}aria-current="page"{% endif %}>Start Learning</a>
+      <a href="{% url 'practice' %}" {% if here == "practice" or here == "practice_question" %}aria-current="page"{% endif %}>Practice Subnetting</a>
+      <a href="{% url 'explorer' %}" {% if here == "explorer" %}aria-current="page"{% endif %}>Visual Subnet Lab</a>
+      <a href="{% url 'recall' %}" {% if here == "recall" or here == "recall_session" %}aria-current="page"{% endif %}>Active Recall</a>
+      <a href="{% url 'mistakes' %}" {% if here == "mistakes" %}aria-current="page"{% endif %}>Review My Mistakes</a>
+      <a href="{% url 'challenge' %}" class="soon">Challenge Mode <small>upcoming</small></a>
+      <a href="{% url 'mastery' %}" class="soon">Test My Mastery <small>upcoming</small></a>
+    </nav>
+    {% endwith %}
+  </header>
+  <main id="main">
+    {% for message in messages %}<p class="notice">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

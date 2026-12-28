@@ -1,0 +1,8 @@
+<details class="card">
+  <summary>{% if item.attempt.is_correct %}<span class="ok">✓ Correct</span>{% else %}<span class="bad">✗ Incorrect</span>{% endif %}
+    {{ item.prompt }}</summary>
+  <p>Your answer: <span class="mono">{{ item.attempt.last_answer|default:"I don't know" }}</span></p>
+  {% if item.mistakes %}<ul>{% for label, submitted in item.mistakes %}<li>{{ label }}{% if submitted %}: <span class="mono">{{ submitted }}</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% include "learning/_solution.html" with attempt=item.attempt correct_answer=item.correct_answer steps=item.steps viz=item.viz example_only=item.example_only viz_id=item.viz_id %}
+  {% if show_retry %}<form method="post" action="{% url 'mistake_retry' item.attempt.pk %}">{% csrf_token %}<button>Practise a similar question</button></form>{% endif %}
+</details>

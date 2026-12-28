@@ -1,0 +1,10 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<p class="muted">Active recall · question {{ attempt.position }} of {{ length }}</p>
+<progress max="{{ length }}" value="{{ attempt.position|add:'-1' }}"></progress>
+<section class="card">
+  <h1 class="question">{{ prompt }}</h1>
+  {% include "learning/_answer_form.html" with mode="recall" %}
+</section>
+<form method="post">{% csrf_token %}<button name="end" value="1" class="ghost">End this set early</button></form>
+{% endblock %}

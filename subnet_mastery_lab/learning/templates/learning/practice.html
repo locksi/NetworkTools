@@ -1,0 +1,16 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>Practice Subnetting</h1>
+{% if unfinished %}<p class="notice">You have an unfinished question. <a href="{% url 'practice_question' unfinished.pk %}">Resume it</a></p>{% endif %}
+<section class="card">
+  <p>You get two tries. A hint appears after a wrong first try, and a worked solution after a second.</p>
+  <form method="post" class="setup">
+    {% csrf_token %}
+    <p>{{ form.qtype.label_tag }} {{ form.qtype }}</p>
+    <p>{{ form.difficulty.label_tag }} {{ form.difficulty }}</p>
+    {{ form.non_field_errors }}{{ form.qtype.errors }}{{ form.difficulty.errors }}
+    <button>Start</button>
+  </form>
+  <p class="muted">Beginner: /24–/26. Intermediate: /27–/30. Advanced: boundaries in the 2nd and 3rd octets.</p>
+</section>
+{% endblock %}

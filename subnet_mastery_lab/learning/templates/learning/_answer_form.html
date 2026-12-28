@@ -1,0 +1,18 @@
+<form method="post" class="answer">
+  {% csrf_token %}
+  <input type="hidden" name="attempt" value="{{ attempt.pk }}">
+  <label for="{{ form.answer.id_for_label }}">Your answer <small class="muted">{{ answer_format }}</small></label>
+  <div class="row">
+    {{ form.answer }}
+    <button type="submit">Submit</button>
+  </div>
+  {{ form.answer.errors }}
+  <div class="row">
+    {% if mode == "practice" %}
+      {% if not attempt.hint %}<button type="submit" name="hint" value="1" class="ghost" formnovalidate>Show a hint</button>{% endif %}
+      <button type="submit" name="solution" value="1" class="ghost" formnovalidate>Show the solution</button>
+    {% else %}
+      <button type="submit" name="dont_know" value="1" class="ghost" formnovalidate>I don't know</button>
+    {% endif %}
+  </div>
+</form>

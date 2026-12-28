@@ -1,0 +1,9 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<p class="muted">Diagnostic · question {{ attempt.position }} of 12</p>
+<progress max="12" value="{{ attempt.position|add:'-1' }}"></progress>
+<section class="card">
+  <h1 class="question">{{ prompt }}</h1>
+  {% include "learning/_answer_form.html" with mode="diagnostic" %}
+</section>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "learning/base.html" %}
+{% load static %}
+{% block content %}
+<h1>Your baseline: {{ result.score }} / {{ result.total }}</h1>
+<section class="card">
+  <table>
+    <thead><tr><th>Topic</th><th>Score</th><th>Assessment</th></tr></thead>
+    <tbody>{% for t in topics %}<tr><th scope="row">{{ t.title }}</th><td>{{ t.correct }} / {{ t.total }} ({{ t.percent }}%)</td><td>{{ t.level }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p>{% if weak %}Focus next on: <b>{{ weak|join:", " }}</b>.{% else %}Every question was correct. Try harder practice and active recall to confirm it lasts.{% endif %}</p>
+  <p class="muted">Two or three questions per topic is a starting estimate, not proof of mastery.</p>
+  <form method="post" action="{% url 'start' %}">{% csrf_token %}<button>Start focused practice</button></form>
+</section>
+<h2>Explanations</h2>
+{% for item in items %}{% include "learning/_review_item.html" %}{% endfor %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'learning/js/viz.js' %}"></script>{% endblock %}

@@ -1,0 +1,141 @@
+from django.conf import settings
+from django.db import models
+
+from .services import question_generator as generator
+
+
+class LearnerProfile(models.Model):
+    """The single local learner. ``user`` is unused until authentication is added."""
+
+    name = models.CharField(max_length=80, default="Learner")
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+    @classmethod
+    def local(cls):
+        profile, _ = cls.objects.get_or_create(pk=1)
+        return profile
+
+
+class LearningModule(models.Model):
+    number = models.PositiveSmallIntegerField(unique=True)
+    title = models.CharField(max_length=80)
+
+    class Meta:
+        ordering = ["number"]
+
+    def __str__(self):
+        return f"Module {self.number}: {self.title}"
+
+
+class LearningTopic(models.Model):
+    module = models.ForeignKey(LearningModule, related_name="topics", on_delete=models.CASCADE)
+    title = models.CharField(max_length=120)
+    # Set for topics that can be practised now; blank means "upcoming".
+    practice_slug = models.SlugField(blank=True)
+    order = models.PositiveSmallIntegerField()
+
+    class Meta:
+        ordering = ["module__number", "order"]
+
+    def __str__(self):
+        return self.title
+
+
+class PracticeSession(models.Model):
+    class Mode(models.TextChoices):
+        DIAGNOSTIC = "diagnostic", "Diagnostic"
+        PRACTICE = "practice", "Practice"
+        RECALL = "recall", "Active recall"
+
+    learner = models.ForeignKey(LearnerProfile, related_name="sessions", on_delete=models.CASCADE)
+    mode = models.CharField(max_length=12, choices=Mode.choices)
+    difficulty = models.CharField(max_length=12, blank=True)
+    started_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-started_at", "-pk"]
+
+
+class QuestionAttempt(models.Model):
+    """One question shown to the learner, from creation to its final outcome.
+
+    The correct answer is deliberately not stored: the subnet engine derives it.
+    """
+
+    session = models.ForeignKey(PracticeSession, related_name="attempts", on_delete=models.CASCADE)
+    position = models.PositiveSmallIntegerField(default=1)
+    qtype = models.CharField(max_length=16)
+    topic = models.CharField(max_length=16)
+    difficulty = models.CharField(max_length=12)
+    ip = models.GenericIPAddressField(protocol="IPv4")
+    prefix = models.PositiveSmallIntegerField()
+    hosts_needed = models.PositiveIntegerField(null=True, blank=True)
+
+    submissions = models.PositiveSmallIntegerField(default=0)
+    first_answer = models.CharField(max_length=64, blank=True)
+    last_answer = models.CharField(max_length=64, blank=True)
+    hint = models.TextField(blank=True)
+    help_used = models.BooleanField(default=False)
+    is_correct = models.BooleanField(null=True)  # null while the question is open
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    shown_at = models.DateTimeField(null=True, blank=True)
+    answered_at = models.DateTimeField(null=True, blank=True)
+    seconds = models.PositiveIntegerField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["session_id", "position"]
+        constraints = [
+            models.UniqueConstraint(fields=["session", "position"], name="unique_position_per_session")
+        ]
+
+    @property
+    def is_open(self):
+        return self.is_correct is None
+
+    @property
+    def independent(self):
+        """Correct on the first submission with no hint or other help."""
+        return bool(self.is_correct) and not self.help_used and self.submissions == 1
+
+    @property
+    def outcome_label(self):
+        if self.is_open:
+            return "Open"
+        if self.independent:
+            return "Correct (independent)"
+        if self.is_correct:
+            return "Correct (assisted)"
+        return "Incorrect"
+
+    @property
+    def topic_label(self):
+        return generator.TOPICS[self.topic]
+
+
+class DiagnosticResult(models.Model):
+    session = models.OneToOneField(PracticeSession, related_name="result", on_delete=models.CASCADE)
+    score = models.PositiveSmallIntegerField()
+    total = models.PositiveSmallIntegerField()
+    by_topic = models.JSONField()  # {topic: [correct, total]}
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+
+class ConceptMistake(models.Model):
+    attempt = models.ForeignKey(QuestionAttempt, related_name="mistakes", on_delete=models.CASCADE)
+    category = models.CharField(max_length=32)
+    submitted = models.CharField(max_length=64, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]

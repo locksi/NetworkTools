@@ -1,0 +1,15 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>Active Recall</h1>
+<section class="card">
+  <p>{{ length }} mixed questions from memory. No formulas, hints or calculator, and one try each. The answer and explanation appear only after you submit.</p>
+  {% if session %}
+    <p><a class="button" href="{% url 'recall_session' session.pk %}">Resume your unfinished set</a></p>
+  {% else %}
+    <form method="post" class="setup">{% csrf_token %}
+      <p>{{ form.difficulty.label_tag }} {{ form.difficulty }}</p>{{ form.difficulty.errors }}
+      <button>Start a recall set</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

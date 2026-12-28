@@ -1,0 +1,9 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>Locked during your assessment</h1>
+<section class="card">
+  <p>This page would give away answers while a {{ lock.get_mode_display|lower }} set is unfinished, so it stays closed until you finish or end it.</p>
+  {% if lock.mode == "diagnostic" %}<a class="button" href="{% url 'diagnostic' %}">Return to the diagnostic</a>
+  {% else %}<a class="button" href="{% url 'recall_session' lock.pk %}">Return to active recall</a>{% endif %}
+</section>
+{% endblock %}
