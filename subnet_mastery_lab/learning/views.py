@@ -5,6 +5,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
+from . import learning_config as config
 from .forms import DifficultyForm, PracticeSetupForm, SubnetForm
 from .models import (
     ConceptMistake,
@@ -18,6 +19,7 @@ from .services import challenges
 from .services import kinds
 from .services import lessons
 from .services import progress_tracker as tracker
+from .services import spaced_repetition as spacing
 from .services.visualization import subnet_data
 
 Mode = PracticeSession.Mode
@@ -37,6 +39,7 @@ def dashboard(request):
     learner = LearnerProfile.local()
     context = tracker.dashboard(learner)
     context["curriculum"] = lessons.overview(learner)
+    context["study_lengths"] = config.SESSION_LENGTHS
     context["challenge_results"] = challenges.results(learner, limit=4)
     return render(request, "learning/dashboard.html", context)
 
@@ -48,13 +51,15 @@ def start_learning(request):
     if request.method == "POST":
         if not diagnostic_done:
             return redirect("diagnostic")
-        return new_practice(learner, "weakest", "beginner")
+        return new_practice(learner, "weakest", "adaptive")
     topic = tracker.weakest_topic(learner) if diagnostic_done else None
     return render(
         request,
         "learning/start.html",
         {"diagnostic_done": diagnostic_done, "topic": kinds.ALL_TOPICS.get(topic),
-         "recommended": lessons.overview(learner)["recommended"]},
+         "recommended": lessons.overview(learner)["recommended"],
+         "pick": tracker.priorities(learner, include_due=False)[0] if diagnostic_done else None,
+         "due_count": len(spacing.due(learner))},
     )
 
 
@@ -130,7 +135,10 @@ TOPIC_DEFAULT = {"cidr": "host_bits", "mask": "mask", "network": "network", "bro
 
 def new_practice(learner, qtype, difficulty):
     if qtype == "weakest":
-        qtype = TOPIC_DEFAULT[tracker.weakest_topic(learner)]
+        topic = tracker.weakest_topic(learner)
+        qtype = TOPIC_DEFAULT[topic]
+        if difficulty == "adaptive":
+            difficulty = tracker.priorities(learner, include_due=False)[0]["difficulty"]
     attempt = tracker.start_practice(learner, qtype, difficulty)
     return redirect("practice_question", pk=attempt.pk)
 

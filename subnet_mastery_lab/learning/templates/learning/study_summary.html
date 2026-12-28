@@ -1,0 +1,29 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>{% if session.mode == "review" %}Review{% else %}Session{% endif %} summary</h1>
+<div class="stats">
+  <div class="stat"><span>Questions attempted</span><strong>{{ summary.attempted }}</strong></div>
+  <div class="stat"><span>Independent correct</span><strong>{{ summary.independent }}</strong></div>
+  <div class="stat"><span>Assisted correct</span><strong>{{ summary.assisted }}</strong></div>
+  <div class="stat"><span>Incorrect</span><strong>{{ summary.incorrect }}</strong></div>
+  <div class="stat"><span>Reviews completed</span><strong>{{ summary.reviews_done }}</strong></div>
+</div>
+<section class="card">
+  <h2>Topics improved</h2>
+  <p>{% if summary.improved %}{{ summary.improved|join:", " }}{% else %}None measurably this time. A rise is only shown where there were at least 3 earlier answers.{% endif %}</p>
+  <h2>Topics requiring revision</h2>
+  <p>{% if summary.revise %}{{ summary.revise|join:", " }}{% else %}No misses in this session.{% endif %}</p>
+</section>
+<section class="card">
+  <h2>Upcoming reviews</h2>
+  {% if summary.upcoming %}<ul class="plain">{% for title, due in summary.upcoming %}<li><span>{{ title }}</span><b>{{ due|date:"D j M, H:i" }}</b></li>{% endfor %}</ul>
+  {% else %}<p class="muted">None scheduled yet.</p>{% endif %}
+</section>
+<section class="card callout">
+  <h2>Next</h2>
+  <p>{{ summary.action.2 }}</p>
+  <a class="button" href="{% url summary.action.1 %}">{{ summary.action.0 }}</a>
+  <a class="button secondary" href="{% url 'dashboard' %}">Dashboard</a>
+</section>
+{% if reasons %}<details class="card"><summary>Why these questions were chosen</summary><ul>{% for r in reasons %}<li>{{ r }}</li>{% endfor %}</ul></details>{% endif %}
+{% endblock %}

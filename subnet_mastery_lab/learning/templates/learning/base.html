@@ -17,6 +17,8 @@
     <nav aria-label="Main">
       <a href="{% url 'dashboard' %}" {% if here == "dashboard" %}aria-current="page"{% endif %}>Dashboard</a>
       <a href="{% url 'start' %}" {% if here == "start" or here == "diagnostic" %}aria-current="page"{% endif %}>Start Learning</a>
+      <a href="{% url 'study' %}" {% if here == "study" or here == "study_play" %}aria-current="page"{% endif %}>Smart Study</a>
+      <a href="{% url 'review' %}" {% if here == "review" %}aria-current="page"{% endif %}>Reviews Due</a>
       <a href="{% url 'curriculum' %}" {% if here == "curriculum" or here == "lesson" %}aria-current="page"{% endif %}>Curriculum</a>
       <a href="{% url 'practice' %}" {% if here == "practice" or here == "practice_question" %}aria-current="page"{% endif %}>Practice Subnetting</a>
       <a href="{% url 'binary' %}" {% if here == "binary" %}aria-current="page"{% endif %}>Binary Training</a>

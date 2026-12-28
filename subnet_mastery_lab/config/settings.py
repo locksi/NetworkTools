@@ -68,12 +68,16 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": os.environ.get("SUBNET_LAB_DB", BASE_DIR / "db.sqlite3"),
+        # Take the write lock when a transaction starts, so two requests cannot
+        # both read a question as open and then both grade it.
+        "OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 20},
     }
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LANGUAGE_CODE = "en-us"
-TIME_ZONE = "UTC"  # the browser's zone is applied per request by the middleware
+# Used until the browser reports its own zone (see learning.middleware).
+TIME_ZONE = os.environ.get("SUBNET_LAB_TIME_ZONE", "America/Jamaica")
 USE_I18N = False
 USE_TZ = True
 STATIC_URL = "static/"

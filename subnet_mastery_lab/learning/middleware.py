@@ -1,5 +1,6 @@
 import zoneinfo
 
+from django.conf import settings
 from django.utils import timezone
 
 
@@ -14,7 +15,7 @@ class BrowserTimezoneMiddleware:
 
     def __call__(self, request):
         try:
-            timezone.activate(zoneinfo.ZoneInfo(request.COOKIES.get("tz", "UTC")))
+            timezone.activate(zoneinfo.ZoneInfo(request.COOKIES.get("tz") or settings.TIME_ZONE))
         except (zoneinfo.ZoneInfoNotFoundError, ValueError, OSError):
             timezone.deactivate()
         try:

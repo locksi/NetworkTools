@@ -154,3 +154,9 @@ fieldset { border: 1px solid var(--line); border-radius: .55rem; margin: .6rem 0
   nav a { white-space: nowrap; }
   .top > * { min-width: 0; }
 }
+
+/* Milestone 3 */
+.plain li > .tag { align-self: center; }
+.is-review { border-left: .35rem solid var(--accent); }
+.big { font-size: 1.8rem; }
+td.muted { font-size: .82rem; min-width: 12rem; }

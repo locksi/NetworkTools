@@ -2,12 +2,15 @@
 {% block content %}
 <h1>Locked during your assessment</h1>
 <section class="card">
-  <p>This page would give away answers while a {{ lock.get_mode_display|lower }}{% if lock.mode == "lesson" %} knowledge check{% elif lock.mode != "challenge" %} set{% endif %} is unfinished, so it stays closed until you finish or end it.</p>
+  <p>This page would give away answers while a {{ lock.get_mode_display|lower }}{% if lock.mode == "lesson" %} knowledge check{% elif lock.mode == "recall" or lock.mode == "diagnostic" %} set{% endif %} is unfinished, so it stays closed until you finish or end it.</p>
   {% if lock.mode == "diagnostic" %}<a class="button" href="{% url 'diagnostic' %}">Return to the diagnostic</a>
   {% elif lock.mode == "challenge" %}<a class="button" href="{% url 'challenge_play' lock.pk %}">Return to the challenge</a>
   {% elif lock.mode == "lesson" %}
     <a class="button" href="{% url 'lesson' lock_lesson.slug %}?step=check">Return to the knowledge check</a>
     <form method="post" action="{% url 'lesson' lock_lesson.slug %}">{% csrf_token %}<input type="hidden" name="step" value="check"><button name="abandon" value="1" class="ghost">Abandon the check</button></form>
+  {% elif lock.mode == "review" or lock.mode == "smart" %}
+    <a class="button" href="{% url 'study_play' lock.pk %}">Return to the session</a>
+    <form method="post" action="{% url 'study_play' lock.pk %}">{% csrf_token %}<button name="stop" value="1" class="ghost">Stop the session</button></form>
   {% else %}<a class="button" href="{% url 'recall_session' lock.pk %}">Return to active recall</a>{% endif %}
 </section>
 {% endblock %}

@@ -1,0 +1,23 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>Smart Study</h1>
+{% if session %}
+<section class="card callout">
+  <p>You paused a session. Your answers so far are saved.</p>
+  <a class="button" href="{% url 'study_play' session.pk %}">Resume</a>
+</section>
+{% else %}
+<section class="card">
+  <p>Questions are chosen from your own records: due reviews first, then weak concepts, something new, and a short recap without help. Times are planning guides; nothing is cut off.</p>
+  <form method="post" class="row">{% csrf_token %}
+    {% for o in options %}<button name="length" value="{{ o.key }}">{{ o.label }} · about {{ o.minutes }} min</button>{% endfor %}
+  </form>
+  <ul class="muted">{% for o in options %}<li>{{ o.label }}: {{ o.count }} questions, {% if o.timed %}estimated from your recent pace{% else %}a default until there is more timing data{% endif %}.</li>{% endfor %}</ul>
+</section>
+{% endif %}
+<section class="card">
+  <h2>What it will focus on</h2>
+  {% if reviews.count %}<p>{{ reviews.count }} review{{ reviews.count|pluralize }} due.</p>{% endif %}
+  <ul>{% for p in priorities %}<li><b>{{ p.title }}</b> ({{ p.difficulty }}): {{ p.reason }}</li>{% endfor %}</ul>
+</section>
+{% endblock %}

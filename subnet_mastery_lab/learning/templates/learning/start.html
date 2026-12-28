@@ -3,7 +3,9 @@
 <h1>Start Learning</h1>
 <section class="card">
   {% if diagnostic_done %}
+    {% if due_count %}<p class="notice">{{ due_count }} review{{ due_count|pluralize }} due. <a href="{% url 'review' %}">Do those first</a>.</p>{% endif %}
     <p>Your weakest topic right now is <b>{{ topic }}</b>. You will get a problem first; an explanation appears only if you need it.</p>
+    {% if pick %}<p class="muted">{{ pick.reason }} Level: {{ pick.difficulty }}.</p>{% endif %}
     <form method="post">{% csrf_token %}<button>Give me a problem</button></form>
   {% else %}
     <p>First find out what you already know: 12 questions, no hints.</p>

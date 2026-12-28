@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import models
 
@@ -52,6 +54,8 @@ class PracticeSession(models.Model):
         RECALL = "recall", "Active recall"
         LESSON = "lesson", "Lesson"
         CHALLENGE = "challenge", "Challenge"
+        REVIEW = "review", "Scheduled review"
+        SMART = "smart", "Smart Study"
 
     learner = models.ForeignKey(LearnerProfile, related_name="sessions", on_delete=models.CASCADE)
     mode = models.CharField(max_length=12, choices=Mode.choices)
@@ -61,6 +65,14 @@ class PracticeSession(models.Model):
 
     class Meta:
         ordering = ["-started_at", "-pk"]
+        constraints = [
+            # A double click or two tabs cannot open two review or Smart Study sessions.
+            models.UniqueConstraint(
+                fields=["learner", "mode"],
+                condition=models.Q(mode__in=["review", "smart"], completed_at__isnull=True),
+                name="one_open_study_session",
+            )
+        ]
 
 
 class QuestionAttempt(models.Model):
@@ -181,3 +193,48 @@ class ChallengeResult(models.Model):
 
     class Meta:
         ordering = ["-completed_at", "-pk"]
+
+
+class ConceptReviewSchedule(models.Model):
+    """When a concept (topic) is next due, and the evidence gathered by its reviews."""
+
+    learner = models.ForeignKey(LearnerProfile, related_name="review_schedules", on_delete=models.CASCADE)
+    topic = models.CharField(max_length=16)
+    stage = models.PositiveSmallIntegerField(default=0)  # current rung of the interval ladder
+    due_at = models.DateTimeField()
+    learned_at = models.DateTimeField()  # first scored answer
+    last_reviewed_at = models.DateTimeField(null=True, blank=True)
+    last_success_at = models.DateTimeField(null=True, blank=True)
+    successes = models.PositiveIntegerField(default=0)  # successful review stages, ever
+    failures = models.PositiveIntegerField(default=0)
+    consecutive_failures = models.PositiveSmallIntegerField(default=0)
+    longest_delay = models.DurationField(default=timedelta)  # latest success since learning
+    focus_prefix = models.PositiveSmallIntegerField(null=True, blank=True)
+    version = models.PositiveIntegerField(default=0)  # bumps each time a review is applied
+
+    class Meta:
+        ordering = ["due_at"]
+        constraints = [models.UniqueConstraint(fields=["learner", "topic"], name="one_schedule_per_concept")]
+
+
+class ReviewAttempt(models.Model):
+    """Marks a question as a scheduled review and records what it did to the schedule."""
+
+    schedule = models.ForeignKey(ConceptReviewSchedule, related_name="reviews", on_delete=models.CASCADE)
+    attempt = models.OneToOneField(QuestionAttempt, related_name="review", on_delete=models.CASCADE)
+    version = models.PositiveIntegerField()
+    stage_before = models.PositiveSmallIntegerField()
+    stage_after = models.PositiveSmallIntegerField(null=True, blank=True)
+    due_before = models.DateTimeField()
+    next_due = models.DateTimeField(null=True, blank=True)
+    outcome = models.CharField(max_length=12, blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)  # set once, when applied
+
+
+class AdaptiveStudySession(models.Model):
+    """Why a Smart Study session was composed as it was, and where accuracy stood."""
+
+    session = models.OneToOneField(PracticeSession, related_name="study", on_delete=models.CASCADE)
+    length = models.CharField(max_length=12)
+    reasons = models.JSONField(default=list)
+    baseline = models.JSONField(default=dict)  # {topic: independent accuracy before}

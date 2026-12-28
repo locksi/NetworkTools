@@ -55,7 +55,7 @@ def prompt(question):
 
 def answer_format(qtype):
     if qtype in ("network", "broadcast", "mask"):
-        return "Dotted decimal, e.g. 10.0.0.0"
+        return "Dotted decimal, e.g. 203.0.113.0"
     if qtype in ("prefix", "fit_hosts"):
         return "A prefix, e.g. /20 or 20"
     return "A whole number"

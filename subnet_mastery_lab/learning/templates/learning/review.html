@@ -1,0 +1,25 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>Reviews Due</h1>
+<section class="card {% if reviews.count %}callout{% endif %}">
+  {% if session %}
+    <p>You have an unfinished review.</p><a class="button" href="{% url 'study_play' session.pk %}">Resume review</a>
+  {% elif reviews.count %}
+    <p><b>{{ reviews.count }}</b> concept{{ reviews.count|pluralize }} due, {{ reviews.overdue }} overdue. New questions, one try each, no help. Up to {{ batch }} per sitting.</p>
+    <form method="post">{% csrf_token %}<button>Start Review</button></form>
+  {% else %}
+    <p>Nothing is due right now.</p>
+  {% endif %}
+  {% if reviews.next %}<p class="muted">Next scheduled: {{ reviews.next.title }}, {{ reviews.next.due_at|date:"D j M, H:i" }}.</p>{% endif %}
+</section>
+{% if reviews.due %}
+<section class="card"><h2>Due concepts</h2>
+  <ul class="plain">{% for d in reviews.due %}<li><span>{{ d.title }}<br><small class="muted">review stage {{ d.stage }} · due {{ d.due_at|date:"D j M, H:i" }}{% if d.failures %} · missed last time{% endif %}</small></span>{% if d.overdue %}<span class="tag">overdue</span>{% endif %}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% if history %}
+<section class="card"><h2>Recent reviews</h2>
+  <ul class="plain">{% for h in history %}<li><span>{{ h.title }}<br><small class="muted">{{ h.at|date:"j M, H:i" }} · {{ h.outcome }}</small></span><small>next {{ h.next_due|date:"j M, H:i" }}</small></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

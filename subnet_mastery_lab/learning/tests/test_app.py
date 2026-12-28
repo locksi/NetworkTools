@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from learning.models import (
-    ConceptMistake, DiagnosticResult, LearnerProfile, LearningModule, PracticeSession, QuestionAttempt,
+    ConceptMistake, ConceptReviewSchedule, DiagnosticResult, LearnerProfile, LearningModule, PracticeSession, QuestionAttempt,
 )
 from learning.services import answer_validator as validator
 from learning.services import progress_tracker as tracker
@@ -249,10 +249,16 @@ class DashboardTests(Base):
         add_correct(1)
         self.assertEqual(status(), "Learning")
         add_correct(4)
-        self.assertEqual(status(), "Needs a later-day check")
+        self.assertEqual(status(), "Proficient")
+        # A second day alone no longer earns mastery (Milestone 3).
         first = QuestionAttempt.objects.order_by("pk").first()
         first.answered_at = timezone.now() - timedelta(days=1)
         first.save()
+        self.assertEqual(status(), "Proficient")
+        add_correct(5)
+        self.assertEqual(status(), "Retention Pending")
+        ConceptReviewSchedule.objects.filter(topic="network").update(
+            successes=2, longest_delay=timedelta(days=3))
         self.assertEqual(status(), "Mastered")
 
     def test_start_learning_targets_the_weakest_topic(self):

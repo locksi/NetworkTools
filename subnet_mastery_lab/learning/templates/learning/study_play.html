@@ -1,0 +1,37 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<p class="muted">{% if session.mode == "review" %}Scheduled review{% else %}Smart Study · {{ role }}{% endif %} · question {{ number }} of {{ total }} · {{ attempt.topic_label }}, {{ attempt.difficulty }}</p>
+<progress max="{{ total }}" value="{% if attempt.is_open %}{{ number|add:'-1' }}{% else %}{{ number }}{% endif %}"></progress>
+<section class="card {% if role == 'Scheduled review' %}is-review{% endif %}">
+  <h1 class="question">{{ prompt }}</h1>
+  {% if attempt.is_open %}
+    {% if guided %}
+      {% if attempt.submissions %}<p class="bad" role="status">Not quite. One more try.</p>{% include "learning/_part_feedback.html" %}{% endif %}
+      {% if attempt.hint %}<p class="hint"><b>Hint.</b> {{ attempt.hint }}</p>{% endif %}
+      {% include "learning/_answer_form.html" with mode="practice" %}
+    {% else %}
+      <p class="muted">From memory: one try, no help.</p>
+      {% include "learning/_answer_form.html" with mode="check" %}
+    {% endif %}
+  {% else %}
+    <p class="{% if attempt.is_correct %}ok{% else %}bad{% endif %}" role="status">{{ attempt.outcome_label }}{% if given %} · you answered <span class="mono">{{ given }}</span>{% endif %}</p>
+    {% if review %}
+      <p class="notice" id="review-result">{{ review_outcome }}. Next review for {{ attempt.topic_label }}: <b>{{ review.next_due|date:"D j M Y, H:i" }}</b>.</p>
+    {% endif %}
+    <p><a class="button" href="{% url 'study_play' session.pk %}" autofocus>{% if more %}Next question{% else %}See the summary{% endif %}</a></p>
+    {% if explainer %}
+      <div class="hint"><b>This one keeps slipping. The principle again:</b>
+        {% for paragraph in explainer.explanation %}<p>{{ paragraph }}</p>{% endfor %}
+      </div>
+    {% endif %}
+    {% include "learning/_solution.html" %}
+  {% endif %}
+</section>
+{% if attempt.is_open %}
+<div class="row">
+  <a class="button secondary" href="{% url 'dashboard' %}">Pause</a>
+  <form method="post">{% csrf_token %}<button name="stop" value="1" class="ghost">Stop here</button></form>
+</div>
+<p class="muted">Pause keeps your place. Stop ends the session; unanswered questions are not scored.</p>
+{% endif %}
+{% endblock %}

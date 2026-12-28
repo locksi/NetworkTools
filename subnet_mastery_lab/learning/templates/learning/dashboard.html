@@ -10,6 +10,31 @@
 </section>
 {% else %}
 {% endif %}
+<section class="card callout">
+  <h2>Smart Study</h2>
+  <p class="muted">A session built from your own records.</p>
+  <form method="post" action="{% url 'study' %}" class="row">{% csrf_token %}
+    <button name="length" value="standard">Start Smart Study</button>
+    <button name="length" value="quick" class="ghost">Quick (5 min)</button>
+    <button name="length" value="focused" class="ghost">Focused (20 min)</button>
+  </form>
+</section>
+
+<div class="columns">
+  <section class="card" id="reviews-due">
+    <h2>Reviews Due</h2>
+    <p><strong class="big">{{ reviews.count }}</strong> due now, {{ reviews.overdue }} overdue</p>
+    {% if reviews.due %}<p>{% for d in reviews.due %}{{ d.title }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      <a class="button" href="{% url 'review' %}">Start Review</a>{% endif %}
+    <p class="muted">{% if reviews.next %}Next: {{ reviews.next.title }}, {{ reviews.next.due_at|date:"D j M, H:i" }}.{% else %}No later review scheduled yet.{% endif %}</p>
+  </section>
+  <section class="card">
+    <h2>Learning Priorities</h2>
+    {% if priorities %}<ol>{% for p in priorities %}<li><b>{{ p.title }}</b><br><span class="muted">{{ p.reason }}</span></li>{% endfor %}</ol>
+    {% else %}<p class="muted">Take the diagnostic or answer a few questions first.</p>{% endif %}
+  </section>
+</div>
+
 <p class="row">
   <a class="button" href="{% url 'continue' %}">Continue Learning</a>
   <a class="button secondary" href="{% url 'binary' %}">Binary training</a>
@@ -23,7 +48,7 @@
   <div class="stat"><span>Current level</span><strong>{{ level }}</strong></div>
   <div class="stat"><span>Diagnostic score</span><strong>{% if diagnostic %}{{ diagnostic.score }} / {{ diagnostic.total }}{% else %}—{% endif %}</strong>
     {% if first_diagnostic %}<small>first attempt: {{ first_diagnostic.score }} / {{ first_diagnostic.total }}</small>{% endif %}</div>
-  <div class="stat"><span>Questions attempted</span><strong>{{ overall.attempted }}</strong><small>practice and recall</small></div>
+  <div class="stat"><span>Questions attempted</span><strong>{{ overall.attempted }}</strong><small>all scored answers</small></div>
   <div class="stat"><span>Correct / incorrect</span><strong>{{ overall.correct }} / {{ overall.incorrect }}</strong></div>
   <div class="stat"><span>Practice accuracy</span><strong>{% if overall.attempted %}{{ overall.accuracy }}%{% else %}—{% endif %}</strong>
     <small>{% if overall.attempted %}independent: {{ overall.independent_accuracy }}%{% endif %}</small></div>
@@ -34,28 +59,52 @@
   <div class="stat"><span>Learning streak</span><strong>{{ streak }} day{{ streak|pluralize }}</strong></div>
   <div class="stat"><span>Topics mastered</span><strong>{{ mastered }} / {{ topic_count }}</strong><small>mastery readiness</small></div>
   <div class="stat"><span>Marked unsure</span><strong>{{ unsure }}</strong><small>includes “I don't know”</small></div>
-  <div class="stat"><span>Reviews due</span><strong>—</strong><small>scheduled reviews are upcoming</small></div>
+  <div class="stat"><span>Reviews due</span><strong>{{ reviews.count }}</strong><small>{{ reviews.overdue }} overdue</small></div>
 </div>
 
 <section class="card">
-  <h2>Proficiency by topic</h2>
+  <h2>Current proficiency</h2>
   <div class="scroll">
   <table>
-    <thead><tr><th>Topic</th><th>Status</th><th>Independent accuracy, last 10</th><th>All answers</th><th>Diagnostic</th></tr></thead>
+    <thead><tr><th>Topic</th><th>Proficiency</th><th>Retention</th><th>Independent, last 10</th><th>All answers</th><th>Diagnostic</th><th>Difficulty</th></tr></thead>
     <tbody>
     {% for t in topics %}
       <tr>
         <th scope="row">{{ t.title }}</th>
         <td>{{ t.status }}</td>
+        <td>{{ t.retention }}</td>
         <td>{% if t.rolling is not None %}<span class="meter" aria-hidden="true"><span style="width: {{ t.rolling }}%"></span></span> {{ t.rolling }}%{% else %}—{% endif %}</td>
         <td>{% if t.attempted %}{{ t.correct }} of {{ t.attempted }} ({{ t.accuracy }}%){% else %}—{% endif %}</td>
         <td>{% if t.diagnostic is not None %}{{ t.diagnostic }}%{% else %}—{% endif %}</td>
+        <td>{{ t.difficulty }}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
-  <p class="muted">A topic is <b>mastered</b> when at least 5 practice or recall questions have been answered, 90% or more of the last 10 were independently correct, and those correct answers span at least two different days.</p>
+  <p class="muted"><b>Mastered</b> needs at least 10 answers, 90% of the last 10 independently correct, two different days, and two successful scheduled reviews including one 3 or more days after you began. Retention labels describe the evidence so far; they are not a probability of remembering.</p>
+</section>
+
+<section class="card">
+  <h2>Retention progress</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Topic</th><th>Initial understanding</th><th>Independent proficiency</th><th>Retained proficiency</th><th>Reviews passed</th><th>Still needed for mastery</th></tr></thead>
+    <tbody>
+    {% for t in topics %}{% if t.attempted %}
+      <tr>
+        <th scope="row">{{ t.title }}</th>
+        <td>{% if t.initial %}<span class="ok">✓ shown</span>{% else %}not yet{% endif %}</td>
+        <td>{% if t.independent_ok %}<span class="ok">✓ shown</span>{% else %}not yet{% endif %}</td>
+        <td>{% if t.retained %}<span class="ok">✓ shown</span>{% else %}not yet{% endif %}</td>
+        <td>{{ t.schedule.successes|default:0 }}</td>
+        <td class="muted">{{ t.missing|join:"; "|default:"nothing" }}</td>
+      </tr>
+    {% endif %}{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if not overall.attempted %}<p class="muted">No scored answers yet.</p>{% endif %}
 </section>
 
 <div class="columns">
@@ -78,11 +127,6 @@
 </div>
 
 <div class="columns">
-  <section class="card">
-    <h2>Topics to strengthen</h2>
-    {% if weaknesses %}<ul class="plain">{% for t in weaknesses %}<li><span>{{ t.title }}</span><b>{{ t.rolling }}%</b></li>{% endfor %}</ul>
-    {% else %}<p class="muted">No topic with 3 or more answers is below 90%.</p>{% endif %}
-  </section>
   <section class="card">
     <h2>Recent challenges</h2>
     {% if challenge_results %}<ul class="plain">{% for row in challenge_results %}<li><a href="{% url 'challenge_play' row.result.session_id %}">{{ row.title }}</a><b>{{ row.result.score }} / {{ row.result.total }}</b></li>{% endfor %}</ul>

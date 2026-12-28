@@ -9,6 +9,7 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
+from .. import learning_config as config
 from ..models import (
     ChallengeResult,
     ConceptMistake,
@@ -17,28 +18,24 @@ from ..models import (
     PracticeSession,
     QuestionAttempt,
 )
+from . import adaptive_engine as adaptive
 from . import answer_validator as validator
 from . import kinds
 from . import question_generator as generator
+from . import retention_tracker as retention
+from . import spaced_repetition as spacing
 
 Mode = PracticeSession.Mode
 
 RECALL_LENGTH = 10
-# Lesson stages that happen around the explanation are not counted as evidence of skill.
-UNSCORED_STAGES = ("intro", "guided")
+UNSCORED_STAGES = spacing.UNSCORED_STAGES  # asked around the explanation, so not evidence
 MAX_SECONDS = 600  # longer gaps are treated as time away from the screen
-
-# Transparent mastery rule.
-MASTERY_WINDOW = 10
-MASTERY_MIN_ATTEMPTS = 5
-MASTERY_ACCURACY = 90
-MASTERY_MIN_DAYS = 2
 
 
 # --- creating sessions and questions -----------------------------------------
 
 def _recent_keys(learner):
-    recent = QuestionAttempt.objects.filter(session__learner=learner).order_by("-pk")[:40]
+    recent = QuestionAttempt.objects.filter(session__learner=learner).order_by("-pk")[:60]
     return [kinds.get(a.qtype).key(a) for a in recent]
 
 
@@ -143,6 +140,8 @@ def _summary(response):
 
 def _allows_retry(attempt):
     mode = attempt.session.mode
+    if mode == Mode.SMART:
+        return attempt.stage in ("weak", "mix", "new")
     return mode == Mode.PRACTICE or (mode == Mode.LESSON and attempt.stage in ("guided", "practice"))
 
 
@@ -179,6 +178,7 @@ def submit_answer(attempt_id, submitted, unsure=False):
         else:
             _close(attempt, False)
     attempt.save()
+    spacing.record(attempt)
     _finish_session_if_done(attempt.session)
     return attempt
 
@@ -192,6 +192,7 @@ def give_up(attempt_id):
         attempt.unsure = True
         _close(attempt, False)
         attempt.save()
+        spacing.record(attempt)
         _finish_session_if_done(attempt.session)
     return attempt
 
@@ -271,7 +272,8 @@ def explorer_lock(learner):
     if session:
         return session
     check = QuestionAttempt.objects.filter(
-        session__learner=learner, stage="check", is_correct=None, shown_at__isnull=False
+        session__learner=learner, stage__in=["check", "review", "recap"],
+        is_correct=None, shown_at__isnull=False,
     ).select_related("session").first()
     return check.session if check else None
 
@@ -280,7 +282,7 @@ def mark_open_practice_assisted(learner):
     """Looking something up counts as help on open practice questions."""
     QuestionAttempt.objects.filter(
         session__learner=learner,
-        session__mode__in=[Mode.PRACTICE, Mode.LESSON],
+        session__mode__in=[Mode.PRACTICE, Mode.LESSON, Mode.SMART],
         is_correct=None,
         shown_at__isnull=False,
     ).update(help_used=True)
@@ -316,7 +318,7 @@ def answered_attempts(learner):
     return list(
         QuestionAttempt.objects.filter(
             session__learner=learner,
-            session__mode__in=[Mode.PRACTICE, Mode.RECALL, Mode.LESSON],
+            session__mode__in=spacing.SCORED_MODES,
             is_correct__isnull=False,
         )
         .exclude(stage__in=UNSCORED_STAGES)
@@ -328,48 +330,62 @@ def topic_progress(learner, attempts=None):
     if attempts is None:
         attempts = answered_attempts(learner)
     diagnostic = DiagnosticResult.objects.filter(session__learner=learner).first()
+    schedules = {s.topic: s for s in learner.review_schedules.all()}
     rows = []
     for slug, title in kinds.ALL_TOPICS.items():
         mine = [a for a in attempts if a.topic == slug]
-        window = mine[-MASTERY_WINDOW:]
-        rolling = _pct(sum(a.independent for a in window), len(window))
-        days = {a.answered_at.astimezone(timezone.get_current_timezone()).date() for a in window if a.independent}
+        window = mine[-config.ACCURACY_WINDOW:]
         base = diagnostic.by_topic.get(slug) if diagnostic else None
-
-        if not mine:
-            status = "Not practised"
-        elif len(mine) >= MASTERY_MIN_ATTEMPTS and rolling >= MASTERY_ACCURACY:
-            status = "Mastered" if len(days) >= MASTERY_MIN_DAYS else "Needs a later-day check"
-        else:
-            status = "Learning"
-
+        base_percent = _pct(*base) if base else None
         rows.append(
             {
                 "slug": slug,
                 "title": title,
-                "status": status,
-                "rolling": rolling,
-                "diagnostic": _pct(*base) if base else None,
+                "rolling": _pct(sum(a.independent for a in window), len(window)),
+                "diagnostic": base_percent,
+                "difficulty": adaptive.difficulty(mine, base_percent),
+                **retention.assess(mine, schedules.get(slug)),
                 **_summarise(mine),
             }
         )
     return rows
 
 
-def weakest_topic(learner):
-    """Lowest of recent practice (once 3+ questions exist) or diagnostic score."""
-    def score(row):
-        if row["attempted"] >= 3:
-            return row["rolling"]
-        if row["diagnostic"] is not None:
-            return row["diagnostic"]
-        return 0
+def priorities(learner, attempts=None, rows=None, include_due=True):
+    """Topics in study order, each with a reason taken from stored records.
 
-    # Topics outside the diagnostic only compete once there is evidence about them.
-    everything = [r for r in topic_progress(learner) if r["slug"] in generator.TOPICS or r["attempted"] >= 3]
-    rows = [r for r in everything if r["status"] != "Mastered"] or everything
-    # Ties go to the topic practised least, then to curriculum order.
-    return min(rows, key=lambda r: (score(r), r["attempted"]))["slug"]
+    ``include_due=False`` ranks by performance alone, for choosing practice.
+    """
+    if attempts is None:
+        attempts = answered_attempts(learner)
+    if rows is None:
+        rows = topic_progress(learner, attempts)
+    diagnostic = DiagnosticResult.objects.filter(session__learner=learner).first()
+    return adaptive.priorities(
+        rows, attempts, {s.topic for s in spacing.due(learner)} if include_due else set(),
+        diagnostic.by_topic if diagnostic else {},
+    )
+
+
+def weakest_topic(learner):
+    """The top practice priority; scheduled reviews have their own page."""
+    return priorities(learner, include_due=False)[0]["topic"]
+
+
+def review_overview(learner):
+    now = timezone.now()
+    due = spacing.due(learner, now)
+    upcoming = learner.review_schedules.filter(due_at__gt=now).order_by("due_at").first()
+    return {
+        "due": [
+            {"title": kinds.ALL_TOPICS[s.topic], "due_at": s.due_at, "stage": s.stage + 1,
+             "overdue": spacing.is_overdue(s, now), "failures": s.consecutive_failures}
+            for s in due
+        ],
+        "count": len(due),
+        "overdue": sum(spacing.is_overdue(s, now) for s in due),
+        "next": {"title": kinds.ALL_TOPICS[upcoming.topic], "due_at": upcoming.due_at} if upcoming else None,
+    }
 
 
 def _streak(learner):
@@ -401,11 +417,13 @@ def _level(diagnostic, mastered):
 
 
 def dashboard(learner: LearnerProfile):
+    spacing.sync(learner)
     attempts = answered_attempts(learner)
     topics = topic_progress(learner, attempts)
     results = DiagnosticResult.objects.filter(session__learner=learner)
     latest = results.first()
-    mastered = sum(t["status"] == "Mastered" for t in topics)
+    mastered = sum(t["status"] == retention.MASTERED for t in topics)
+    ranked = priorities(learner, attempts, topics)
 
     mistakes = Counter(
         ConceptMistake.objects.filter(attempt__session__learner=learner).values_list("category", flat=True)
@@ -436,9 +454,7 @@ def dashboard(learner: LearnerProfile):
         "streak": _streak(learner),
         "mistakes": [(validator.MISTAKES[key], count) for key, count in mistakes.most_common(6)],
         "unsure": QuestionAttempt.objects.filter(session__learner=learner, unsure=True).count(),
-        "weaknesses": sorted(
-            (t for t in topics if t["attempted"] >= 3 and t["rolling"] < MASTERY_ACCURACY),
-            key=lambda t: t["rolling"],
-        )[:3],
+        "priorities": ranked[:3] if (attempts or latest) else [],
+        "reviews": review_overview(learner),
         "sessions": sessions,
     }
