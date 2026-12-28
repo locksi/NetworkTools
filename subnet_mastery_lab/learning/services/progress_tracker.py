@@ -10,6 +10,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from ..models import (
+    ChallengeResult,
     ConceptMistake,
     DiagnosticResult,
     LearnerProfile,
@@ -17,11 +18,14 @@ from ..models import (
     QuestionAttempt,
 )
 from . import answer_validator as validator
+from . import kinds
 from . import question_generator as generator
 
 Mode = PracticeSession.Mode
 
 RECALL_LENGTH = 10
+# Lesson stages that happen around the explanation are not counted as evidence of skill.
+UNSCORED_STAGES = ("intro", "guided")
 MAX_SECONDS = 600  # longer gaps are treated as time away from the screen
 
 # Transparent mastery rule.
@@ -35,23 +39,36 @@ MASTERY_MIN_DAYS = 2
 
 def _recent_keys(learner):
     recent = QuestionAttempt.objects.filter(session__learner=learner).order_by("-pk")[:40]
-    return [
-        generator.Question(a.qtype, a.ip, a.prefix, a.difficulty, a.hosts_needed).key
-        for a in recent
-    ]
+    return [kinds.get(a.qtype).key(a) for a in recent]
 
 
-def _add_attempt(session, question, position):
+def _add_attempt(session, question, position, difficulty=None, stage=""):
+    """Store a generator.Question or a kinds.Draft."""
     return QuestionAttempt.objects.create(
         session=session,
         position=position,
         qtype=question.qtype,
-        topic=question.topic,
-        difficulty=question.difficulty,
+        topic=kinds.get(question.qtype).topic,
+        difficulty=difficulty or question.difficulty,
         ip=question.ip,
         prefix=question.prefix,
         hosts_needed=question.hosts_needed,
+        params=getattr(question, "params", {}),
+        stage=stage,
     )
+
+
+def add_questions(session, qtypes, difficulty, stage=""):
+    """Generate and append one question per type; returns the first position used."""
+    last = session.attempts.order_by("-position").first()
+    first = position = last.position + 1 if last else 1
+    seen = _recent_keys(session.learner)
+    for qtype in qtypes:
+        question = kinds.new_question(qtype, difficulty, avoid=seen)
+        seen.append(kinds.get(qtype).key(question))
+        _add_attempt(session, question, position, difficulty, stage)
+        position += 1
+    return first
 
 
 @transaction.atomic
@@ -74,8 +91,8 @@ def start_practice(learner, qtype, difficulty):
     if last is None or (last.answered_at or last.created_at) < cutoff:
         session = PracticeSession.objects.create(learner=learner, mode=Mode.PRACTICE, difficulty=difficulty)
         last = None
-    question = generator.generate(qtype, difficulty, avoid=_recent_keys(learner))
-    return _add_attempt(session, question, last.position + 1 if last else 1)
+    question = kinds.new_question(qtype, difficulty, avoid=_recent_keys(learner))
+    return _add_attempt(session, question, last.position + 1 if last else 1, difficulty)
 
 
 @transaction.atomic
@@ -118,30 +135,46 @@ def _close(attempt, correct):
     attempt.seconds = min(max(int(elapsed), 0), MAX_SECONDS)
 
 
-@transaction.atomic
-def submit_answer(attempt_id, submitted):
-    """Grade a submission. Practice allows a second try; other modes do not.
+def _summary(response):
+    if set(response) == {"answer"}:
+        return str(response["answer"])[:64]
+    return ", ".join(str(v) for v in response.values())[:64]
 
-    A submission to an already closed question changes nothing.
+
+def _allows_retry(attempt):
+    mode = attempt.session.mode
+    return mode == Mode.PRACTICE or (mode == Mode.LESSON and attempt.stage in ("guided", "practice"))
+
+
+@transaction.atomic
+def submit_answer(attempt_id, submitted, unsure=False):
+    """Grade a submission. Practice allows a second try; assessments do not.
+
+    ``submitted`` is a string for single-answer questions or a {part: value}
+    mapping for puzzles. A submission to a closed question changes nothing.
     """
     attempt = QuestionAttempt.objects.select_for_update().select_related("session").get(pk=attempt_id)
     if not attempt.is_open:
         return attempt
 
-    submitted = (submitted or "").strip()[:64]
-    correct = validator.is_correct(attempt, submitted)
+    response = submitted if isinstance(submitted, dict) else {"answer": submitted or ""}
+    response = {k: v if isinstance(v, bool) else str(v).strip()[:64] for k, v in response.items()}
+    kind = kinds.get(attempt.qtype)
+    correct = kind.is_correct(attempt, response)
     attempt.submissions += 1
-    attempt.last_answer = submitted
+    attempt.response = response
+    attempt.last_answer = _summary(response)
+    attempt.unsure = attempt.unsure or unsure
     if attempt.submissions == 1:
-        attempt.first_answer = submitted
+        attempt.first_answer = attempt.last_answer
 
     if correct:
         _close(attempt, True)
     else:
-        category = validator.classify_mistake(attempt, submitted)
-        _record_mistake(attempt, category, submitted)
-        if attempt.session.mode == Mode.PRACTICE and attempt.submissions < 2:
-            attempt.hint = validator.hint(attempt, category)
+        category = kind.mistake(attempt, response)
+        _record_mistake(attempt, category, attempt.last_answer)
+        if _allows_retry(attempt) and attempt.submissions < 2:
+            attempt.hint = kind.hint(attempt, category)
             attempt.help_used = True
         else:
             _close(attempt, False)
@@ -156,6 +189,7 @@ def give_up(attempt_id):
     attempt = QuestionAttempt.objects.select_for_update().select_related("session").get(pk=attempt_id)
     if attempt.is_open:
         _record_mistake(attempt, "unknown", "")
+        attempt.unsure = True
         _close(attempt, False)
         attempt.save()
         _finish_session_if_done(attempt.session)
@@ -163,8 +197,8 @@ def give_up(attempt_id):
 
 
 def request_hint(attempt):
-    if attempt.is_open and attempt.session.mode == Mode.PRACTICE and not attempt.hint:
-        attempt.hint = validator.hint(attempt, "")
+    if attempt.is_open and _allows_retry(attempt) and not attempt.hint:
+        attempt.hint = kinds.get(attempt.qtype).hint(attempt, "")
         attempt.help_used = True
         attempt.save(update_fields=["hint", "help_used"])
 
@@ -177,6 +211,8 @@ def _finish_session_if_done(session):
         return
     session.completed_at = timezone.now()
     session.save(update_fields=["completed_at"])
+    if session.mode == Mode.CHALLENGE:
+        _score_challenge(session)
     if session.mode == Mode.DIAGNOSTIC:
         attempts = list(session.attempts.all())
         by_topic = {topic: [0, 0] for topic in generator.TOPICS}
@@ -193,6 +229,25 @@ def _finish_session_if_done(session):
         )
 
 
+def _score_challenge(session):
+    result = ChallengeResult.objects.filter(session=session, completed_at=None).first()
+    if result is None:
+        return
+    attempts = list(session.attempts.all())
+    parts = []
+    for attempt in attempts:
+        kind = kinds.get(attempt.qtype)
+        if attempt.response:
+            parts.extend(kind.check(attempt, attempt.response).values())
+        else:  # "I don't know"
+            parts.extend(False for _ in kind.expected(attempt))
+    result.score = sum(bool(a.is_correct) for a in attempts)
+    result.total = len(attempts)
+    result.parts_correct, result.parts_total = sum(parts), len(parts)
+    result.completed_at = timezone.now()
+    result.save()
+
+
 @transaction.atomic
 def end_recall(session):
     """Finish a recall set early. Unanswered questions are discarded, not scored."""
@@ -207,19 +262,25 @@ def end_recall(session):
 # --- keeping independent work honest -------------------------------------------
 
 def explorer_lock(learner):
-    """The unfinished assessment that makes the calculator unavailable, if any."""
-    return learner.sessions.filter(
-        mode__in=[Mode.DIAGNOSTIC, Mode.RECALL],
+    """The unfinished assessment that makes reference material unavailable, if any."""
+    session = learner.sessions.filter(
+        mode__in=[Mode.DIAGNOSTIC, Mode.RECALL, Mode.CHALLENGE],
         completed_at=None,
         attempts__shown_at__isnull=False,
     ).first()
+    if session:
+        return session
+    check = QuestionAttempt.objects.filter(
+        session__learner=learner, stage="check", is_correct=None, shown_at__isnull=False
+    ).select_related("session").first()
+    return check.session if check else None
 
 
 def mark_open_practice_assisted(learner):
-    """Looking something up in the explorer counts as help on open practice questions."""
+    """Looking something up counts as help on open practice questions."""
     QuestionAttempt.objects.filter(
         session__learner=learner,
-        session__mode=Mode.PRACTICE,
+        session__mode__in=[Mode.PRACTICE, Mode.LESSON],
         is_correct=None,
         shown_at__isnull=False,
     ).update(help_used=True)
@@ -248,13 +309,18 @@ def _summarise(attempts):
 
 
 def answered_attempts(learner):
-    """Closed practice and recall questions, oldest first. The diagnostic is separate."""
+    """Closed, scored questions, oldest first.
+
+    The diagnostic and challenges are reported separately.
+    """
     return list(
         QuestionAttempt.objects.filter(
             session__learner=learner,
-            session__mode__in=[Mode.PRACTICE, Mode.RECALL],
+            session__mode__in=[Mode.PRACTICE, Mode.RECALL, Mode.LESSON],
             is_correct__isnull=False,
-        ).order_by("answered_at", "pk")
+        )
+        .exclude(stage__in=UNSCORED_STAGES)
+        .order_by("answered_at", "pk")
     )
 
 
@@ -263,7 +329,7 @@ def topic_progress(learner, attempts=None):
         attempts = answered_attempts(learner)
     diagnostic = DiagnosticResult.objects.filter(session__learner=learner).first()
     rows = []
-    for slug, title in generator.TOPICS.items():
+    for slug, title in kinds.ALL_TOPICS.items():
         mine = [a for a in attempts if a.topic == slug]
         window = mine[-MASTERY_WINDOW:]
         rolling = _pct(sum(a.independent for a in window), len(window))
@@ -299,9 +365,9 @@ def weakest_topic(learner):
             return row["diagnostic"]
         return 0
 
-    rows = [r for r in topic_progress(learner) if r["status"] != "Mastered"]
-    if not rows:
-        rows = topic_progress(learner)
+    # Topics outside the diagnostic only compete once there is evidence about them.
+    everything = [r for r in topic_progress(learner) if r["slug"] in generator.TOPICS or r["attempted"] >= 3]
+    rows = [r for r in everything if r["status"] != "Mastered"] or everything
     # Ties go to the topic practised least, then to curriculum order.
     return min(rows, key=lambda r: (score(r), r["attempted"]))["slug"]
 
@@ -369,5 +435,10 @@ def dashboard(learner: LearnerProfile):
         "study_minutes": round(sum(all_seconds) / 60),
         "streak": _streak(learner),
         "mistakes": [(validator.MISTAKES[key], count) for key, count in mistakes.most_common(6)],
+        "unsure": QuestionAttempt.objects.filter(session__learner=learner, unsure=True).count(),
+        "weaknesses": sorted(
+            (t for t in topics if t["attempted"] >= 3 and t["rolling"] < MASTERY_ACCURACY),
+            key=lambda t: t["rolling"],
+        )[:3],
         "sessions": sessions,
     }

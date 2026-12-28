@@ -85,3 +85,72 @@ ul.plain { list-style: none; padding: 0; } ul.plain li { display: flex; justify-
   .stats { grid-template-columns: repeat(2, 1fr); }
   .block { font-size: .6rem; }
 }
+
+/* Milestone 2: inputs */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+fieldset { border: 1px solid var(--line); border-radius: .55rem; margin: .6rem 0; padding: .6rem .8rem; min-width: 0; }
+.field label { display: block; }
+.check { display: flex; gap: .5rem; align-items: center; margin: .5rem 0; font-size: .92rem; }
+.choice { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; padding: .55rem .4rem; border-radius: .4rem; cursor: pointer; min-height: 2.75rem; }
+.choice:has(input:checked) { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.range .scale { flex-basis: 100%; display: block; height: .7rem; background: var(--line); border-radius: 1rem; overflow: hidden; }
+.range .scale span { display: block; height: 100%; background: var(--accent); }
+.bitrow-input { display: grid; grid-template-columns: repeat(8, minmax(0, 3.2rem)); gap: .3rem; }
+.toggle { position: relative; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+.toggle input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.toggle .place { font-size: .75rem; color: var(--muted); }
+.toggle .face { width: 100%; height: 3rem; display: flex; align-items: center; justify-content: center; border: 2px solid var(--line); border-radius: .45rem; font: 700 1.3rem ui-monospace, monospace; }
+.toggle .face::after { content: "0"; }
+.toggle input:checked + .face { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.toggle input:checked + .face::after { content: "1"; }
+.toggle input:focus-visible + .face { outline: 3px solid var(--accent); outline-offset: 2px; }
+.cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .5rem; }
+.cell { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+.cell.blank input { width: 100%; border-color: var(--accent); }
+.cell label { font-size: .85rem; }
+.strip { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; margin: .5rem 0; }
+.strip[hidden] { display: none; }
+.slot { display: flex; flex-direction: column; align-items: center; min-height: 3rem; padding: .2rem 0; background: transparent; color: var(--text); border: 1px solid var(--line); font-size: .8rem; }
+.slot small { color: inherit; opacity: .8; font-size: .65rem; }
+.slot.filled { color: #fff; border-color: transparent; }
+.slot.c0 { background: #1f5fbf; } .slot.c1 { background: #2e8b63; } .slot.c2 { background: #9c2f6f; }
+.slot.c3 { background: #8a5a00; } .slot.c4 { background: #5b4bb5; }
+.slot.clash { background: repeating-linear-gradient(45deg, #b3261e 0 6px, #6b1410 6px 12px); }
+.pieces { display: flex; flex-wrap: wrap; gap: .7rem; }
+.piece { border: 2px solid transparent; border-radius: .5rem; padding: .3rem; display: flex; flex-direction: column; gap: .3rem; }
+.piece.selected { border-color: var(--accent); }
+.enhanced .piece > label { display: none; }
+.feedback { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+
+/* lessons */
+.stepper { display: flex; flex-wrap: wrap; gap: .3rem; list-style: none; padding: 0; font-size: .85rem; }
+.stepper li { border: 1px solid var(--line); border-radius: 1rem; padding: .1rem .65rem; color: var(--muted); }
+.stepper li[aria-current] { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
+.stepper li[aria-current] a { color: inherit; }
+.lessons { list-style: none; padding: 0; } .lessons li { padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.reveal { margin: .3rem 0; } .reveal summary { padding: .35rem 0; }
+
+/* address playground */
+.grow { flex: 1 1 14rem; } .grow input { width: 100%; }
+.address-bits { display: flex; flex-wrap: wrap; gap: .8rem; }
+.octet-group { display: flex; flex-direction: column; align-items: center; }
+.address-bits button.bit { width: 1.6rem; height: 2.4rem; padding: 0; margin-right: 1px; border: 0; }
+
+@media (max-width: 40rem) {
+  .bitrow-input { gap: .2rem; }
+  .strip { gap: 2px; }
+  .address-bits { gap: .5rem; }
+  .octet-group { width: 100%; align-items: flex-start; }
+  .address-bits button.bit { width: 2rem; }
+}
+
+/* the single-answer flex sizing must not stretch inputs stacked inside a table cell */
+.answer .cell input[type="text"] { flex: none; }
+.cells { align-items: start; }
+
+/* on a phone the menu is one swipeable row, so the question stays on the first screen */
+@media (max-width: 40rem) {
+  nav { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .25rem; }
+  nav a { white-space: nowrap; }
+  .top > * { min-width: 0; }
+}

@@ -1,7 +1,7 @@
 # Subnet Mastery Lab
 
 A local Django application for learning IPv4 subnetting through problems, diagrams,
-active recall and honest progress tracking. **This is Milestone 1.**
+puzzles, active recall and honest progress tracking. **This is Milestone 2.**
 
 ## Install and run
 
@@ -42,49 +42,75 @@ network you trust): replace `192.168.1.20` with your computer's address.
 DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,192.168.1.20 python manage.py runserver 0.0.0.0:8000
 ```
 
+## Upgrading from Milestone 1
+
+Stop the server, back up `db.sqlite3`, then from `subnet_mastery_lab/`:
+
+```bash
+git pull
+python manage.py migrate
+python manage.py runserver
+```
+
+Migration `0003_milestone2` only adds fields and tables. Existing records are kept.
+
 ## Using it
 
 1. **Diagnostic**: 12 questions, no hints, "I don't know" allowed.
-2. **Start Learning**: a problem on your weakest topic.
-3. **Practice Subnetting**: choose a question type and difficulty. Two tries, a hint after
-   the first miss, a worked solution and diagram after the second, then a similar question.
-4. **Visual Subnet Lab**: any address and any prefix from /0 to /32.
-5. **Active Recall**: 10 mixed questions, one try each, no help.
-6. **Review My Mistakes** and the **Dashboard**.
+2. **Curriculum**: 17 lessons in Modules 1-5. Each runs Attempt, Explanation, Visualise, Guided
+   example, Reconstruct, Practice (3 questions) and a Knowledge check (4 questions).
+   Module 6 is an outline until Milestone 4.
+3. **Binary Training**: place values, conversions both ways, whole addresses, network/host
+   bits, and two bit playgrounds.
+4. **Puzzles**: find the network, complete the subnet table, same or different network,
+   arrange the subnets, spot the error, boundary challenge.
+5. **Challenge Mode**: five scored challenges with one try per question.
+6. **Practice**, **Visual Subnet Lab**, **Active Recall**, **Review My Mistakes** and the
+   **Dashboard**.
 
 ## How answers are counted
 
 * **Independent**: correct on the first submission with no hint. Everything else that is
-  correct is **assisted**. Opening the Visual Subnet Lab while a practice question is open
-  makes that question assisted.
-* The Lab and Review My Mistakes are locked while a diagnostic or recall set is unfinished.
-* **Mastered**: at least 5 practice or recall answers in the topic, at least 90% of the last
-  10 independently correct, on at least two different days.
+  correct is **assisted**. Opening the Visual Subnet Lab, a lesson explanation or a bit
+  playground while a question is open makes that question assisted.
+* Multi-part questions are graded entry by entry, and count as correct only when every
+  entry is right.
+* The first attempt and the reconstruct step of a lesson are not counted in statistics.
+* Challenge scores are kept apart from practice accuracy and mastery.
+* Reference pages are locked while a diagnostic, recall set, knowledge check or challenge
+  is unfinished.
+* **Lesson completed**: at least 3 of the 4 check questions independently correct.
+  **Needs review**: a failed check, or under 60% on the lesson's question types in later
+  answers (3 or more). Every lesson is open; prerequisites are advice.
+* **Mastered** (per topic): at least 5 scored answers, at least 90% of the last 10
+  independently correct, on at least two different days.
 * **Level**: from your diagnostic score (7+ Intermediate, 10+ Advanced) and topics mastered.
 * Solving time runs from when a question is first shown; it is capped at 10 minutes.
 * Mistake categories come from fixed rules that compare your answer with related values.
   No AI is involved.
 
-## Not in Milestone 1
+## Not built yet
 
-Challenge Mode and Test My Mastery (shown as "upcoming"), scheduled spaced reviews,
-adaptive difficulty (Start Learning always begins at beginner), binary conversion exercises
-(so no "binary conversion error" category yet), same-network and subnet-table puzzles,
-written self-explanations, guided study modes, VLSM and CSV/JSON export.
+Test My Mastery, scheduled spaced reviews, weakness-based question selection (Start
+Learning still begins at beginner), written self-explanations, guided study modes, VLSM
+and route summarisation, and CSV/JSON export.
 
 ## Layout
 
 ```
+learning/curriculum.py                  lesson text and question lists
+learning/presenters.py                  question pages and submissions
+learning/views.py, views_learning.py    pages
 learning/services/subnet_engine.py      pure Python calculations (no Django)
-learning/services/question_generator.py randomised questions
-learning/services/answer_validator.py   checking, mistake rules, hints, solutions
+learning/services/kinds/                every question type: generate, grade, hint, explain
+learning/services/lessons.py            lesson progress and recommendations
+learning/services/challenges.py         challenge runs and results
 learning/services/progress_tracker.py   recording and statistics
-learning/services/visualization.py      data for the diagram
-learning/static/learning/js/viz.js      draws the diagram (no subnet maths)
+learning/static/learning/js/            diagrams, bit playgrounds, block placement
 ```
 
 Correct answers are never stored or sent to the browser before you submit: each is
-recalculated on the server from the question's address and prefix.
+recalculated on the server from the question's parameters.
 
 ## Tests
 

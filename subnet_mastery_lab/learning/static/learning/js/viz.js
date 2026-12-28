@@ -136,7 +136,7 @@
       showErrors([]);
       render(target, data);
       slider.value = data.prefix;
-      history.replaceState(null, "", `?${query}`);
+      if (form.dataset.history) history.replaceState(null, "", `?${query}`);
     } else {
       showErrors(data.errors);
       render(target, null);

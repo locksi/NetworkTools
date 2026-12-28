@@ -1,12 +1,16 @@
 <form method="post" class="answer">
   {% csrf_token %}
   <input type="hidden" name="attempt" value="{{ attempt.pk }}">
-  <label for="{{ form.answer.id_for_label }}">Your answer <small class="muted">{{ answer_format }}</small></label>
-  <div class="row">
-    {{ form.answer }}
-    <button type="submit">Submit</button>
-  </div>
-  {{ form.answer.errors }}
+  {% if step %}<input type="hidden" name="step" value="{{ step }}">{% endif %}
+  {% if form.non_field_errors %}<div class="bad">{{ form.non_field_errors }}</div>{% endif %}
+  {% if widget == "single" %}{% include "learning/q/_single.html" %}
+  {% elif widget == "bits" %}{% include "learning/q/_bits.html" %}
+  {% elif widget == "ranges" %}{% include "learning/q/_ranges.html" %}
+  {% elif widget == "table" %}{% include "learning/q/_table.html" %}
+  {% elif widget == "arrange" %}{% include "learning/q/_arrange.html" %}
+  {% else %}{% include "learning/q/_fields.html" %}{% endif %}
+  {% if widget != "single" %}<p><button type="submit">Submit</button></p>{% endif %}
+  <label class="check"><input type="checkbox" name="unsure" value="1"> I'm not sure about this answer</label>
   <div class="row">
     {% if mode == "practice" %}
       {% if not attempt.hint %}<button type="submit" name="hint" value="1" class="ghost" formnovalidate>Show a hint</button>{% endif %}

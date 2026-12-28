@@ -1,0 +1,10 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<p class="muted">{{ challenge.title }} · question {{ number }} of {{ total }} · {{ attempt.difficulty }}</p>
+<progress max="{{ total }}" value="{{ number|add:'-1' }}"></progress>
+<section class="card">
+  <h1 class="question">{{ prompt }}</h1>
+  {% include "learning/_answer_form.html" with mode="challenge" %}
+</section>
+<form method="post">{% csrf_token %}<button name="quit" value="1" class="ghost">Quit this challenge</button></form>
+{% endblock %}

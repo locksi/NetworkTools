@@ -1,0 +1,16 @@
+<div class="arrange" data-cell-prefix="{{ cell_prefix }}">
+  <p class="muted">Tap a block, then tap the cell where it starts. The lists below do the same thing.</p>
+  <div class="strip" data-strip hidden>
+    {% for cell in cells %}<button type="button" class="slot" data-cell="{{ cell.index }}" aria-label="Cell {{ cell.number }}{% if cell.label %}, starts {{ cell.label }}{% endif %}"><b>{{ cell.number }}</b><small>{{ cell.label }}</small></button>{% endfor %}
+  </div>
+  <p class="muted">Each cell is one /{{ cell_prefix }}.</p>
+  <div class="pieces">
+    {% for field in form %}
+      <div class="piece" data-piece="{{ field.html_name }}" data-prefix="{{ field.label }}">
+        <button type="button" class="ghost pick mono" hidden>{{ field.label }}</button>
+        <label for="{{ field.id_for_label }}" class="mono">{{ field.label }}</label> {{ field }}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+  </div>
+</div>

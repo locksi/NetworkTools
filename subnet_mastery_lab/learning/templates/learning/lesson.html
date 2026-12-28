@@ -1,0 +1,86 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<p class="muted"><a href="{% url 'curriculum' %}">Curriculum</a> · Module {{ lesson.module }}: {{ module_title }}</p>
+<h1>{{ lesson.title }}</h1>
+<ol class="stepper">
+  {% for s in steps_nav %}<li {% if s.current %}aria-current="step"{% endif %}>{% if s.open %}<a href="?step={{ s.code }}">{{ s.label }}</a>{% else %}<span>{{ s.label }}</span>{% endif %}</li>{% endfor %}
+</ol>
+
+{% if step == "explain" %}
+  <section class="card">
+    <h2>The principle</h2>
+    {% for paragraph in lesson.explanation %}<p>{{ paragraph }}</p>{% endfor %}
+  </section>
+  {% if intro_item %}<h2>Your first attempt</h2>{% include "learning/_review_item.html" with item=intro_item %}{% endif %}
+{% elif step == "demo" %}
+  <section class="card"><h2>Explore it</h2>
+    {% if lesson.demo == "octet" %}<p>Switch bits on and off and watch the value change.</p>{% include "learning/_octet_demo.html" %}
+    {% elif lesson.demo == "address" %}<p>Type an address, move the prefix, or tap bits.</p>{% include "learning/_address_demo.html" %}
+    {% else %}<p>Change the address or prefix and watch the block move.</p>{% include "learning/_explorer.html" with ip=demo_ip prefix=demo_prefix %}{% endif %}
+  </section>
+{% elif step == "example" %}
+  <section class="card">
+    <h2>Guided example</h2>
+    <p class="question">{{ example_prompt }}</p>
+    <p class="muted">Predict each step before you open it.</p>
+    {% for text in example_steps %}<details class="reveal"><summary>Step {{ forloop.counter }}</summary><p>{{ text }}</p></details>{% endfor %}
+    <details class="reveal"><summary>Answer</summary><p class="mono">{{ example_answer }}</p></details>
+    {% for diagram in diagrams %}<div class="viz" data-source="{{ diagram.id }}"></div>{{ diagram.data|json_script:diagram.id }}{% endfor %}
+  </section>
+{% elif step == "result" %}
+  <section class="card">
+    <h2>Knowledge check: {{ progress.check_score }} of {{ progress.check_total }} independently correct</h2>
+    {% if progress.check_failed %}
+      <p class="bad">Not passed yet. You need at least three out of four. Review the explanations, then try new questions.</p>
+    {% else %}
+      <p class="ok">Lesson completed.</p>
+      <p class="muted">Completion shows you followed it today. Mastery needs accurate recall on later days as well.</p>
+    {% endif %}
+    <div class="row">
+      <form method="post">{% csrf_token %}<input type="hidden" name="step" value="result"><button name="retake" value="1" class="ghost">Retake the check</button></form>
+      {% if next_lesson %}<a class="button" href="{% url 'lesson' next_lesson.slug %}">Next: {{ next_lesson.title }}</a>{% endif %}
+      <a class="button secondary" href="{% url 'curriculum' %}">Curriculum</a>
+    </div>
+  </section>
+  {% for item in items %}{% include "learning/_review_item.html" %}{% endfor %}
+{% else %}
+  <section class="card">
+    {% if step == "intro" %}<p class="muted">Try this before any explanation. It is not scored, and “I don't know” is fine.</p>
+    {% elif step == "reconstruct" %}<p class="muted">Now rebuild the method yourself on new numbers, without the example.</p>
+    {% elif step == "practice" %}<p class="muted">Practice{% if number %}: question {{ number }} of {{ total }}{% endif %}</p>
+    {% else %}<p class="muted">Knowledge check{% if number %}: question {{ number }} of {{ total }}{% endif %}. One try each, no help. Explanations follow at the end.</p>{% endif %}
+
+    {% if attempt %}
+      <h2 class="question">{{ prompt }}</h2>
+      {% if attempt.is_open %}
+        {% if attempt.submissions %}<p class="bad" role="status">Not quite. One more try.</p>{% include "learning/_part_feedback.html" %}{% endif %}
+        {% if attempt.hint %}<p class="hint"><b>Hint.</b> {{ attempt.hint }}</p>{% endif %}
+        {% if step == "reconstruct" or step == "practice" %}{% include "learning/_answer_form.html" with mode="practice" %}
+        {% else %}{% include "learning/_answer_form.html" with mode="check" %}{% endif %}
+      {% else %}
+        <p class="{% if attempt.is_correct %}ok{% else %}bad{% endif %}" role="status">{{ attempt.outcome_label }}{% if given %} · you answered <span class="mono">{{ given }}</span>{% endif %}</p>
+        {% if more %}<a class="button" href="?step={{ step }}" autofocus>Next question</a>
+        {% else %}<form method="post">{% csrf_token %}<input type="hidden" name="step" value="{{ step }}"><button name="continue" value="1" autofocus>Continue</button></form>{% endif %}
+        {% if step != "intro" %}{% include "learning/_solution.html" %}{% endif %}
+      {% endif %}
+    {% else %}
+      <p>This part is finished.</p>
+      <form method="post">{% csrf_token %}<input type="hidden" name="step" value="{{ step }}"><button name="continue" value="1">Continue</button></form>
+      {% for item in items %}{% include "learning/_review_item.html" %}{% endfor %}
+    {% endif %}
+  </section>
+{% endif %}
+
+{% if step == "explain" or step == "demo" or step == "example" %}
+  <form method="post">{% csrf_token %}<input type="hidden" name="step" value="{{ step }}"><button name="continue" value="1">Continue</button></form>
+{% endif %}
+
+{% if step != "check" %}
+<details class="card options"><summary>Lesson options</summary>
+  <form method="post" class="row">{% csrf_token %}<input type="hidden" name="step" value="{{ step }}">
+    <label>Difficulty {{ restart_form.difficulty }}</label><button name="restart" value="1" class="ghost">Start this lesson again</button>
+  </form>
+  {% if step != "result" %}<form method="post">{% csrf_token %}<input type="hidden" name="step" value="{{ step }}"><button name="skip" value="1" class="ghost">I know this: go to the knowledge check</button></form>{% endif %}
+</details>
+{% endif %}
+{% endblock %}

@@ -9,8 +9,15 @@
   <a class="button" href="{% url 'diagnostic' %}">Start the diagnostic</a>
 </section>
 {% else %}
-<p><a class="button" href="{% url 'start' %}">Continue learning</a> <a class="button secondary" href="{% url 'recall' %}">Test recall</a></p>
 {% endif %}
+<p class="row">
+  <a class="button" href="{% url 'continue' %}">Continue Learning</a>
+  <a class="button secondary" href="{% url 'binary' %}">Binary training</a>
+  <a class="button secondary" href="{% url 'puzzles' %}">Puzzles</a>
+  <a class="button secondary" href="{% url 'challenge' %}">Challenge Mode</a>
+  <a class="button secondary" href="{% url 'recall' %}">Test recall</a>
+</p>
+{% if curriculum.recommended %}<p class="muted">Next lesson: {{ curriculum.recommended.lesson.title }}.</p>{% endif %}
 
 <div class="stats">
   <div class="stat"><span>Current level</span><strong>{{ level }}</strong></div>
@@ -26,6 +33,7 @@
   <div class="stat"><span>Time on questions</span><strong>{{ study_minutes }} min</strong></div>
   <div class="stat"><span>Learning streak</span><strong>{{ streak }} day{{ streak|pluralize }}</strong></div>
   <div class="stat"><span>Topics mastered</span><strong>{{ mastered }} / {{ topic_count }}</strong><small>mastery readiness</small></div>
+  <div class="stat"><span>Marked unsure</span><strong>{{ unsure }}</strong><small>includes “I don't know”</small></div>
   <div class="stat"><span>Reviews due</span><strong>—</strong><small>scheduled reviews are upcoming</small></div>
 </div>
 
@@ -69,14 +77,27 @@
   </section>
 </div>
 
+<div class="columns">
+  <section class="card">
+    <h2>Topics to strengthen</h2>
+    {% if weaknesses %}<ul class="plain">{% for t in weaknesses %}<li><span>{{ t.title }}</span><b>{{ t.rolling }}%</b></li>{% endfor %}</ul>
+    {% else %}<p class="muted">No topic with 3 or more answers is below 90%.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Recent challenges</h2>
+    {% if challenge_results %}<ul class="plain">{% for row in challenge_results %}<li><a href="{% url 'challenge_play' row.result.session_id %}">{{ row.title }}</a><b>{{ row.result.score }} / {{ row.result.total }}</b></li>{% endfor %}</ul>
+    {% else %}<p class="muted">None yet. <a href="{% url 'challenge' %}">Try one</a>.</p>{% endif %}
+  </section>
+</div>
+
 <section class="card">
-  <h2>Curriculum</h2>
-  <ol class="modules">
-  {% for module in modules %}
-    <li><b>{{ module.title }}</b>
-      <ul>{% for topic in module.topics.all %}<li>{{ topic.title }}{% if not topic.practice_slug %} <span class="tag">upcoming</span>{% endif %}</li>{% endfor %}</ul>
-    </li>
+  <h2>Curriculum progress</h2>
+  {% for module in curriculum.modules %}
+    <details {% if module.number == curriculum.recommended.lesson.module %}open{% endif %}>
+      <summary><b>{{ module.number }}. {{ module.title }}</b> {% if module.outline %}<span class="tag">upcoming</span>{% else %}· {{ module.completed }} of {{ module.total }}{% endif %}</summary>
+      <ul class="plain">{% for item in module.lessons %}<li><a href="{% url 'lesson' item.lesson.slug %}">{{ item.lesson.title }}</a><span class="tag">{{ item.status }}</span></li>{% endfor %}
+      {% for topic in module.outline %}<li>{{ topic }}</li>{% endfor %}</ul>
+    </details>
   {% endfor %}
-  </ol>
 </section>
 {% endblock %}

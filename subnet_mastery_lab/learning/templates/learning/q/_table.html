@@ -1,0 +1,17 @@
+<div class="subnet-table">
+  {% for row in table.rows %}
+    <fieldset><legend>Row {{ forloop.counter }}: host <span class="mono">{{ row.ip }}</span></legend>
+      <div class="cells">
+      {% for cell in row.cells %}
+        <div class="cell {% if cell.field %}blank{% endif %}">
+          {% if cell.field %}
+            <label for="{{ cell.field.id_for_label }}">{{ cell.label }}</label>{{ cell.field }}{{ cell.field.errors }}
+          {% else %}
+            <span class="muted">{{ cell.label }}</span><b class="mono">{{ cell.value }}</b>
+          {% endif %}
+        </div>
+      {% endfor %}
+      </div>
+    </fieldset>
+  {% endfor %}
+</div>

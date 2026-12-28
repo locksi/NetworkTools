@@ -1,0 +1,23 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>Challenge Mode</h1>
+<p class="muted">One try per question, no hints or reference pages. Scores are kept here, separate from your practice accuracy and mastery.</p>
+{% if running %}<p class="notice">You have a challenge in progress. <a href="{% url 'challenge_play' running.pk %}">Resume it</a></p>{% endif %}
+<div class="columns">
+{% for c in challenges %}
+  <section class="card">
+    <h2>{{ c.title }}</h2>
+    <p>{{ c.description }}</p>
+    <p class="muted">{% if c.best %}Best: {{ c.best.parts_correct }} of {{ c.best.parts_total }} entries ({{ c.best.difficulty }}){% else %}Not completed yet{% endif %}</p>
+    <form method="post" class="row">{% csrf_token %}<input type="hidden" name="slug" value="{{ c.slug }}">
+      <label>Difficulty {{ form.difficulty }}</label><button>Start</button>
+    </form>
+  </section>
+{% endfor %}
+</div>
+{% if recent %}
+<section class="card"><h2>Recent results</h2>
+  <ul class="plain">{% for row in recent %}<li><a href="{% url 'challenge_play' row.result.session_id %}">{{ row.title }}, {{ row.result.difficulty }} · {{ row.result.completed_at|date:"j M, H:i" }}</a><b>{{ row.result.score }} / {{ row.result.total }}</b></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,6 @@
+<label for="{{ form.answer.id_for_label }}">Your answer <small class="muted">{{ answer_format }}</small></label>
+<div class="row">
+  {{ form.answer }}
+  <button type="submit">Submit</button>
+</div>
+{{ form.answer.errors }}

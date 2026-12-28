@@ -10,6 +10,13 @@
     <a class="button" href="{% url 'diagnostic' %}">Go to the diagnostic</a>
   {% endif %}
 </section>
+{% if recommended %}
+<section class="card">
+  <h2>Or follow a lesson</h2>
+  <p>Recommended: <b>{{ recommended.lesson.title }}</b>.</p>
+  <a class="button secondary" href="{% url 'lesson' recommended.lesson.slug %}">Open the lesson</a>
+</section>
+{% endif %}
 <section class="card">
   <h2>How each topic is learned</h2>
   <p class="cycle">Attempt → Targeted explanation → Visualize → Reconstruct → Practice → Retest</p>

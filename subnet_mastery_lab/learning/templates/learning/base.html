@@ -17,11 +17,14 @@
     <nav aria-label="Main">
       <a href="{% url 'dashboard' %}" {% if here == "dashboard" %}aria-current="page"{% endif %}>Dashboard</a>
       <a href="{% url 'start' %}" {% if here == "start" or here == "diagnostic" %}aria-current="page"{% endif %}>Start Learning</a>
+      <a href="{% url 'curriculum' %}" {% if here == "curriculum" or here == "lesson" %}aria-current="page"{% endif %}>Curriculum</a>
       <a href="{% url 'practice' %}" {% if here == "practice" or here == "practice_question" %}aria-current="page"{% endif %}>Practice Subnetting</a>
+      <a href="{% url 'binary' %}" {% if here == "binary" %}aria-current="page"{% endif %}>Binary Training</a>
+      <a href="{% url 'puzzles' %}" {% if here == "puzzles" %}aria-current="page"{% endif %}>Puzzles</a>
       <a href="{% url 'explorer' %}" {% if here == "explorer" %}aria-current="page"{% endif %}>Visual Subnet Lab</a>
       <a href="{% url 'recall' %}" {% if here == "recall" or here == "recall_session" %}aria-current="page"{% endif %}>Active Recall</a>
       <a href="{% url 'mistakes' %}" {% if here == "mistakes" %}aria-current="page"{% endif %}>Review My Mistakes</a>
-      <a href="{% url 'challenge' %}" class="soon">Challenge Mode <small>upcoming</small></a>
+      <a href="{% url 'challenge' %}" {% if here == "challenge" or here == "challenge_play" %}aria-current="page"{% endif %}>Challenge Mode</a>
       <a href="{% url 'mastery' %}" class="soon">Test My Mastery <small>upcoming</small></a>
     </nav>
     {% endwith %}
@@ -30,6 +33,8 @@
     {% for message in messages %}<p class="notice">{{ message }}</p>{% endfor %}
     {% block content %}{% endblock %}
   </main>
-  {% block scripts %}{% endblock %}
+  {% load static %}
+  <script src="{% static 'learning/js/viz.js' %}"></script>
+  <script src="{% static 'learning/js/play.js' %}"></script>
 </body>
 </html>

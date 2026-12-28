@@ -1,8 +1,6 @@
 from django.conf import settings
 from django.db import models
 
-from .services import question_generator as generator
-
 
 class LearnerProfile(models.Model):
     """The single local learner. ``user`` is unused until authentication is added."""
@@ -52,6 +50,8 @@ class PracticeSession(models.Model):
         DIAGNOSTIC = "diagnostic", "Diagnostic"
         PRACTICE = "practice", "Practice"
         RECALL = "recall", "Active recall"
+        LESSON = "lesson", "Lesson"
+        CHALLENGE = "challenge", "Challenge"
 
     learner = models.ForeignKey(LearnerProfile, related_name="sessions", on_delete=models.CASCADE)
     mode = models.CharField(max_length=12, choices=Mode.choices)
@@ -77,11 +77,15 @@ class QuestionAttempt(models.Model):
     ip = models.GenericIPAddressField(protocol="IPv4")
     prefix = models.PositiveSmallIntegerField()
     hosts_needed = models.PositiveIntegerField(null=True, blank=True)
+    params = models.JSONField(default=dict, blank=True)  # inputs for puzzle types, never answers
+    stage = models.CharField(max_length=12, blank=True)  # lesson stage
 
     submissions = models.PositiveSmallIntegerField(default=0)
     first_answer = models.CharField(max_length=64, blank=True)
     last_answer = models.CharField(max_length=64, blank=True)
+    response = models.JSONField(default=dict, blank=True)  # latest submission, part by part
     hint = models.TextField(blank=True)
+    unsure = models.BooleanField(default=False)  # the learner said so
     help_used = models.BooleanField(default=False)
     is_correct = models.BooleanField(null=True)  # null while the question is open
 
@@ -117,7 +121,9 @@ class QuestionAttempt(models.Model):
 
     @property
     def topic_label(self):
-        return generator.TOPICS[self.topic]
+        from .services.kinds import ALL_TOPICS
+
+        return ALL_TOPICS[self.topic]
 
 
 class DiagnosticResult(models.Model):
@@ -139,3 +145,39 @@ class ConceptMistake(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-pk"]
+
+
+class LessonProgress(models.Model):
+    """Where the learner is in one lesson. Lesson text lives in ``curriculum.py``."""
+
+    learner = models.ForeignKey(LearnerProfile, related_name="lessons", on_delete=models.CASCADE)
+    slug = models.SlugField()
+    difficulty = models.CharField(max_length=12, default="beginner")
+    step = models.PositiveSmallIntegerField(default=0)  # furthest step reached in this run
+    session = models.ForeignKey(PracticeSession, null=True, on_delete=models.SET_NULL, related_name="+")
+    check_start = models.PositiveSmallIntegerField(default=0)  # first position of the current check
+    check_score = models.PositiveSmallIntegerField(null=True, blank=True)
+    check_total = models.PositiveSmallIntegerField(null=True, blank=True)
+    check_failed = models.BooleanField(default=False)
+    checked_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["learner", "slug"], name="one_progress_per_lesson")]
+
+
+class ChallengeResult(models.Model):
+    """One run of a challenge. Kept apart from practice and assessment statistics."""
+
+    session = models.OneToOneField(PracticeSession, related_name="challenge", on_delete=models.CASCADE)
+    slug = models.SlugField()
+    difficulty = models.CharField(max_length=12)
+    score = models.PositiveSmallIntegerField(null=True, blank=True)  # null until finished
+    total = models.PositiveSmallIntegerField()
+    parts_correct = models.PositiveSmallIntegerField(null=True, blank=True)
+    parts_total = models.PositiveSmallIntegerField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-completed_at", "-pk"]

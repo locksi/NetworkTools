@@ -1,0 +1,11 @@
+<fieldset class="bits"><legend>Tap a bit to switch it between 0 and 1</legend>
+  <div class="bitrow-input">
+  {% for field in form %}
+    <label class="toggle">
+      {% if show_places %}<span class="place">{{ field.label }}</span>{% endif %}
+      {{ field }}<span class="face" aria-hidden="true"></span>
+      <span class="visually-hidden">bit worth {{ field.label }}</span>
+    </label>
+  {% endfor %}
+  </div>
+</fieldset>

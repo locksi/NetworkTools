@@ -1,0 +1,17 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>Puzzles</h1>
+<p class="muted">Two tries, hints available. Beginner uses /24–/26 with fewer choices, intermediate /27–/30, advanced crosses octet boundaries with less on screen to lean on.</p>
+<div class="columns">
+{% for letter, code, title, blurb in puzzles %}
+  <section class="card">
+    <h2>{{ letter }}. {{ title }}</h2>
+    <p>{{ blurb }}</p>
+    <form method="post" class="row">{% csrf_token %}<input type="hidden" name="qtype" value="{{ code }}">
+      <label>Difficulty {{ form.difficulty }}</label><button>Play {{ letter }}</button>
+    </form>
+  </section>
+{% endfor %}
+</div>
+<p><a href="{% url 'challenge' %}">Ready for a scored run? Try Challenge Mode.</a></p>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>Binary Training</h1>
+<section class="card">
+  <h2>Exercises</h2>
+  <p class="muted">Suggested level: <b>{{ level }}</b>. It steps up after 4 of your last 5 binary answers at a level are independently correct.</p>
+  <form method="post" class="row">{% csrf_token %}
+    <label>Difficulty {{ form.difficulty }}</label>
+    {% for code, label in exercises %}<button name="qtype" value="{{ code }}">{{ label }}</button>{% endfor %}
+  </form>
+</section>
+<section class="card"><h2>One octet</h2>{% include "learning/_octet_demo.html" %}</section>
+<section class="card"><h2>A whole address</h2>{% include "learning/_address_demo.html" %}</section>
+{% endblock %}

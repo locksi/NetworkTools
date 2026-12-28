@@ -1,7 +1,15 @@
 <div class="solution">
-  <p>Correct answer: <b class="mono">{{ correct_answer }}</b></p>
+  <p>Correct answer: <b class="mono">{{ answer_text }}</b></p>
+  {% if parts %}
+    <div class="scroll"><table>
+      <thead><tr><th>Entry</th><th>Yours</th><th>Correct</th><th></th></tr></thead>
+      <tbody>{% for label, yours, right, ok in parts %}<tr><th scope="row" class="mono">{{ label }}</th><td class="mono">{{ yours }}</td><td class="mono">{{ right }}</td><td>{% if ok %}<span class="ok">✓</span>{% else %}<span class="bad">✗</span>{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  {% endif %}
   <ol>{% for step in steps %}<li>{{ step }}</li>{% endfor %}</ol>
   {% if example_only %}<p class="muted">The diagram uses {{ attempt.ip }}/{{ attempt.prefix }} as an example address.</p>{% endif %}
-  <div class="viz" data-source="{{ viz_id }}"></div>
-  {{ viz|json_script:viz_id }}
+  {% for diagram in diagrams %}
+    <div class="viz" data-source="{{ diagram.id }}"></div>
+    {{ diagram.data|json_script:diagram.id }}
+  {% endfor %}
 </div>

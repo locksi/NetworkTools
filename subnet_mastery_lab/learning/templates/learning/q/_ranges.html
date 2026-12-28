@@ -1,0 +1,8 @@
+<fieldset class="choices"><legend>The bars share one scale</legend>
+  {% for radio, bar in range_options %}
+    <label class="choice range">{{ radio.tag }} <span class="mono">{{ radio.choice_label }}</span>
+      <span class="scale" aria-hidden="true"><span style="margin-left: {{ bar.left }}%; width: {{ bar.width }}%"></span></span>
+    </label>
+  {% endfor %}
+  {{ form.answer.errors }}
+</fieldset>

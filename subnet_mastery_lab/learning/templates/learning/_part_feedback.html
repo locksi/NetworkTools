@@ -1,0 +1,3 @@
+{% if part_feedback %}<ul class="feedback">
+  {% for label, ok in part_feedback %}<li>{% if ok %}<span class="ok">✓</span>{% else %}<span class="bad">✗</span>{% endif %} <span class="mono">{{ label }}</span></li>{% endfor %}
+</ul>{% endif %}

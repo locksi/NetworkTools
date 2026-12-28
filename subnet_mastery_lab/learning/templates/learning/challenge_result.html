@@ -1,0 +1,13 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>{{ challenge.title }}: {{ result.score }} / {{ result.total }}</h1>
+<section class="card">
+  <p>{{ result.parts_correct }} of {{ result.parts_total }} individual entries correct. A question counts only when every entry in it is right.</p>
+  <div class="row">
+    <form method="post" action="{% url 'challenge' %}">{% csrf_token %}<input type="hidden" name="slug" value="{{ result.slug }}"><input type="hidden" name="difficulty" value="{{ result.difficulty }}"><button>Retry with new questions</button></form>
+    <a class="button secondary" href="{% url 'challenge' %}">All challenges</a>
+  </div>
+</section>
+<h2>Explanations</h2>
+{% for item in items %}{% include "learning/_review_item.html" %}{% endfor %}
+{% endblock %}

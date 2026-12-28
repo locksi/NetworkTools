@@ -22,6 +22,7 @@ MISTAKES = {
     "host_bits": "Incorrect host bit count",
     "format": "Answer not in the expected format",
     "unknown": "Did not know",
+    "binary": "Binary conversion error",
 }
 
 

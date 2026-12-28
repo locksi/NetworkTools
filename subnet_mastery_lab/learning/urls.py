@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import views, views_learning
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
@@ -16,6 +16,12 @@ urlpatterns = [
     path("api/subnet/", views.subnet_api, name="subnet_api"),
     path("mistakes/", views.mistakes, name="mistakes"),
     path("mistakes/<int:pk>/retry/", views.mistake_retry, name="mistake_retry"),
-    path("challenge/", views.upcoming, {"feature": "challenge"}, name="challenge"),
+    path("learn/", views_learning.curriculum, name="curriculum"),
+    path("learn/continue/", views_learning.continue_learning, name="continue"),
+    path("learn/<slug:slug>/", views_learning.lesson, name="lesson"),
+    path("puzzles/", views_learning.puzzles, name="puzzles"),
+    path("binary/", views_learning.binary_training, name="binary"),
+    path("challenge/", views_learning.challenge_list, name="challenge"),
+    path("challenge/<int:pk>/", views_learning.challenge_play, name="challenge_play"),
     path("mastery/", views.upcoming, {"feature": "mastery"}, name="mastery"),
 ]

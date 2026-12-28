@@ -5,15 +5,17 @@
 <section class="card">
   <h1 class="question">{{ prompt }}</h1>
   {% if attempt.is_open %}
-    {% if attempt.submissions %}<p class="bad" role="status">Not quite: <span class="mono">{{ attempt.last_answer }}</span> is incorrect. One more try.</p>{% endif %}
+    {% if attempt.submissions %}<p class="bad" role="status">Not quite{% if widget == "single" %}: <span class="mono">{{ attempt.last_answer }}</span> is incorrect{% endif %}. One more try.</p>{% endif %}
+    {% include "learning/_part_feedback.html" %}
     {% if attempt.hint %}<p class="hint"><b>Hint.</b> {{ attempt.hint }}</p>{% endif %}
     {% include "learning/_answer_form.html" with mode="practice" %}
     <p class="muted">Using a hint, a second try or the Visual Subnet Lab counts as assisted.</p>
   {% else %}
-    <p class="{% if attempt.is_correct %}ok{% else %}bad{% endif %}" role="status">{{ attempt.outcome_label }}{% if attempt.last_answer %} · you answered <span class="mono">{{ attempt.last_answer }}</span>{% endif %}</p>
+    <p class="{% if attempt.is_correct %}ok{% else %}bad{% endif %}" role="status">{{ attempt.outcome_label }}{% if attempt.last_answer and given %} · you answered <span class="mono">{{ given }}</span>{% endif %}</p>
     <div class="row">
       <form method="post" action="{% url 'practice_similar' attempt.pk %}">{% csrf_token %}<button autofocus>Try a similar question</button></form>
       <a class="button secondary" href="{% url 'practice' %}">Change type or difficulty</a>
+      <a class="button secondary" href="{% url 'puzzles' %}">Puzzles</a>
     </div>
     {% if attempt.independent %}
       <details><summary>Show the working</summary>{% include "learning/_solution.html" %}</details>
@@ -23,4 +25,3 @@
   {% endif %}
 </section>
 {% endblock %}
-{% block scripts %}<script src="{% static 'learning/js/viz.js' %}"></script>{% endblock %}

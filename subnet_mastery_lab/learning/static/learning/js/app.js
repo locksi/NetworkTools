@@ -10,6 +10,11 @@
   } catch (e) { /* days are then counted in UTC */ }
 
   document.addEventListener("DOMContentLoaded", () => {
+    // Keep the current page visible in the swipeable phone menu.
+    const nav = document.querySelector("nav");
+    const current = nav && nav.querySelector("[aria-current]");
+    if (current) nav.scrollLeft = current.offsetLeft - nav.offsetLeft - 16;
+
     document.getElementById("theme-toggle").addEventListener("click", () => {
       const dark = root.dataset.theme
         ? root.dataset.theme === "dark"
