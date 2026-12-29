@@ -34,7 +34,7 @@ Base: Milestone 5, commit 6b7f031, branch `claude/keen-hypatia-1ojsxn`.
 - [x] 6.10 Troubleshooting engine
 - [x] 6.11 Assessments (198 questions, adaptive review)
 - [x] 6.12 Dashboard and knowledge map
-- [ ] 6.13 Automated and browser testing
+- [x] 6.13 Automated and browser testing
 - [ ] 6.14 Documentation and delivery
 
 ## Test results
@@ -61,3 +61,8 @@ browser acceptance (6.13), README and delivery (6.14).
 6.11–6.12: assessments ask missed questions first; `learning/services/mastery_map.py` (module measures, domain
 mastery, recommendations, knowledge map at `/map/`). Migration tests now restore all apps. 378 tests pass.
 Next: browser acceptance (6.13), README and upgrade check (6.14).
+
+6.13: Chromium acceptance, all 32 steps at 1440x900, 820x1180 and 390x844: no JS errors, failed requests,
+server errors or sideways page scroll. All 20 switching labs solved and graded in the browser; all 18 module
+pages load. Found and fixed: troubleshooting workspaces had no exercise panel; the inspector called a tagging
+step "not delivered"; VLAN colour swatches were unreadably small.

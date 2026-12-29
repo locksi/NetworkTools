@@ -44,11 +44,11 @@
     <button type="button" data-panel="devices" aria-pressed="true">Devices</button>
     <button type="button" data-panel="props" aria-pressed="true">Properties</button>
     <button type="button" data-panel="events" aria-pressed="true">Events</button>
-    {% if attempt %}<button type="button" data-panel="lab" aria-pressed="true">Lab</button>{% endif %}
+    {% if panel %}<button type="button" data-panel="lab" aria-pressed="true">Lab</button>{% endif %}
   </div>
   <div class="overlaybar"><fieldset id="overlays"><legend class="sr">Visualisation overlays</legend></fieldset><ul id="overlay-key" aria-label="Overlay key"></ul></div>
   <p id="sim-message" class="notice" role="alert" hidden></p>
-  {% if attempt %}<section class="panel lab" data-area="lab" aria-label="Lab"></section>{% endif %}
+  {% if panel %}<section class="panel lab" data-area="lab" aria-label="Lab"></section>{% endif %}
   <aside class="panel devices" data-area="devices" aria-label="Device palette">
     <h2>Devices</h2>
     <label class="search">Search <input type="search" id="search" autocomplete="off"></label>

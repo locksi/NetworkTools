@@ -88,7 +88,9 @@
       el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ...head.map((h) => el("th", { text: h })))),
         el("tbody", {}, ...rows))));
     const cell = (v) => el("td", { class: "mono", text: v === undefined || v === null || v === "" ? "—" : String(v) });
-    const link = event.egress ? `${event.egress} → ${event.peer ? `${name(event.peer)} ${event.ingress}` : "not delivered"}` : event.ingress || "—";
+    // Preparation steps (tagging, rewriting) name only the port; the next event carries the frame across.
+    const across = event.peer ? ` → ${name(event.peer)} ${event.ingress}` : event.action === "drop" ? " → not delivered" : "";
+    const link = event.egress ? `${event.egress}${across}` : event.ingress || "—";
     const parts = [el("p", {}, el("strong", { text: event.text })),
       el("p", { class: "muted", text: `Event ${event.n} at ${name(event.device)} · ${event.action}${event.vlan ? ` · VLAN ${event.vlan}` : ""}` }),
       section("Layer 1 · Physical", ["Field", "Value"], [el("tr", {}, el("td", {}, fieldButton("iface")), cell(link)),

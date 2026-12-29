@@ -65,6 +65,12 @@ class Attempts(TestCase):
         for fault in self.scenario["faults"]:
             self.assertNotContains(page, fault["what"])
 
+    def test_workspace_shows_the_exercise_panel(self):
+        page = self.client.get(f"/simulator/{self.attempt.topology_id}/")
+        self.assertContains(page, 'data-area="lab"')
+        self.assertContains(page, 'data-panel="lab"')
+        self.assertEqual(page.context["config"]["lab"]["mode"], "troubleshooting")
+
     def test_diagnostics_are_withheld(self):
         reply = self.client.post(f"/simulator/{self.attempt.topology_id}/analyse/",
                                  {"document": self.scenario["start"]}, content_type="application/json").json()

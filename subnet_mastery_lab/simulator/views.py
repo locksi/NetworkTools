@@ -99,13 +99,22 @@ def workspace(request, pk):
         "types": [{"code": t.code, "label": t.label, "category": t.category, "prefix": t.prefix,
                    "bridges": t.bridges, "routes": t.routes, "ports": list(t.ports)}
                   for t in DEVICE_TYPES.values()],
-        "lab": lab_runs.state(attempt) if attempt else None,
+        "lab": _panel(row),
         "urls": {name: reverse(f"sim_{name}", args=[row.pk])
                  for name in ("analyse", "save", "saveas", "ping", "reset", "tick", "stp", "lab")},
     }
     return render(request, "simulator/workspace.html",
-                  {"topology": row, "attempt": attempt, "config": config,
+                  {"topology": row, "attempt": attempt, "panel": config["lab"], "config": config,
                    "device_types": DEVICE_TYPES.values()})
+
+
+def _panel(row):
+    """What the exercise panel shows, for a lab or a troubleshooting workspace."""
+    fault = getattr(row, "fault_attempt", None)
+    if fault:
+        return fault_runs.state(fault)
+    attempt = getattr(row, "lab_attempt", None)
+    return lab_runs.state(attempt) if attempt else None
 
 
 # --- JSON endpoints -------------------------------------------------------------
