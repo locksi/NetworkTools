@@ -8,8 +8,53 @@
   <p>No hints, and “I don't know” is a perfectly good answer. It sets your baseline by topic.</p>
   <a class="button" href="{% url 'diagnostic' %}">Start the diagnostic</a>
 </section>
-{% else %}
 {% endif %}
+<section class="card" id="mastery-overview">
+  <h2>Networking mastery</h2>
+  <p><strong class="big">{{ network.overall }}%</strong> across everything built so far · <a href="{% url 'knowledge_map' %}">Knowledge map</a></p>
+  <div class="stats domains">
+    {% for name, value in network.domains %}<div class="stat"><span>{{ name }} mastery</span><strong>{{ value }}%</strong><span class="meter" aria-hidden="true"><span style="width: {{ value }}%"></span></span></div>{% endfor %}
+    <div class="stat"><span>Modules completed</span><strong>{{ network.modules_completed }} / 18</strong></div>
+    <div class="stat"><span>Lab completion</span><strong>{{ network.labs_passed }} / {{ network.labs_total }}</strong></div>
+    <div class="stat"><span>Troubleshooting</span><strong>{{ network.troubleshooting.solved }} solved</strong><small>{% if network.troubleshooting.accuracy != None %}{{ network.troubleshooting.accuracy }}% of finished exercises{% else %}not started{% endif %}</small></div>
+    <div class="stat"><span>Activity streak</span><strong>{{ network.streak }} day{{ network.streak|pluralize }}</strong></div>
+  </div>
+  <p class="muted">Credit grows with lasting evidence: proficiency is half, mastery (delayed reviews and an unaided lab) is full. Unbuilt topics are not counted.</p>
+</section>
+<div class="columns">
+  <section class="card callout" id="today">
+    <h2>Recommended today</h2>
+    <ol>{% for item in network.daily %}<li>{% if item.arg %}<a href="{% url item.url item.arg %}">{{ item.text }}</a>{% else %}<a href="{% url item.url %}">{{ item.text }}</a>{% endif %}</li>{% endfor %}</ol>
+    {% if network.next_module %}<p>Next lesson: <a href="{% url 'module' network.next_module.code %}">{{ network.next_module.number }}. {{ network.next_module.title }}</a></p>{% endif %}
+  </section>
+  <section class="card" id="revision">
+    <h2>Needs revision</h2>
+    {% if network.revision %}<ul>{% for item in network.revision %}<li><b>{{ item.title }}</b><br><span class="muted">{{ item.why }}</span></li>{% endfor %}</ul>
+    {% else %}<p class="muted">Nothing is flagged.</p>{% endif %}
+    {% if network.retention %}<p class="muted">Retention: {% for label, count in network.retention %}{{ label }} {{ count }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+  </section>
+</div>
+<section class="card" id="practical">
+  <h2>Recent practical activity</h2>
+  {% if network.recent %}<ul class="plain">{% for item in network.recent %}<li><span>{{ item.title }}<br><small class="muted">{{ item.when|date:"j M Y, H:i" }}</small></span><b>{{ item.outcome }}</b></li>{% endfor %}</ul>
+  {% else %}<p class="muted">No labs or troubleshooting yet.</p>{% endif %}
+  <details>
+    <summary>Progress by module</summary>
+    <div class="scroll"><table>
+      <thead><tr><th>Module</th><th>Mastery</th><th>Unaided accuracy</th><th>Avg time</th><th>In a row</th><th>Hints</th><th>Practical</th><th>Retention</th><th>Review due</th></tr></thead>
+      <tbody>{% for m in network.modules %}<tr>
+        <th scope="row"><a href="{% url 'module' m.code %}">{{ m.number }}. {{ m.title }}</a></th>
+        <td>{{ m.label }}{% if m.recurring %}<br><small class="muted">recurring: {{ m.recurring.0.0 }}</small>{% endif %}</td>
+        <td>{% if m.attempted %}{{ m.accuracy }}%{% else %}—{% endif %}</td>
+        <td>{% if m.seconds != None %}{{ m.seconds }} s{% else %}—{% endif %}</td>
+        <td>{{ m.streak }}</td><td>{{ m.hints }}</td>
+        <td>{% if m.practical.total %}{{ m.practical.passed }}/{{ m.practical.total }} ({{ m.practical.independent }} unaided){% else %}—{% endif %}</td>
+        <td>{{ m.retention }}</td>
+        <td>{% if m.due_at %}{{ m.due_at|date:"j M" }}{% else %}—{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
+</section>
 <div class="columns">
   <section class="card" id="track-card">
     <h2>Learning track</h2>

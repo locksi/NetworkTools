@@ -1,0 +1,23 @@
+{% extends "learning/base.html" %}
+{% load static %}
+{% block title %}Knowledge map · Network Mastery Lab{% endblock %}
+{% block content %}
+<h1>Knowledge map</h1>
+<p>Each row builds on the rows above it. Select or point at a topic to see what it depends on.</p>
+<p class="map-key"><span class="map-status completed">✓ completed</span> <span class="map-status available">○ available</span> <span class="map-status locked">🔒 locked</span> <span class="map-status future">… future, not counted</span></p>
+<div id="kmap">
+  <svg aria-hidden="true"></svg>
+  {% for level in levels %}
+  <ul class="map-level" aria-label="Level {{ forloop.counter }}">
+    {% for node in level %}
+    <li class="map-node {{ node.status }}" data-id="{{ node.id }}" data-needs="{{ node.needs|join:'|' }}" tabindex="0">
+      {% if node.url == "module" %}<a href="{% url 'module' node.arg %}">{{ node.title }}</a>{% elif node.url %}<a href="{% url node.url %}">{{ node.title }}</a>{% else %}<span>{{ node.title }}</span>{% endif %}
+      <small>{{ node.area }} · {{ node.status }}</small>
+      {% if node.needs_titles %}<small class="needs">after {{ node.needs_titles|join:", " }}</small>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endfor %}
+</div>
+<script src="{% static 'learning/js/map.js' %}" defer></script>
+{% endblock %}

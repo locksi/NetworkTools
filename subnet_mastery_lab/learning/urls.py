@@ -4,6 +4,7 @@ from . import views, views_design, views_intensive, views_learning, views_networ
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
+    path("map/", views.knowledge_map, name="knowledge_map"),
     path("track/", views_platform.set_track, name="set_track"),
     path("academy/", views_platform.academy_page, name="academy"),
     path("academy/assessment/<int:pk>/", views_networking.assessment, name="assessment"),

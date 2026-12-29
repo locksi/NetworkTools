@@ -391,11 +391,14 @@ def review_overview(learner):
     }
 
 
-def _streak(learner):
+def activity_streak(learner):
+    """Consecutive days with an answered question, a lab check or a troubleshooting result."""
     zone = timezone.get_current_timezone()
-    stamps = QuestionAttempt.objects.filter(
+    stamps = list(QuestionAttempt.objects.filter(
         session__learner=learner, answered_at__isnull=False
-    ).values_list("answered_at", flat=True)
+    ).values_list("answered_at", flat=True))
+    stamps += [s for s in learner.lab_attempts.values_list("submissions__created_at", flat=True) if s]
+    stamps += list(learner.troubleshooting.exclude(solved_at=None).values_list("solved_at", flat=True))
     days = {stamp.astimezone(zone).date() for stamp in stamps}
     day = timezone.localdate()
     if day not in days:
@@ -454,7 +457,7 @@ def dashboard(learner: LearnerProfile):
         "first_diagnostic": results.last() if results.count() > 1 else None,
         "average_seconds": round(sum(timed) / len(timed)) if timed else None,
         "study_minutes": round(sum(all_seconds) / 60),
-        "streak": _streak(learner),
+        "streak": activity_streak(learner),
         "mistakes": [(validator.MISTAKES[key], count) for key, count in mistakes.most_common(6)],
         "unsure": QuestionAttempt.objects.filter(session__learner=learner, unsure=True).count(),
         "priorities": ranked[:3] if (attempts or latest) else [],

@@ -9,6 +9,7 @@ from simulator.models import NetworkTopology
 from simulator.services import simulation, store, topology
 
 from .builders import build, find, host, interface, multilayer, ping, stick, switch, triangle, two_vlans
+from learning.tests.schema import restore_latest
 
 
 class SwitchingPersistence(TestCase):
@@ -56,7 +57,7 @@ class SwitchingMigration(TransactionTestCase):
         return executor.loader.project_state([("simulator", target)]).apps
 
     def test_milestone_5_networks_survive_the_upgrade(self):
-        self.addCleanup(self.migrate, "0002_switching_config")
+        self.addCleanup(restore_latest)
         apps = self.migrate("0001_initial")
         learner = LearnerProfile.local()
         row = apps.get_model("simulator", "NetworkTopology").objects.create(learner_id=learner.pk, name="M5")

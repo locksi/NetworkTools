@@ -23,6 +23,7 @@ from .services import kinds
 from .services import lessons
 from .services import progress_tracker as tracker
 from .services import spaced_repetition as spacing
+from .services import mastery_map
 from .services.visualization import subnet_data
 
 Mode = PracticeSession.Mode
@@ -58,6 +59,7 @@ def dashboard(request):
     context["tracks"] = LearnerProfile.Track.choices
     context["labs"] = academy.lab_record(learner)
     context["next_lab"] = academy.next_lab(learner)
+    context["network"] = mastery_map.overview(learner)
     return render(request, "learning/dashboard.html", context)
 
 
@@ -322,6 +324,12 @@ def mistakes(request):
 def mistake_retry(request, pk):
     attempt = get_object_or_404(QuestionAttempt, pk=pk, session__learner=LearnerProfile.local())
     return new_practice(LearnerProfile.local(), attempt.qtype, attempt.difficulty)
+
+
+@require_GET
+def knowledge_map(request):
+    return render(request, "learning/map.html",
+                  {"levels": mastery_map.knowledge_map(LearnerProfile.local())})
 
 
 UPCOMING = {

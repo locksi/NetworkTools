@@ -13,6 +13,7 @@ from simulator.models import (NetworkDevice, NetworkLabAttempt, NetworkLink, Net
 from simulator.services import lab_runs, labs, store, topology
 
 from .builders import build, find, host, interface, switch, two_routers
+from learning.tests.schema import restore_latest
 
 
 def post(client, name, row, body):
@@ -301,7 +302,7 @@ class Milestone5Migration(TransactionTestCase):
         from learning.tests.test_adaptive import NINE_AM, Milestone3MigrationTests
 
         migrate = Milestone3MigrationTests.migrate.__get__(self)
-        self.addCleanup(migrate, "0006_milestone5")
+        self.addCleanup(restore_latest)
         apps = migrate("0005_milestone4")
         learner = apps.get_model("learning", "LearnerProfile").objects.create(name="Old learner")
         apps.get_model("learning", "ConceptReviewSchedule").objects.create(

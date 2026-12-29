@@ -14,6 +14,7 @@ from learning.services import challenges, kinds, lessons
 from learning.services import progress_tracker as tracker
 
 from .test_puzzles import post_data
+from .schema import restore_latest
 
 IP = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
 
@@ -298,7 +299,7 @@ class MigrationTests(TransactionTestCase):
         return executor.loader.project_state([("learning", target)]).apps
 
     def test_milestone_1_records_survive(self):
-        self.addCleanup(self.migrate, "0006_milestone5")
+        self.addCleanup(restore_latest)
         old = self.migrate("0002_curriculum")
         learner = old.get_model("learning", "LearnerProfile").objects.create(pk=1)
         session = old.get_model("learning", "PracticeSession").objects.create(learner=learner, mode="practice")
@@ -309,7 +310,7 @@ class MigrationTests(TransactionTestCase):
         old.get_model("learning", "ConceptMistake").objects.create(
             attempt=attempt, category="block_size", submitted="192.168.10.0")
 
-        self.migrate("0006_milestone5")  # the current schema, which the pages below need
+        restore_latest()  # the current schema, which the pages below need
         kept = QuestionAttempt.objects.get(pk=attempt.pk)
         self.assertEqual((kept.last_answer, kept.seconds, kept.outcome_label), ("192.168.10.64", 40, "Correct (assisted)"))
         self.assertEqual((kept.params, kept.response, kept.stage, kept.unsure), ({}, {}, "", False))

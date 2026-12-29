@@ -28,6 +28,7 @@ from learning.services import progress_tracker as tracker
 from learning.services import retention_tracker as retention
 from learning.services import spaced_repetition as spacing
 from learning.services import study_planner as planner
+from .schema import restore_latest
 
 Mode = PracticeSession.Mode
 JAMAICA = zoneinfo.ZoneInfo("America/Jamaica")
@@ -603,7 +604,7 @@ class Milestone3MigrationTests(TransactionTestCase):
         return executor.loader.project_state([("learning", name)]).apps
 
     def test_existing_records_survive(self):
-        self.addCleanup(self.migrate, "0006_milestone5")
+        self.addCleanup(restore_latest)
         apps = self.migrate("0003_milestone2")
         learner = apps.get_model("learning", "LearnerProfile").objects.create(name="Old learner")
         session = apps.get_model("learning", "PracticeSession").objects.create(learner=learner, mode="practice")

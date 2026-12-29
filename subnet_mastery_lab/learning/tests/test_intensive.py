@@ -23,6 +23,7 @@ from learning.services import spaced_repetition as spacing
 from learning.services import study_planner as planner
 
 from .test_adaptive import NINE_AM, Base, Milestone3MigrationTests, post_data, right
+from .schema import restore_latest
 
 
 class IntensiveBase(Base):
@@ -334,7 +335,7 @@ class Milestone4MigrationTests(TransactionTestCase):
     migrate = Milestone3MigrationTests.migrate
 
     def test_milestone_3_records_survive(self):
-        self.addCleanup(self.migrate, "0006_milestone5")
+        self.addCleanup(restore_latest)
         apps = self.migrate("0004_milestone3")
         learner = apps.get_model("learning", "LearnerProfile").objects.create(name="Old learner")
         model = apps.get_model("learning", "ConceptReviewSchedule")

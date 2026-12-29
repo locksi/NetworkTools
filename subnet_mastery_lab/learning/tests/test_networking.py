@@ -9,11 +9,12 @@ from django.utils import timezone
 from learning import learning_config as config
 from learning.models import LearnerProfile, ModuleProgress, PracticeSession, QuestionAttempt
 from learning.networking import BANK, MODULES, dsl
-from learning.services import kinds, modules, retention_tracker as retention
+from learning.services import kinds, mastery_map, modules, retention_tracker as retention
 from learning.services import progress_tracker as tracker
 from learning.services import spaced_repetition as spacing
 from learning.services import study_planner as planner
 from learning.services.kinds import switching
+from simulator.services import lab_runs
 from simulator.services.catalogue import ALL_LABS
 
 TYPES = {dsl.MC, dsl.MULTI, dsl.CALC, dsl.DIAGRAM, dsl.PACKET, dsl.CONFIG, dsl.PREDICT, dsl.TROUBLE, dsl.PRACTICAL}
@@ -195,3 +196,61 @@ class Pages(TestCase):
 
     def test_spacing_scores_assessment_mode(self):
         self.assertIn("assess", spacing.SCORED_MODES)
+
+
+class Dashboard(TestCase):
+    def setUp(self):
+        self.learner = LearnerProfile.local()
+
+    def test_empty_dashboard_recommends_the_first_module(self):
+        data = mastery_map.overview(self.learner)
+        self.assertEqual((data["overall"], data["labs_passed"], data["labs_total"]), (0, 0, 28))
+        self.assertEqual(data["next_module"]["code"], "net01")
+        page = self.client.get("/")
+        self.assertContains(page, "Networking mastery")
+        self.assertContains(page, "Recommended today")
+
+    def test_passing_an_assessment_raises_switching_only(self):
+        session = modules.start_assessment(self.learner, "net01", seed=1)
+        for attempt in session.attempts.all():
+            answer(attempt)
+        modules.score(session)
+        domains = dict(mastery_map.overview(self.learner)["domains"])
+        self.assertGreater(domains["Switching"], 0)
+        self.assertEqual((domains["Routing"], domains["Subnetting"]), (0, 0))
+
+    def test_module_report_tracks_streak_time_and_practical(self):
+        session = modules.start_assessment(self.learner, "net06", seed=1)
+        for n, attempt in enumerate(session.attempts.all()):
+            answer(attempt, n > 0)
+        row = next(r for r in mastery_map.module_report(self.learner) if r["code"] == "net06")
+        self.assertEqual((row["attempted"], row["streak"], row["practical"]["passed"]), (6, 5, 0))
+        self.assertIsNotNone(row["due_at"])
+
+    def test_missed_questions_come_back_first(self):
+        session = modules.start_assessment(self.learner, "net06", seed=1)
+        missed = session.attempts.first().params["q"]
+        for attempt in session.attempts.all():
+            answer(attempt, attempt.params["q"] != missed)
+        again = modules.start_assessment(self.learner, "net06", seed=5)
+        self.assertEqual(again.attempts.first().params["q"], missed)
+
+    def test_lab_activity_counts_in_the_streak_and_history(self):
+        attempt = lab_runs.start(self.learner, "sw-vlan", "guided", seed=2)
+        lab_runs.verify(attempt, lab_runs.built(attempt)["solution"], {})
+        data = mastery_map.overview(self.learner)
+        self.assertEqual(data["streak"], 1)
+        self.assertEqual(data["recent"][0]["title"], "Create a VLAN")
+
+    def test_map_has_levels_statuses_and_future_topics(self):
+        levels = mastery_map.knowledge_map(self.learner)
+        nodes = {n["id"]: n for level in levels for n in level}
+        self.assertEqual(len(nodes), 11 + 18 + len(mastery_map.FUTURE))
+        self.assertEqual(nodes["net01"]["status"], "available")
+        self.assertEqual(nodes["net02"]["status"], "locked")
+        self.assertEqual(nodes["OSPF"]["status"], "future")
+        where = {n["id"]: i for i, level in enumerate(levels) for n in level}
+        for node in nodes.values():
+            for need in node["needs"]:
+                self.assertLess(where[need], where[node["id"]])
+        self.assertContains(self.client.get("/map/"), "Knowledge map")

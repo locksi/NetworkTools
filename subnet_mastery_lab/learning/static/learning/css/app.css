@@ -217,3 +217,21 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; }
 .modules { list-style: none; padding: 0; }
 .modules li { display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: baseline; padding: .4rem 0; border-bottom: 1px solid rgba(128,128,128,.3); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* --- dashboard and knowledge map --- */
+.domains .meter { display: block; width: 100%; }
+#kmap { position: relative; }
+#kmap > svg { position: absolute; inset: 0; pointer-events: none; }
+#kmap path { fill: none; stroke: var(--line); stroke-width: 1.5; }
+#kmap path.chain { stroke: var(--accent); stroke-width: 2.5; }
+.map-level { list-style: none; padding: 0; margin: 0 0 2rem; display: flex; flex-wrap: wrap; gap: .7rem; justify-content: center; position: relative; }
+.map-node { background: var(--card); border: 2px solid var(--line); border-radius: .5rem; padding: .4rem .6rem; width: 10.5rem; max-width: 100%; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.map-node.completed { border-color: var(--ok); }
+.map-node.available { border-color: var(--accent); }
+.map-node.locked, .map-node.future { border-style: dashed; }
+.map-node.chain { outline: 3px solid var(--accent); }
+.map-node small { color: var(--muted); }
+.map-status { display: inline-block; border: 2px solid var(--line); border-radius: .4rem; padding: 0 .4rem; }
+.map-status.completed { border-color: var(--ok); }
+.map-status.available { border-color: var(--accent); }
+.map-status.locked, .map-status.future { border-style: dashed; }

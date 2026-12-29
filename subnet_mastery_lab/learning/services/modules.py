@@ -97,11 +97,16 @@ def start_assessment(learner, code, seed=None):
     if session:
         return session
     rng = random.Random(seed) if seed is not None else random.SystemRandom()
-    seen = [p.get("q") for p in QuestionAttempt.objects.filter(session__learner=learner, qtype=code)
-            .order_by("-pk").values_list("params", flat=True)]
+    history = list(QuestionAttempt.objects.filter(session__learner=learner, qtype=code)
+                   .order_by("-pk").values_list("params", "is_correct"))
+    seen = [p.get("q") for p, _ in history]
+    last = {}
+    for params, correct in history:          # newest first, so the first one wins
+        last.setdefault(params.get("q"), correct)
     keys = list(MODULES[code]["bank"])
     rng.shuffle(keys)
-    keys.sort(key=lambda k: -seen.index(k) if k in seen else -10_000)
+    # Missed last time, then never asked, then answered correctly the longest ago.
+    keys.sort(key=lambda k: (0, 0) if last.get(k) is False else (2, -seen.index(k)) if k in seen else (1, 0))
     session = PracticeSession.objects.create(learner=learner, mode=PracticeSession.Mode.ASSESS)
     for position, key in enumerate(keys[:config.MODULE_QUESTIONS], start=1):
         draft = kinds.Draft(code, "0.0.0.0", 0, {"q": key})
