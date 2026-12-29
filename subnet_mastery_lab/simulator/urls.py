@@ -14,5 +14,6 @@ urlpatterns = [
     path("<int:pk>/ping/", views.ping, name="sim_ping"),
     path("<int:pk>/reset/", views.reset, name="sim_reset"),
     path("<int:pk>/tick/", views.tick, name="sim_tick"),
+    path("<int:pk>/stp/", views.stp, name="sim_stp"),
     path("<int:pk>/lab/", views.lab, name="sim_lab"),
 ]

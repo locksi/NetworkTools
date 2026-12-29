@@ -13,6 +13,7 @@ const Sim = (() => {
   const copy = (value) => JSON.parse(JSON.stringify(value));
   const newId = () => "d" + Math.random().toString(36).slice(2, 10);
   const listeners = { changed: [], network: [], render: [] };
+  const hooks = {};   // filled in by the switch, inspector and playback scripts
 
   const s = {
     doc: config.document, saved: JSON.stringify(config.document), revision: config.revision,
@@ -146,7 +147,8 @@ const Sim = (() => {
     const id = newId();
     return apply((doc) => {
       const spot = freeSpot(point.x, point.y, doc);
-      doc.devices.push({ id, type, name: uniqueName(types[type].prefix, doc), ...spot });
+      const extra = types[type].bridges ? { stp: { enabled: true } } : {};
+      doc.devices.push({ id, type, name: uniqueName(types[type].prefix, doc), ...spot, ...extra });
     }).then((ok) => { if (ok && device(id)) select([id]); });
   }
 
@@ -309,7 +311,7 @@ const Sim = (() => {
       if (status !== "up") {
         const mid = along(0.5);
         group.append(svg("circle", { cx: mid.x, cy: mid.y, r: 9, class: "badge" }),
-          svg("text", { x: mid.x, y: mid.y + 4, class: "badge-text" }, status === "down" ? "✕" : "!"));
+          svg("text", { x: mid.x, y: mid.y + 4, class: "badge-text" }, { down: "✕", warning: "!", blocked: "⛔", converging: "…" }[status] || "!"));
       }
       layer.append(group);
     });
@@ -384,6 +386,83 @@ const Sim = (() => {
     text: `${state === "up" ? "●" : state === "disconnected" ? "◌" : "✕"} ${stateText(state)}`,
   });
 
+  // Wraps a table with a filter box.
+  const searches = {};
+  function searchable(box, label) {
+    if (!box.querySelector("table")) return box;
+    const input = el("input", { type: "search", "aria-label": label, placeholder: label, value: searches[label] || "" });
+    const filter = () => {
+      searches[label] = input.value;
+      const wanted = input.value.trim().toLowerCase();
+      box.querySelectorAll("tbody tr").forEach((row) => {
+        const text = [...row.cells].map((c) => c.querySelector("input[type=text]")?.value ?? c.textContent).join(" ");
+        row.hidden = !text.toLowerCase().includes(wanted);
+      });
+    };
+    input.addEventListener("input", filter);
+    filter();
+    return el("div", {}, input, box);
+  }
+
+  const HELP = {
+    hostname: "The name shown on the canvas and in events. It does not affect forwarding.",
+    power: "A powered-off device sends and receives nothing.",
+    enabled: "A shut down interface carries no traffic even with a cable in it.",
+    mode: "Access: one VLAN, untagged, for end devices. Trunk: many VLANs on one link, tagged. Routed: a layer 3 port with its own address.",
+    access: "The VLAN that untagged frames arriving on an access port belong to. The VLAN must exist on the switch.",
+    native: "The one VLAN a trunk carries without a tag. Both ends must agree, or traffic leaks between VLANs.",
+    allowed: "Which VLANs may cross this trunk, for example 10,20 or 30-40. Others are filtered in both directions.",
+    cost: "Spanning Tree adds this cost to paths that arrive on the port. Lower totals are preferred. Default 19.",
+    routed: "A routed port does not switch. It behaves like a router interface.",
+    vlanid: "1 to 4094. VLAN 1 is the default and cannot be removed.",
+    vlanname: "A label for people. Switches match VLANs by number only.",
+    mactable: "Learned from the source address of arriving frames, separately in each VLAN.",
+    stp: "Spanning Tree blocks redundant links so that frames cannot circulate for ever.",
+    priority: "The lowest priority wins the root election; ties go to the lowest MAC. Multiples of 4096.",
+    bridgeid: "Bridge ID is priority then MAC address. Port ID is port priority then port number.",
+    states: "After a change a port listens for 15 s, learns addresses for 15 s, then forwards.",
+    svi: "A switch virtual interface is the switch's own layer 3 foot in a VLAN, used as the hosts' gateway.",
+    iprouting: "Without IP routing the switch answers on its own addresses but forwards nothing between VLANs.",
+    mask: "The prefix length tells which addresses are on this network.",
+    route: "A network reached through another router. 0.0.0.0/0 is the default route.",
+    nexthop: "The neighbouring router's address on a network this device is directly connected to.",
+    subif: "A logical interface on one physical port, one per VLAN, each with its own subnet.",
+    encapsulation: "The VLAN whose 802.1Q tag this subinterface receives and sends. Without it the subinterface stays down.",
+  };
+  function help(topic) {
+    if (!HELP[topic]) return "";
+    const tip = el("span", { class: "help-text", role: "note", hidden: true, text: HELP[topic] });
+    const mark = el("button", { type: "button", class: "help", text: "?", title: HELP[topic], "aria-label": `Help: ${HELP[topic]}`, "aria-expanded": "false" });
+    mark.addEventListener("click", (event) => {
+      event.preventDefault();
+      tip.hidden = !tip.hidden;
+      mark.setAttribute("aria-expanded", String(!tip.hidden));
+    });
+    return el("span", { class: "help-wrap" }, mark, tip);
+  }
+
+  // The properties panel can be widened by dragging its edge or with the arrow keys.
+  const sizer = document.getElementById("sizer");
+  let width = Number(localStorage.getItem("props-width")) || 0;
+  const resize = (next) => {
+    width = Math.max(260, Math.min(640, next));
+    root.style.setProperty("--props-width", `${width}px`);
+    localStorage.setItem("props-width", width);
+    sizer.setAttribute("aria-valuenow", String(width));
+  };
+  if (width) resize(width);
+  sizer.addEventListener("pointerdown", (event) => {
+    sizer.setPointerCapture(event.pointerId);
+    const right = panel.getBoundingClientRect().right;
+    const move_ = (e) => resize(right - e.clientX);
+    sizer.addEventListener("pointermove", move_);
+    sizer.addEventListener("pointerup", () => sizer.removeEventListener("pointermove", move_), { once: true });
+  });
+  sizer.addEventListener("keydown", (event) => {
+    const step = { ArrowLeft: 30, ArrowRight: -30 }[event.key];
+    if (step) { event.preventDefault(); resize((width || panel.offsetWidth) + step); }
+  });
+
   let form = null;
   let formDirty = false;
 
@@ -394,10 +473,8 @@ const Sim = (() => {
       target.power = data.has("power");
       target.interfaces.forEach((i) => {
         i.enabled = data.has(`enabled:${i.name}`);
-        if (!types[d.type].bridges) {
-          i.ip = data.get(`ip:${i.name}`).trim();
-          i.prefix = data.get(`prefix:${i.name}`).trim() || null;
-        }
+        i.ip = data.get(`ip:${i.name}`).trim();
+        i.prefix = data.get(`prefix:${i.name}`).trim() || null;
       });
       if (data.has("gateway")) { target.gateway = data.get("gateway").trim(); target.dns = data.get("dns").trim(); }
       if (types[d.type].routes) {
@@ -425,31 +502,20 @@ const Sim = (() => {
     const kind = types[d.type];
     const element = el("form", { class: "device-form", novalidate: true, autocomplete: "off" });
     element.append(field("Hostname", "name", d.name, { maxlength: 24 }), check("Powered on", "power", d.power));
-    if (kind.bridges) {
-      element.append(el("h3", { text: "Interfaces" }), el("div", { class: "scroll ports" }, el("table", {},
-        el("thead", {}, el("tr", {}, ...["Port", "Enabled", "State", "Connected to"].map((h) => el("th", { text: h })))),
-        el("tbody", {}, ...d.interfaces.map((i) => {
-          const box = el("input", { type: "checkbox", name: `enabled:${i.name}`, "aria-label": `${i.name} enabled` });
-          box.checked = i.enabled;
-          return el("tr", {}, el("td", { text: i.name }), el("td", {}, box),
-            el("td", {}, stateDot(stateOf(d.id, i.name))), el("td", { text: peerOf(d.id, i.name)?.text || "—" }));
-        })))));
-    } else {
-      d.interfaces.forEach((i) => {
-        const peer = peerOf(d.id, i.name);
-        const set = el("fieldset", {}, el("legend", { text: i.name }),
-          el("p", {}, stateDot(stateOf(d.id, i.name))),
-          field("IPv4 address", `ip:${i.name}`, i.ip, { maxlength: 15, inputmode: "decimal" }),
-          field("Subnet mask or /prefix", `prefix:${i.name}`, i.prefix === null ? "" : `/${i.prefix}`, { maxlength: 15 }),
-          check("Interface enabled", `enabled:${i.name}`, i.enabled),
-          el("p", { class: "muted", text: `MAC ${i.mac}` }));
-        if (peer) {
-          set.append(el("p", { text: `Cabled to ${peer.text}` }),
-            button("Disconnect", () => apply((doc) => doc.links.splice(peer.index, 1))));
-        }
-        element.append(set);
-      });
-    }
+    d.interfaces.forEach((i) => {
+      const peer = peerOf(d.id, i.name);
+      const set = el("fieldset", {}, el("legend", { text: i.name }),
+        el("p", {}, stateDot(stateOf(d.id, i.name))),
+        field("IPv4 address", `ip:${i.name}`, i.ip, { maxlength: 15, inputmode: "decimal" }),
+        field("Subnet mask or /prefix", `prefix:${i.name}`, i.prefix === null ? "" : `/${i.prefix}`, { maxlength: 15 }),
+        check("Interface enabled", `enabled:${i.name}`, i.enabled),
+        el("p", { class: "muted", text: `MAC ${i.mac}` }));
+      if (peer) {
+        set.append(el("p", { text: `Cabled to ${peer.text}` }),
+          button("Disconnect", () => apply((doc) => doc.links.splice(peer.index, 1))));
+      }
+      element.append(set);
+    });
     if (kind.routes) {
       element.append(el("h3", { text: "Static routes" }),
         el("p", { class: "muted", text: "Use 0.0.0.0/0 for a default route." }));
@@ -458,7 +524,7 @@ const Sim = (() => {
         button("Remove", () => apply((doc) => doc.devices.find((x) => x.id === d.id).routes.splice(n, 1))))));
       element.append(field("Destination network/prefix", "route-prefix", "", { maxlength: 18 }),
         field("Next hop", "route-hop", "", { maxlength: 15 }));
-    } else if (!kind.bridges) {
+    } else {
       element.append(field("Default gateway", "gateway", d.gateway, { maxlength: 15 }),
         field("DNS server (stored; DNS is not simulated yet)", "dns", d.dns, { maxlength: 15 }));
     }
@@ -481,11 +547,7 @@ const Sim = (() => {
       listeners.changed.forEach((fn) => fn());
       render();
     }));
-    if (data.mac) {
-      box.append(el("h3", { text: "MAC address table" }),
-        table(["MAC address", "Port"], data.mac.map((e) => [e.mac, e.port]), "Empty: nothing learned yet."),
-        clear("Clear MAC table"));
-    } else {
+    if (data.arp) {
       box.append(el("h3", { text: "ARP table" }),
         table(["IPv4", "MAC", "Interface"], data.arp.map((e) => [e.ip, e.mac, e.port]), "Empty."),
         clear("Clear ARP cache"), el("h3", { text: "Routing table" }),
@@ -499,6 +561,13 @@ const Sim = (() => {
   let formKey = "";
   function drawPanel() {
     const ids = [...s.selected];
+    if (s.link === null && ids.length === 1 && types[device(ids[0]).type].bridges) {
+      formKey = "";
+      form = null;
+      formDirty = false;
+      hooks.switchPanel(device(ids[0]), panel);
+      return;
+    }
     const key = s.link !== null ? `link${s.link}:${shape(s.doc)}` : `${ids.join()}:${shape(s.doc)}:${JSON.stringify(s.state?.interfaces)}`;
     // Keep what is being typed: rebuild the form only when the network or selection changes.
     if (key === formKey && form) {
@@ -526,6 +595,7 @@ const Sim = (() => {
       const to = el("select", { "aria-label": "Cable to device" }, ...others.map((o) => new Option(o.name, o.id)));
       panel.append(el("h3", { text: `${d.name} · ${types[d.type].label}` }),
         el("div", { class: "row" }, button("Duplicate", duplicate), button("Delete", remove)), element);
+      if (types[d.type].routes) panel.append(hooks.routerExtra(d));
       if (others.length && freePorts(d.id).length) {
         panel.append(el("h3", { text: "Add a cable" }), el("div", { class: "row" }, to,
           button("Connect…", async () => {
@@ -790,10 +860,11 @@ const Sim = (() => {
 
   if (phone.matches) ["devices", "props", "events", "lab"].forEach((n) => showPanel(n, false));
   if (phone.matches && config.lab) showPanel("lab", true);
-  refresh().then(fit);
+  window.addEventListener("DOMContentLoaded", () => refresh().then(fit));
 
   return {
     s, config, commands, listeners, post, queue, apply, flush, save, message, device, types, el, button, table,
-    setState, markSaved, render, showPanel, phone, svg, fit, dirty,
+    setState, markSaved, render, showPanel, phone, svg, fit, dirty, hooks, searchable, help, stateOf, stateDot,
+    peerOf, remove, duplicate,
   };
 })();

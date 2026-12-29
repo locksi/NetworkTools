@@ -101,7 +101,7 @@ def workspace(request, pk):
                   for t in DEVICE_TYPES.values()],
         "lab": lab_runs.state(attempt) if attempt else None,
         "urls": {name: reverse(f"sim_{name}", args=[row.pk])
-                 for name in ("analyse", "save", "saveas", "ping", "reset", "tick", "lab")},
+                 for name in ("analyse", "save", "saveas", "ping", "reset", "tick", "stp", "lab")},
     }
     return render(request, "simulator/workspace.html",
                   {"topology": row, "attempt": attempt, "config": config,
@@ -141,10 +141,28 @@ def _document(body):
     return topology.normalise(body.get("document"))
 
 
+def _exercise(row):
+    """True where finding the fault is the task, so automated diagnosis is withheld."""
+    attempt = getattr(row, "lab_attempt", None)
+    return bool(attempt and attempt.mode == "independent" and not attempt.completed_at)
+
+
+def _state(row, document, runtime_state):
+    state = simulation.analyse(document, runtime_state)
+    # Keep spanning tree timers between requests.
+    if "stp" in state["runtime"]:
+        NetworkTopology.objects.filter(pk=row.pk).update(runtime=state["runtime"])
+        row.runtime = state["runtime"]
+    state.pop("runtime")
+    if _exercise(row):
+        state["diagnostics"] = None
+    return state
+
+
 @_api
 def analyse(row, body):
     document = _document(body)
-    return {"document": document, "state": simulation.analyse(document, row.runtime)}
+    return {"document": document, "state": _state(row, document, row.runtime)}
 
 
 @_api
@@ -176,7 +194,7 @@ def ping(row, body):
     SimulationRun.objects.create(topology=row, source=source, destination=destination.strip()[:15],
                                  target=target, sent=result["sent"], received=result["received"])
     SimulationRun.objects.filter(pk__in=list(row.runs.values_list("pk", flat=True)[KEEP_RUNS:])).delete()
-    result["state"] = simulation.analyse(document, state)
+    result["state"] = _state(row, document, state)
     return result
 
 
@@ -191,20 +209,28 @@ def reset(row, body):
         state["mac"].pop(str(device), None)
         state["arp"].pop(str(device), None)
     NetworkTopology.objects.filter(pk=row.pk).update(runtime=state)
-    return {"state": simulation.analyse(document, state)}
+    return {"state": _state(row, document, state)}
 
 
 @_api
 def tick(row, body):
-    """Let five simulated minutes pass, so that tables age out."""
+    """Let simulated time pass: 1 to 600 seconds, five minutes unless said otherwise."""
     document = _document(body)
-    state = dict(row.runtime or runtime.fresh())
-    state["time"] = state.get("time", 0) + max(runtime.MAC_AGE, runtime.ARP_AGE)
-    analysed = simulation.Network(document)
-    state = runtime.reconcile(state, analysed)
+    seconds = body.get("seconds", max(runtime.MAC_AGE, runtime.ARP_AGE))
+    if not isinstance(seconds, int) or not 1 <= seconds <= 600:
+        raise topology.TopologyError("Advance the clock by 1 to 600 seconds.")
+    state = runtime.reconcile(row.runtime, simulation.Network(document))
+    state["time"] += seconds
+    state = runtime.reconcile(state, simulation.Network(document))
     runtime.expire(state)
     NetworkTopology.objects.filter(pk=row.pk).update(runtime=state)
-    return {"state": simulation.analyse(document, state)}
+    row.runtime = state
+    return {"state": _state(row, document, state)}
+
+
+@_api
+def stp(row, body):
+    return {"events": simulation.bpdus(_document(body))}
 
 
 @_api

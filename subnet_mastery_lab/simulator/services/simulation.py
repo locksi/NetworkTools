@@ -114,6 +114,7 @@ def analyse(document, state=None):
         "stp": _spanning_tree(net, state),
         "domains": net.domains(),
         "diagnostics": diagnostics.check(net),
+        "runtime": state,
     }
 
 

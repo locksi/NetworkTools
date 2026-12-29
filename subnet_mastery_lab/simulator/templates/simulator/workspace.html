@@ -10,6 +10,7 @@
   <symbol id="icon-laptop" viewBox="0 0 48 48"><rect x="11" y="10" width="26" height="20" rx="2"/><path d="M5 37h38l-4-6H9z"/></symbol>
   <symbol id="icon-server" viewBox="0 0 48 48"><rect x="11" y="5" width="26" height="38" rx="3"/><path d="M16 13h16M16 21h16" fill="none"/><circle cx="18" cy="34" r="2"/></symbol>
   <symbol id="icon-switch" viewBox="0 0 48 48"><rect x="3" y="15" width="42" height="18" rx="4"/><path d="M11 21h14m-4-3 4 3-4 3M37 28H23m4-3-4 3 4 3" fill="none"/></symbol>
+  <symbol id="icon-l3switch" viewBox="0 0 48 48"><rect x="4" y="8" width="40" height="32" rx="4"/><path d="M12 17h14m-4-3 4 3-4 3M36 31H22m4-3-4 3 4 3" fill="none"/><path d="M30 13v10h8M18 35V25h-8" fill="none"/></symbol>
   <symbol id="icon-router" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="M24 9v11m-4-4 4 4 4-4M24 39V28m-4 4 4-4 4 4M9 24h11m-4-4-4 4M39 24H28m4-4 4 4-4 4" fill="none"/></symbol>
 </svg>
 <div class="sim" id="sim">
@@ -37,12 +38,15 @@
     <button type="button" data-cmd="step">Step</button>
     <button type="button" data-cmd="pause">Pause</button>
     <button type="button" data-cmd="resetsim">Reset simulation</button>
+    <button type="button" data-cmd="converge" title="Let 30 simulated seconds pass so Spanning Tree can finish">Converge STP</button>
+    <button type="button" data-cmd="bpdus">BPDUs</button>
     <span class="sep"></span>
     <button type="button" data-panel="devices" aria-pressed="true">Devices</button>
     <button type="button" data-panel="props" aria-pressed="true">Properties</button>
     <button type="button" data-panel="events" aria-pressed="true">Events</button>
     {% if attempt %}<button type="button" data-panel="lab" aria-pressed="true">Lab</button>{% endif %}
   </div>
+  <div class="overlaybar"><fieldset id="overlays"><legend class="sr">Visualisation overlays</legend></fieldset><ul id="overlay-key" aria-label="Overlay key"></ul></div>
   <p id="sim-message" class="notice" role="alert" hidden></p>
   {% if attempt %}<section class="panel lab" data-area="lab" aria-label="Lab"></section>{% endif %}
   <aside class="panel devices" data-area="devices" aria-label="Device palette">
@@ -62,7 +66,8 @@
     <p class="legend"><span class="key up">● up</span> <span class="key down">✕ down</span> <span class="key none">◌ no cable</span> <span class="key warning">! warning</span></p>
     <p id="hint-line" class="muted" role="status"></p>
   </div>
-  <aside class="panel props" data-area="props" aria-label="Properties"></aside>
+  <div class="propwrap"><div id="sizer" role="separator" aria-orientation="vertical" aria-label="Resize the properties panel" aria-valuemin="260" aria-valuemax="640" aria-valuenow="368" tabindex="0"></div>
+  <aside class="panel props" data-area="props" aria-label="Properties"></aside></div>
   <section class="panel events" data-area="events" aria-label="Simulation">
     <form id="ping-form" class="row" autocomplete="off">
       <label>Source <select id="ping-source"></select></label>
@@ -79,6 +84,7 @@
       <button type="button" data-cmd="pause" class="ghost" id="pause">Pause</button>
       <label>Speed <input type="range" id="speed" min="1" max="5" value="2"></label>
       <button type="button" data-cmd="tick" class="ghost">Advance clock 5 min</button>
+      <label>Jump to event <input type="number" id="jump" min="0" max="0" value="0"></label>
       <span id="counter" role="status"></span>
     </div>
     <div id="results" aria-live="polite"></div>
@@ -94,6 +100,9 @@
 </dialog>
 {{ config|json_script:"sim-config" }}
 <script src="{% static 'simulator/js/sim.js' %}"></script>
+<script src="{% static 'simulator/js/switch.js' %}"></script>
+<script src="{% static 'simulator/js/overlay.js' %}"></script>
+<script src="{% static 'simulator/js/inspector.js' %}"></script>
 <script src="{% static 'simulator/js/play.js' %}"></script>
 <script src="{% static 'simulator/js/lab.js' %}"></script>
 {% endblock %}

@@ -13,14 +13,18 @@
     if (entries.some(([value]) => value === previous)) select.value = previous;
   }
 
+  const addressed = (d) => [...d.interfaces.map((i) => [i.name, i.ip]),
+    ...(d.subinterfaces || []).map((i) => [`${i.parent}.${i.number}`, i.ip]),
+    ...(d.svis || []).map((i) => [`Vlan${i.vlan}`, i.ip])].filter(([, ip]) => ip);
+
   function fillForm() {
-    const sources = s.doc.devices.filter((d) => !types[d.type].bridges);
+    const sources = s.doc.devices.filter((d) => !types[d.type].bridges || types[d.type].routes);
     options($("ping-source"), sources.map((d) => [d.id, d.name]));
     const source = device($("ping-source").value);
     options($("ping-iface"), [["", "automatic"],
-      ...(source ? source.interfaces.filter((i) => i.ip).map((i) => [i.name, `${i.name} (${i.ip})`]) : [])]);
-    $("addresses").replaceChildren(...s.doc.devices.flatMap((d) => d.interfaces.filter((i) => i.ip)
-      .map((i) => new Option(`${d.name} ${i.name}`, i.ip))));
+      ...(source ? addressed(source).map(([name, ip]) => [name, `${name} (${ip})`]) : [])]);
+    $("addresses").replaceChildren(...s.doc.devices.flatMap((d) => addressed(d)
+      .map(([name, ip]) => new Option(`${d.name} ${name}`, ip))));
   }
   listeners.render.push(fillForm);
   $("ping-source").addEventListener("change", fillForm);
@@ -94,7 +98,11 @@
     const from = device(event.device);
     const to = device(event.peer);
     const dot = svg("g", { class: `packet ${event.protocol.toLowerCase()}` });
-    dot.append(svg("circle", { r: 11 }), svg("text", { y: 4 }, event.protocol === "ARP" ? "A" : "I"));
+    dot.append(svg("circle", { r: 11 }), svg("text", { y: 4 }, { ARP: "A", BPDU: "B" }[event.protocol] || "I"));
+    if (event.pdu?.tag) {
+      dot.append(svg("rect", { x: -20, y: -28, width: 40, height: 14, rx: 3, class: "tag-flag" }),
+        svg("text", { y: -18, class: "tag-text" }, `tag ${event.pdu.tag.vlan}`));
+    }
     layer.append(dot);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const length = duration() * 0.8;
@@ -107,16 +115,7 @@
     requestAnimationFrame(frame);
   }
 
-  function inspect(event) {
-    const name = (id) => (id ? device(id)?.name || id : "—");
-    const rows = [["Event", event.n], ["From", name(event.device)], ["To", name(event.peer)],
-      ["Egress interface", event.egress || "—"], ["Ingress interface", event.ingress || "—"],
-      ["Protocol", event.protocol || "—"], ["Source MAC", event.src_mac || "—"],
-      ["Destination MAC", event.dst_mac || "—"], ["Source IPv4", event.src_ip || "—"],
-      ["Destination IPv4", event.dst_ip || "—"], ["TTL", event.ttl ?? "—"], ["Action", event.action]];
-    $("detail").replaceChildren(el("p", {}, el("strong", { text: event.text })),
-      table(["Field", "Value"], rows, ""));
-  }
+  const inspect = (event) => Sim.hooks.inspect(event, $("detail"));
 
   function show() {
     const events = run.result.events;
@@ -127,11 +126,14 @@
     }));
     $("log").scrollTop = $("log").scrollHeight;
     $("counter").textContent = `Event ${run.index} of ${events.length}`;
+    $("jump").max = events.length;
+    $("jump").value = run.index;
     if (run.index >= events.length) finish();
   }
 
   function finish() {
     const r = run.result;
+    if (!r.results) return; // a BPDU playback has no ping outcome
     $("results").replaceChildren(
       el("p", { class: r.success ? "ok" : "bad" }, el("strong", {
         text: `${r.success ? "Ping succeeded" : "Ping failed"}: ${r.sent} sent, ${r.received} received.` })),
@@ -184,6 +186,29 @@
     else { $("detail").replaceChildren(); $("packets").replaceChildren(); }
   }
 
+  // Spanning Tree: replay the BPDU exchange, and let simulated seconds pass.
+  Sim.hooks.bpdus = () => queue(async () => {
+    const reply = await post(config.urls.stp, { document: s.doc });
+    Sim.showPanel("events", true);
+    clear();
+    run.result = { events: reply.events, results: null, before: copy(s.state.tables) };
+    run.tables = copy(s.state.tables);
+    run.paused = false;
+    $("pause").textContent = "Pause";
+    if (!reply.events.length) { clear("No switch is running Spanning Tree with a neighbour to talk to."); return; }
+    watchCanvas();
+    play();
+  });
+  Sim.hooks.advance = (seconds) => queue(async () => {
+    const reply = await post(config.urls.tick, { document: s.doc, seconds });
+    Sim.setState(reply.state);
+    clear(`${seconds} simulated seconds have passed (clock ${reply.state.clock} s).`);
+    Sim.render();
+  });
+  $("jump").addEventListener("change", () => {
+    if (run.result) rewind(Math.max(0, Math.min(run.result.events.length, Number($("jump").value) || 0)));
+  });
+
   $("ping-form").addEventListener("submit", (event) => { event.preventDefault(); send(false); });
   Object.assign(commands, {
     stepping: () => send(true),
@@ -201,6 +226,8 @@
       setPaused(!run.paused);
       if (!run.paused) play();
     },
+    converge: () => Sim.hooks.advance(30),
+    bpdus: () => Sim.hooks.bpdus(),
     resetsim: () => queue(async () => {
       const reply = await post(config.urls.reset, { document: s.doc });
       Sim.setState(reply.state);

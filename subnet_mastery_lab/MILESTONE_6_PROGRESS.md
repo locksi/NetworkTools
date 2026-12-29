@@ -27,8 +27,8 @@ Base: Milestone 5, commit 6b7f031, branch `claude/keen-hypatia-1ojsxn`.
 - [x] 6.3 Router-on-a-stick and layer 3 switching
 - [x] 6.4 Spanning Tree Protocol
 - [x] 6.5 Migrations and persistence
-- [ ] 6.6 Configuration interfaces
-- [ ] 6.7 Packet animation and inspector
+- [x] 6.6 Configuration interfaces
+- [x] 6.7 Packet animation and inspector
 - [ ] 6.8 Academy content (18 modules)
 - [ ] 6.9 Twenty labs
 - [ ] 6.10 Troubleshooting engine
@@ -46,3 +46,4 @@ Base: Milestone 5, commit 6b7f031, branch `claude/keen-hypatia-1ojsxn`.
 
 The engine stages share one model (ports, VLAN rules, layer 3 interfaces), so 6.2–6.4 are one commit.
 One existing test input changed: the oversized-request test now sends 800 kB because the limit rose.
+| 6.6–6.7 | 321 | pass; Chromium smoke test of switch tabs, ping, inspector: no script or request errors |
