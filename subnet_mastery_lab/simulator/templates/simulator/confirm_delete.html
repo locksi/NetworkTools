@@ -1,0 +1,10 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>Delete “{{ topology.name }}”?</h1>
+<p>Its devices, cables and configuration are removed permanently.</p>
+<form method="post" action="{% url 'sim_manage' topology.pk %}" class="row">{% csrf_token %}
+  <input type="hidden" name="confirm" value="yes">
+  <button name="action" value="delete">Delete permanently</button>
+  <a class="button secondary" href="{% url 'simulator' %}">Keep it</a>
+</form>
+{% endblock %}

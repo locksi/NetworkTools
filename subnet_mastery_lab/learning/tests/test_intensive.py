@@ -334,7 +334,7 @@ class Milestone4MigrationTests(TransactionTestCase):
     migrate = Milestone3MigrationTests.migrate
 
     def test_milestone_3_records_survive(self):
-        self.addCleanup(self.migrate, "0005_milestone4")
+        self.addCleanup(self.migrate, "0006_milestone5")
         apps = self.migrate("0004_milestone3")
         learner = apps.get_model("learning", "LearnerProfile").objects.create(name="Old learner")
         model = apps.get_model("learning", "ConceptReviewSchedule")

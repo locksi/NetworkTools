@@ -11,6 +11,23 @@
 {% else %}
 {% endif %}
 <div class="columns">
+  <section class="card" id="track-card">
+    <h2>Learning track</h2>
+    <form method="post" action="{% url 'set_track' %}" class="row">{% csrf_token %}
+      <select name="track" aria-label="Learning track">{% for code, label in tracks %}<option value="{{ code }}" {% if code == learner.track %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <button class="ghost">Save</button>
+    </form>
+    <p><a href="{% url 'academy' %}">What is covered so far</a></p>
+  </section>
+  <section class="card callout" id="simulator-card">
+    <h2>Network Simulator and labs</h2>
+    <p>Labs passed: <b>{{ labs.passed }} of {{ labs.total }}</b> ({{ labs.independent }} independent, {{ labs.assisted }} assisted).</p>
+    {% if next_lab %}<p>Suggested next: {{ next_lab.title }}.</p>{% endif %}
+    <div class="row"><a class="button" href="{% url 'labs' %}">Practical Labs</a> <a class="button secondary" href="{% url 'simulator' %}">Network Simulator</a></div>
+  </section>
+</div>
+
+<div class="columns">
   <section class="card callout" id="intensive-card">
     <h2>Intensive Study</h2>
     {% if intensive.current %}<p>A session is under way: stage {{ intensive.current.current }}{% if intensive.current.paused %} (paused){% endif %}.</p>

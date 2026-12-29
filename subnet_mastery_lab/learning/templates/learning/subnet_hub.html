@@ -1,0 +1,22 @@
+{% extends "learning/base.html" %}
+{% block title %}Subnet Mastery · Network Mastery Lab{% endblock %}
+{% block content %}
+<h1>Subnet Mastery</h1>
+<p class="muted">The dedicated IPv4 subnetting section, with everything it had before.</p>
+<div class="columns">
+  <section class="card"><h2>Learn</h2><ul>
+    <li><a href="{% url 'start' %}">Start Learning (diagnostic)</a></li>
+    <li><a href="{% url 'curriculum' %}">Curriculum</a></li>
+    <li><a href="{% url 'binary' %}">Binary Training</a></li>
+    <li><a href="{% url 'explorer' %}">Visual Subnet Lab</a></li></ul></section>
+  <section class="card"><h2>Practise</h2><ul>
+    <li><a href="{% url 'practice' %}">Practice Subnetting</a></li>
+    <li><a href="{% url 'puzzles' %}">Puzzles</a></li>
+    <li><a href="{% url 'recall' %}">Active Recall</a></li>
+    <li><a href="{% url 'mistakes' %}">Review My Mistakes</a></li></ul></section>
+  <section class="card"><h2>Apply</h2><ul>
+    <li><a href="{% url 'design' %}">Network Design Lab</a></li>
+    <li><a href="{% url 'explain' %}">Explain It</a></li>
+    <li><a href="{% url 'mastery' %}">Test My Mastery</a> <small class="muted">upcoming</small></li></ul></section>
+</div>
+{% endblock %}

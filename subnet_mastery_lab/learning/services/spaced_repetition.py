@@ -56,6 +56,11 @@ def _create(learner, topic, learned_at):
     return schedule
 
 
+def ensure(learner, topic, when):
+    """Schedule a first review for a concept met outside quiz questions. Credits nothing."""
+    return _create(learner, topic, when)
+
+
 @transaction.atomic
 def sync(learner):
     """Give every studied concept a schedule, including ones studied before Milestone 3.

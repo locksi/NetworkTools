@@ -1,0 +1,29 @@
+{% extends "learning/base.html" %}
+{% block title %}Progress and Analytics · Network Mastery Lab{% endblock %}
+{% block content %}
+<h1>Progress and Analytics</h1>
+<div class="stats">
+  <div class="stat"><span>Labs passed</span><strong>{{ labs.passed }} of {{ labs.total }}</strong></div>
+  <div class="stat"><span>Independent lab passes</span><strong>{{ labs.independent }}</strong></div>
+  <div class="stat"><span>Assisted lab passes</span><strong>{{ labs.assisted }}</strong></div>
+  <div class="stat"><span>Simulated pings recorded</span><strong>{{ pings }}</strong></div>
+  <div class="stat"><span>Questions answered</span><strong>{{ overall.attempted }}</strong></div>
+</div>
+<section class="card" id="lab-history"><h2>Lab history</h2>
+  {% if labs.attempts %}<div class="scroll"><table>
+    <thead><tr><th>Lab</th><th>Mode</th><th>Started</th><th>Result</th><th>Checks</th><th>Failed checks</th><th>Hints</th></tr></thead>
+    <tbody>{% for r in labs.attempts %}<tr>
+      <th scope="row"><a href="{% url 'workspace' r.attempt.topology_id %}">{{ r.title }}</a></th>
+      <td>{{ r.attempt.get_mode_display }}</td><td>{{ r.attempt.started_at|date:"j M, H:i" }}</td>
+      <td>{% if r.attempt.success == "independent" %}<span class="ok">Passed independently</span>{% elif r.attempt.success %}Passed with help or retries{% else %}In progress{% endif %}</td>
+      <td>{{ r.checks }}</td><td>{{ r.failed }}</td><td>{{ r.attempt.hints_used }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p>No labs attempted yet. <a href="{% url 'labs' %}">Start one</a>.</p>{% endif %}
+  <p class="muted">Open a lab to revisit what failed. A lab pass is not mastery: mastery needs accurate recall on later days, which scheduled reviews measure.</p>
+</section>
+<section class="card"><h2>Topics</h2>
+  <div class="scroll"><table><thead><tr><th>Topic</th><th>Proficiency</th><th>Retention</th><th>Answers</th></tr></thead>
+  <tbody>{% for t in topics %}<tr><th scope="row">{{ t.title }}</th><td>{{ t.status }}</td><td>{{ t.retention }}</td><td>{% if t.attempted %}{{ t.correct }} of {{ t.attempted }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+  <p><a href="{% url 'mistakes' %}">Review My Mistakes</a> · <a href="{% url 'review' %}">Reviews Due</a> · <a href="{% url 'dashboard' %}">Full dashboard</a></p>
+</section>
+{% endblock %}

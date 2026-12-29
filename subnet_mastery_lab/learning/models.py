@@ -7,7 +7,14 @@ from django.db import models
 class LearnerProfile(models.Model):
     """The single local learner. ``user`` is unused until authentication is added."""
 
+    class Track(models.TextChoices):
+        NETWORK_PLUS = "network_plus", "CompTIA Network+"
+        CCNA = "ccna", "Cisco CCNA"
+        COMBINED = "combined", "Combined Learning"
+        FREE = "free", "Free Practice"
+
     name = models.CharField(max_length=80, default="Learner")
+    track = models.CharField(max_length=12, choices=Track.choices, default=Track.COMBINED)
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE
     )

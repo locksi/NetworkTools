@@ -196,3 +196,7 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; }
   .plan-table th, .plan-table td, .scroll .plan-table td.mono { white-space: normal; overflow-wrap: anywhere; }
 }
 .reflection { white-space: normal; overflow-wrap: anywhere; }
+
+/* Milestone 5 */
+.subnav { font-size: .9rem; border-top: 1px solid var(--line); width: 100%; padding-top: .3rem; }
+.area.planned b { color: var(--muted); }

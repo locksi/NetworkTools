@@ -1,0 +1,19 @@
+{% extends "learning/base.html" %}
+{% block title %}Practical Labs · Network Mastery Lab{% endblock %}
+{% block content %}
+<h1>Practical Labs</h1>
+<p class="muted">Each lab is graded on how the network actually behaves, so any valid solution passes. <b>Guided</b> shows the steps; <b>Independent</b> hides the steps and the worked explanation until you pass.</p>
+{% for row in labs %}
+<section class="card lab-card">
+  <h2>Lab {{ row.number }} · {{ row.lab.title }}</h2>
+  <p>{{ row.lab.summary }}</p>
+  <p class="muted">{{ row.lab.objectives|join:" · " }}</p>
+  <p class="muted">Passed independently: {{ row.independent }} · passed with help or retries: {{ row.assisted }}</p>
+  <form method="post" action="{% url 'lab_start' row.lab.slug %}" class="row">{% csrf_token %}
+    {% if row.open %}<button>Resume ({{ row.open.get_mode_display }})</button>
+    {% else %}<button name="mode" value="guided">{% if row.independent or row.assisted %}Repeat, guided{% else %}Start guided{% endif %}</button>
+      <button name="mode" value="independent" class="ghost">Independent</button>{% endif %}
+  </form>
+</section>
+{% endfor %}
+{% endblock %}

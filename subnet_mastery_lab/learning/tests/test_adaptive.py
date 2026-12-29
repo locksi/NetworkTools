@@ -603,7 +603,7 @@ class Milestone3MigrationTests(TransactionTestCase):
         return executor.loader.project_state([("learning", name)]).apps
 
     def test_existing_records_survive(self):
-        self.addCleanup(self.migrate, "0005_milestone4")
+        self.addCleanup(self.migrate, "0006_milestone5")
         apps = self.migrate("0003_milestone2")
         learner = apps.get_model("learning", "LearnerProfile").objects.create(name="Old learner")
         session = apps.get_model("learning", "PracticeSession").objects.create(learner=learner, mode="practice")

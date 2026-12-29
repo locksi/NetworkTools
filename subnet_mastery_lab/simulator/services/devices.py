@@ -1,0 +1,33 @@
+"""The device registry. A new device type is added here; only these are offered."""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class DeviceType:
+    code: str
+    label: str
+    category: str
+    prefix: str        # default hostname stem
+    ports: tuple
+    bridges: bool = False   # forwards frames between its ports
+    routes: bool = False    # forwards IPv4 packets between its interfaces
+
+    @property
+    def addressable(self):
+        return not self.bridges
+
+    @property
+    def is_host(self):
+        return not (self.bridges or self.routes)
+
+
+DEVICE_TYPES = {d.code: d for d in (
+    DeviceType("pc", "Desktop computer", "End devices", "PC", ("Eth0",)),
+    DeviceType("laptop", "Laptop", "End devices", "Laptop", ("Eth0",)),
+    DeviceType("server", "Server", "End devices", "Server", ("Eth0", "Eth1")),
+    DeviceType("switch", "Layer 2 switch", "Network devices", "SW",
+               tuple(f"Port{n}" for n in range(1, 25)), bridges=True),
+    DeviceType("router", "IPv4 router", "Network devices", "R",
+               tuple(f"Gi0/{n}" for n in range(4)), routes=True),
+)}

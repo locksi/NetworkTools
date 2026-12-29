@@ -14,6 +14,7 @@ from .models import (
     QuestionAttempt,
 )
 from .presenters import handle_submission, question_context
+from .services import academy
 from .services import adaptive_engine as adaptive
 from .services import answer_validator as validator
 from .services import challenges
@@ -53,6 +54,10 @@ def dashboard(request):
         "valid_designs": learner.designs.filter(valid=True).count(),
     }
     context["challenge_results"] = challenges.results(learner, limit=4)
+    context["learner"] = learner
+    context["tracks"] = LearnerProfile.Track.choices
+    context["labs"] = academy.lab_record(learner)
+    context["next_lab"] = academy.next_lab(learner)
     return render(request, "learning/dashboard.html", context)
 
 

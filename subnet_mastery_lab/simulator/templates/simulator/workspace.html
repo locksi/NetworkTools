@@ -1,0 +1,99 @@
+{% extends "learning/base.html" %}
+{% load static %}
+{% block title %}{{ topology.name }} · Network Mastery Lab{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'simulator/css/sim.css' %}">{% endblock %}
+{% block body_class %}wide{% endblock %}
+{% block content %}
+{% csrf_token %}
+<svg width="0" height="0" class="icon-defs" aria-hidden="true">
+  <symbol id="icon-pc" viewBox="0 0 48 48"><rect x="6" y="8" width="36" height="24" rx="3"/><path d="M18 40h12M24 32v8" fill="none"/></symbol>
+  <symbol id="icon-laptop" viewBox="0 0 48 48"><rect x="11" y="10" width="26" height="20" rx="2"/><path d="M5 37h38l-4-6H9z"/></symbol>
+  <symbol id="icon-server" viewBox="0 0 48 48"><rect x="11" y="5" width="26" height="38" rx="3"/><path d="M16 13h16M16 21h16" fill="none"/><circle cx="18" cy="34" r="2"/></symbol>
+  <symbol id="icon-switch" viewBox="0 0 48 48"><rect x="3" y="15" width="42" height="18" rx="4"/><path d="M11 21h14m-4-3 4 3-4 3M37 28H23m4-3-4 3 4 3" fill="none"/></symbol>
+  <symbol id="icon-router" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="M24 9v11m-4-4 4 4 4-4M24 39V28m-4 4 4-4 4 4M9 24h11m-4-4-4 4M39 24H28m4-4 4 4-4 4" fill="none"/></symbol>
+</svg>
+<div class="sim" id="sim">
+  <div class="sim-title">
+    <h1>{{ topology.name }}</h1>
+    <span id="save-state" role="status">Saved</span>
+  </div>
+  <div class="toolbar" role="toolbar" aria-label="Topology and simulation">
+    <a class="tool" href="{% url 'simulator' %}">New</a>
+    <a class="tool" href="{% url 'simulator' %}">Open</a>
+    <button type="button" data-cmd="save">Save</button>
+    <button type="button" data-cmd="saveas">Save as</button>
+    <span class="sep"></span>
+    <button type="button" data-cmd="undo">Undo</button>
+    <button type="button" data-cmd="redo">Redo</button>
+    <button type="button" data-cmd="connect" aria-pressed="false">Connect</button>
+    <button type="button" data-cmd="multi" aria-pressed="false">Multi-select</button>
+    <span class="sep"></span>
+    <button type="button" data-cmd="zoomin" aria-label="Zoom in">＋</button>
+    <button type="button" data-cmd="zoomout" aria-label="Zoom out">－</button>
+    <button type="button" data-cmd="fit">Fit</button>
+    <button type="button" data-cmd="grid" aria-pressed="true">Grid snap</button>
+    <span class="sep"></span>
+    <button type="button" data-cmd="start">Start</button>
+    <button type="button" data-cmd="step">Step</button>
+    <button type="button" data-cmd="pause">Pause</button>
+    <button type="button" data-cmd="resetsim">Reset simulation</button>
+    <span class="sep"></span>
+    <button type="button" data-panel="devices" aria-pressed="true">Devices</button>
+    <button type="button" data-panel="props" aria-pressed="true">Properties</button>
+    <button type="button" data-panel="events" aria-pressed="true">Events</button>
+    {% if attempt %}<button type="button" data-panel="lab" aria-pressed="true">Lab</button>{% endif %}
+  </div>
+  <p id="sim-message" class="notice" role="alert" hidden></p>
+  {% if attempt %}<section class="panel lab" data-area="lab" aria-label="Lab"></section>{% endif %}
+  <aside class="panel devices" data-area="devices" aria-label="Device palette">
+    <h2>Devices</h2>
+    <label class="search">Search <input type="search" id="search" autocomplete="off"></label>
+    {% regroup device_types by category as groups %}
+    {% for group in groups %}<div class="group"><h3>{{ group.grouper }}</h3>
+      {% for d in group.list %}<button type="button" class="palette" data-type="{{ d.code }}"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#icon-{{ d.code }}"/></svg>{{ d.label }}</button>{% endfor %}
+    </div>{% endfor %}
+    <p class="muted">Drag onto the canvas, or choose a device and then tap the canvas. With the keyboard, Enter adds it.</p>
+  </aside>
+  <div class="canvas-wrap">
+    <svg id="canvas" tabindex="0" aria-label="Network topology canvas">
+      <defs><pattern id="gridpattern" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" class="gridline"/></pattern></defs>
+      <g id="view"><rect id="grid" x="-6000" y="-6000" width="12000" height="12000" fill="url(#gridpattern)"/><g id="links"></g><g id="nodes"></g><g id="packets"></g><rect id="band" class="band" hidden/></g>
+    </svg>
+    <p class="legend"><span class="key up">● up</span> <span class="key down">✕ down</span> <span class="key none">◌ no cable</span> <span class="key warning">! warning</span></p>
+    <p id="hint-line" class="muted" role="status"></p>
+  </div>
+  <aside class="panel props" data-area="props" aria-label="Properties"></aside>
+  <section class="panel events" data-area="events" aria-label="Simulation">
+    <form id="ping-form" class="row" autocomplete="off">
+      <label>Source <select id="ping-source"></select></label>
+      <label>Interface <select id="ping-iface"></select></label>
+      <label>Destination IPv4 <input type="text" id="ping-destination" list="addresses" spellcheck="false" maxlength="15"></label><datalist id="addresses"></datalist>
+      <label>Requests <select id="ping-count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <button type="submit">Run ping</button>
+      <button type="button" data-cmd="stepping" class="ghost">Step through ping</button>
+    </form>
+    <div class="row playback">
+      <button type="button" data-cmd="restart" class="ghost">Restart</button>
+      <button type="button" data-cmd="back" class="ghost">Back</button>
+      <button type="button" data-cmd="step" class="ghost">Step forward</button>
+      <button type="button" data-cmd="pause" class="ghost" id="pause">Pause</button>
+      <label>Speed <input type="range" id="speed" min="1" max="5" value="2"></label>
+      <button type="button" data-cmd="tick" class="ghost">Advance clock 5 min</button>
+      <span id="counter" role="status"></span>
+    </div>
+    <div id="results" aria-live="polite"></div>
+    <div class="trace"><ol id="log" aria-label="Simulation events"></ol><div id="detail" aria-live="polite"></div></div>
+  </section>
+</div>
+<dialog id="port-dialog" aria-labelledby="port-title">
+  <form method="dialog">
+    <h2 id="port-title">Choose an interface</h2>
+    <label>Interface <select id="port-select"></select></label>
+    <div class="row"><button value="ok">Use this interface</button><button value="cancel" class="ghost">Cancel</button></div>
+  </form>
+</dialog>
+{{ config|json_script:"sim-config" }}
+<script src="{% static 'simulator/js/sim.js' %}"></script>
+<script src="{% static 'simulator/js/play.js' %}"></script>
+<script src="{% static 'simulator/js/lab.js' %}"></script>
+{% endblock %}
