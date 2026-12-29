@@ -1,0 +1,15 @@
+{% extends "learning/base.html" %}
+{% block title %}Troubleshooting · Network Mastery Lab{% endblock %}
+{% block content %}
+<h1>Troubleshooting</h1>
+<p class="muted">A working network with faults injected. Fix it until it behaves as required; any correct repair counts. Diagnostics are hidden while the exercise is open.</p>
+{% for row in summary.rows %}
+<section class="card">
+  <h2>{{ row.title }}</h2>
+  <p>{% if row.level == "beginner" %}One fault.{% elif row.level == "intermediate" %}Two or three faults.{% else %}Four to six faults.{% endif %}</p>
+  <p class="muted">Attempts: {{ row.attempts }} · solved: {{ row.solved }} · accuracy: {% if row.accuracy != None %}{{ row.accuracy }}%{% else %}—{% endif %} · average time: {% if row.average_seconds != None %}{{ row.average_seconds }} s{% else %}—{% endif %} · hints used: {{ row.hints }}</p>
+  <form method="post" action="{% url 'troubleshoot_start' %}">{% csrf_token %}<input type="hidden" name="level" value="{{ row.level }}">
+    <button>{% if row.open %}Resume{% else %}New {{ row.title|lower }} scenario{% endif %}</button></form>
+</section>
+{% endfor %}
+{% endblock %}

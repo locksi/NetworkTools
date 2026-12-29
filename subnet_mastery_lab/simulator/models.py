@@ -126,3 +126,33 @@ class NetworkLabSubmission(models.Model):
     class Meta:
         ordering = ["pk"]
         constraints = [models.UniqueConstraint(fields=["attempt", "fingerprint"], name="unique_submission")]
+
+
+class TroubleshootingAttempt(models.Model):
+    """One generated fault-finding exercise. The faults are rebuilt from level and seed."""
+
+    learner = models.ForeignKey("learning.LearnerProfile", related_name="troubleshooting",
+                                on_delete=models.CASCADE)
+    topology = models.OneToOneField(NetworkTopology, related_name="fault_attempt", on_delete=models.CASCADE)
+    level = models.CharField(max_length=12)
+    seed = models.PositiveIntegerField()
+    faults = models.JSONField(default=list)          # fault codes, for reporting
+    checks = models.PositiveSmallIntegerField(default=0)
+    failed_checks = models.PositiveSmallIntegerField(default=0)
+    hints_used = models.PositiveSmallIntegerField(default=0)
+    gave_up = models.BooleanField(default=False)
+    results = models.JSONField(default=list, blank=True)
+    last_fingerprint = models.CharField(max_length=64, blank=True)
+    started_at = models.DateTimeField(auto_now_add=True)
+    solved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-started_at", "-pk"]
+
+    @property
+    def open(self):
+        return not (self.solved_at or self.gave_up)
+
+    @property
+    def seconds(self):
+        return int((self.solved_at - self.started_at).total_seconds()) if self.solved_at else None

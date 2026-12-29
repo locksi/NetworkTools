@@ -18,7 +18,7 @@ from learning.services import progress_tracker as tracker
 from learning.views_learning import locked_page
 
 from .models import NetworkTopology, SimulationRun
-from .services import catalogue, lab_runs, labs, runtime, simulation, store, topology
+from .services import catalogue, fault_runs, faults, lab_runs, labs, runtime, simulation, store, topology
 from .services.devices import DEVICE_TYPES
 
 MAX_SAVED = 100
@@ -143,6 +143,9 @@ def _document(body):
 
 def _exercise(row):
     """True where finding the fault is the task, so automated diagnosis is withheld."""
+    fault = getattr(row, "fault_attempt", None)
+    if fault:
+        return fault.open
     attempt = getattr(row, "lab_attempt", None)
     return bool(attempt and attempt.mode == "independent" and not attempt.completed_at)
 
@@ -235,6 +238,9 @@ def stp(row, body):
 
 @_api
 def lab(row, body):
+    fault = getattr(row, "fault_attempt", None)
+    if fault:
+        return _fault_action(row, fault, body)
     attempt = getattr(row, "lab_attempt", None)
     if not attempt:
         raise topology.TopologyError("This is not a lab workspace.")
@@ -262,6 +268,43 @@ def lab(row, body):
     attempt.refresh_from_db()
     reply["lab"] = lab_runs.state(attempt)
     return reply
+
+
+def _fault_action(row, attempt, body):
+    action, reply = body.get("action"), {}
+    if action == "check":
+        revision = body.get("revision")
+        document = store.save(row, body.get("document"), revision if isinstance(revision, int) else -1)
+        fresh = fault_runs.verify(attempt, document)
+        reply = {"revision": row.revision, "document": document, "repeat": not fresh}
+    elif action == "hint":
+        fault_runs.hint(attempt)
+    elif action == "reveal":
+        fault_runs.reveal(attempt)
+    elif action == "reset":
+        fault_runs.reset(attempt)
+        row.refresh_from_db()
+        reply = {"revision": row.revision, "document": store.load(row)}
+    else:
+        raise topology.TopologyError("Unknown exercise action.")
+    attempt.refresh_from_db()
+    reply["lab"] = fault_runs.state(attempt)
+    return reply
+
+
+@never_cache
+@_unlocked
+def troubleshoot(request):
+    return render(request, "simulator/troubleshoot.html", {"summary": fault_runs.summary(_learner())})
+
+
+@require_POST
+@_unlocked
+def troubleshoot_start(request):
+    level = request.POST.get("level")
+    if level not in faults.LEVELS:
+        return redirect("troubleshoot")
+    return redirect("workspace", pk=fault_runs.start(_learner(), level).topology_id)
 
 
 # --- labs -----------------------------------------------------------------------

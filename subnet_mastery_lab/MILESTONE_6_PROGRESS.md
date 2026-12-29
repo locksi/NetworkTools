@@ -31,7 +31,7 @@ Base: Milestone 5, commit 6b7f031, branch `claude/keen-hypatia-1ojsxn`.
 - [x] 6.7 Packet animation and inspector
 - [x] 6.8 Academy content (18 modules)
 - [x] 6.9 Twenty labs
-- [ ] 6.10 Troubleshooting engine
+- [x] 6.10 Troubleshooting engine
 - [ ] 6.11 Assessments (180+ questions)
 - [ ] 6.12 Dashboard and knowledge map
 - [ ] 6.13 Automated and browser testing
@@ -53,3 +53,7 @@ Resume notes: modules live in `learning/networking/part1-3.py`; question kinds i
 labs in `simulator/services/switch_labs.py` (all labs: `catalogue.ALL_LABS`); example networks in `simulator/services/scenes.py`.
 Still to do: troubleshooting mode (6.10), adaptive follow-ups for networking topics (6.11), dashboard and knowledge map (6.12),
 browser acceptance (6.13), README and delivery (6.14).
+
+6.10: troubleshooting mode (`simulator/services/faults.py`, `fault_runs.py`, `/simulator/troubleshoot/`): 14 fault types,
+2 working templates, each fault checked to break a requirement on its own. Migration `simulator/0003_troubleshooting`
+(additive). 372 tests pass.

@@ -31,7 +31,7 @@
 
   function draw(repeat) {
     const parts = [el("h2", { text: `Lab: ${lab.title}` }),
-      el("p", { class: "tag", text: lab.mode === "guided" ? "Guided" : "Independent" }),
+      el("p", { class: "tag", text: { guided: "Guided", independent: "Independent", troubleshooting: "Troubleshooting" }[lab.mode] }),
       lab.difficulty ? el("p", { class: "muted", text: `Difficulty: ${lab.difficulty}` }) : null,
       el("p", { text: lab.brief }),
       ...(lab.addressing.length ? [el("h3", { text: "Addressing" }), list(lab.addressing)] : []),
@@ -45,7 +45,9 @@
     }
     if (lab.can_reveal) {
       help.append(button("Show the worked explanation", () => {
-        if (window.confirm("This attempt will count as assisted. Show it?")) call("reveal");
+        const warning = lab.mode === "troubleshooting" ? "This ends the exercise as unsolved. Show the faults?"
+          : "This attempt will count as assisted. Show it?";
+        if (window.confirm(warning)) call("reveal");
       }));
     }
     parts.push(help);
@@ -79,11 +81,14 @@
         ? "Completed independently: first check, no hints." : "Completed with help or after earlier checks." }));
       const box = el("textarea", { rows: 4, maxlength: 4000, "aria-label": "Your explanation of the result" });
       box.value = lab.explanation;
-      parts.push(el("h3", { text: "Explain the result in your own words" }), box,
-        button("Save my explanation", () => call("explain", { text: box.value })));
-      const again = el("form", { method: "post", action: `/simulator/labs/${lab.slug}/start/` },
+      if (lab.mode !== "troubleshooting") {
+        parts.push(el("h3", { text: "Explain the result in your own words" }), box,
+          button("Save my explanation", () => call("explain", { text: box.value })));
+      }
+      const next = lab.again || { url: `/simulator/labs/${lab.slug}/start/`, name: "mode", value: lab.mode };
+      const again = el("form", { method: "post", action: next.url },
         el("input", { type: "hidden", name: "csrfmiddlewaretoken", value: document.querySelector("input[name=csrfmiddlewaretoken]").value }),
-        el("input", { type: "hidden", name: "mode", value: lab.mode }),
+        el("input", { type: "hidden", name: next.name, value: next.value }),
         el("button", { text: "Try a similar problem" }));
       parts.push(again);
     }

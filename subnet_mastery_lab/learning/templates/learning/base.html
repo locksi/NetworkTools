@@ -21,6 +21,7 @@
       <a href="{% url 'subnet_hub' %}" {% if here == "subnet_hub" or here == "mastery" or here == "start" or here == "diagnostic" or here == "curriculum" or here == "lesson" or here == "practice" or here == "practice_question" or here == "binary" or here == "puzzles" or here == "explorer" or here == "design" or here == "design_attempt" or here == "design_demo" or here == "explain" or here == "reflection" or here == "recall" or here == "recall_session" or here == "mistakes" %}aria-current="page"{% endif %}>Subnet Mastery</a>
       <a href="{% url 'simulator' %}" {% if here == "simulator" or here == "workspace" %}aria-current="page"{% endif %}>Network Simulator</a>
       <a href="{% url 'labs' %}" {% if here == "labs" %}aria-current="page"{% endif %}>Practical Labs</a>
+      <a href="{% url 'troubleshoot' %}" {% if here == "troubleshoot" %}aria-current="page"{% endif %}>Troubleshooting</a>
       <a href="{% url 'study' %}" {% if here == "study" or here == "study_play" %}aria-current="page"{% endif %}>Smart Study</a>
       <a href="{% url 'review' %}" {% if here == "review" %}aria-current="page"{% endif %}>Reviews Due</a>
       <a href="{% url 'challenge' %}" {% if here == "challenge" or here == "challenge_play" %}aria-current="page"{% endif %}>Challenge Mode</a>
