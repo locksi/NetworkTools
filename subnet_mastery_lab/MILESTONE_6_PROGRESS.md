@@ -1,0 +1,43 @@
+# Milestone 6: Advanced Switching and VLAN Mastery
+
+Base: Milestone 5, commit 6b7f031, branch `claude/keen-hypatia-1ojsxn`.
+
+## Resume notes
+* Run tests: `python manage.py test` from `subnet_mastery_lab/`.
+* Stages are committed one by one; the checklist below says what is done.
+
+## Architectural decisions
+1. The topology document stays the single format. All new settings are optional; absent means
+   Milestone 5 behaviour (access port, VLAN 1).
+2. A switch with no `stp` setting has STP off, so saved Milestone 5 networks behave as before.
+   Switches added in the editor, and lab switches, have STP on.
+3. New settings persist in a `config` JSON column on devices and interfaces (additive migration).
+4. Routing works on *logical* interfaces (physical, router subinterface, SVI, routed port), so one
+   routing engine serves hosts, routers and multilayer switches.
+5. STP is computed by iterating real BPDU comparisons to a fixed point. Listening and learning
+   delays apply only to switch-to-switch ports after a change; ports to end devices and routers are
+   treated as edge ports. A network with no earlier STP record is taken as already converged.
+6. Switching topics are ordinary question types, so attempts, mistakes, spaced review and mastery
+   reuse the existing learning engine. Subnet topics and networking topics are reported separately.
+7. Milestone 5's eight labs keep their registry; the twenty switching labs are a second one.
+
+## Checklist
+- [x] 6.1 Inspection and baseline: 242 tests passing, `check` clean, no pending migrations
+- [ ] 6.2 VLAN and trunk engine
+- [ ] 6.3 Router-on-a-stick and layer 3 switching
+- [ ] 6.4 Spanning Tree Protocol
+- [ ] 6.5 Migrations and persistence
+- [ ] 6.6 Configuration interfaces
+- [ ] 6.7 Packet animation and inspector
+- [ ] 6.8 Academy content (18 modules)
+- [ ] 6.9 Twenty labs
+- [ ] 6.10 Troubleshooting engine
+- [ ] 6.11 Assessments (180+ questions)
+- [ ] 6.12 Dashboard and knowledge map
+- [ ] 6.13 Automated and browser testing
+- [ ] 6.14 Documentation and delivery
+
+## Test results
+| Stage | Tests | Result |
+|---|---|---|
+| 6.1 | 242 | pass |
