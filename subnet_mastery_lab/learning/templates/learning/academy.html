@@ -10,6 +10,16 @@
   {% if next_lab %}<p>Suggested next lab: <a href="{% url 'labs' %}">{{ next_lab.title }}</a></p>
   {% elif learner.track == "free" %}<p class="muted">Free Practice: no suggestions. Choose anything you like.</p>{% endif %}
 </section>
+<section class="card" id="modules">
+  <h2>Switching and VLAN mastery</h2>
+  <p class="muted">Locked means a prerequisite is not complete yet; you may still open it.</p>
+  <ol class="modules">{% for m in modules %}
+    <li class="module status-{{ m.status }}"><a href="{% url 'module' m.code %}">{{ m.number }}. {{ m.title }}</a>
+      <span class="tag">{% if m.status == "completed" %}✓ Completed{% elif m.status == "locked" %}🔒 Locked{% else %}● Available{% endif %}</span>
+      {% if m.needs %}<small class="muted">Needs: {{ m.needs|join:", " }}</small>{% endif %}</li>
+  {% endfor %}</ol>
+  <p class="muted">Later: device command line, OSPF, DHCP, DNS, NAT, access lists, IPv6 and wireless are not built yet.</p>
+</section>
 <section class="card">
   <h2>Subject areas</h2>
   <p class="muted">A summary of common subject matter, not an official exam blueprint. No certification completion figure is shown because much of each syllabus is not built yet.</p>

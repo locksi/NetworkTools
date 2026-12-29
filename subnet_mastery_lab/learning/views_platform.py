@@ -6,7 +6,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from .models import LearnerProfile
-from .services import academy, progress_tracker as tracker
+from .services import academy, modules, progress_tracker as tracker
 
 
 @require_POST
@@ -25,7 +25,7 @@ def academy_page(request):
     learner = LearnerProfile.local()
     return render(request, "learning/academy.html", {
         "learner": learner, "tracks": LearnerProfile.Track.choices, "areas": academy.areas(learner.track),
-        "next_lab": academy.next_lab(learner),
+        "next_lab": academy.next_lab(learner), "modules": modules.rows(learner),
     })
 
 

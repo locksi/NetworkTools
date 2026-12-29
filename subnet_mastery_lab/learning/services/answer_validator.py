@@ -11,6 +11,7 @@ import re
 from . import subnet_engine as engine
 
 MISTAKES = {
+    "networking": "Switching concept or behaviour",
     "block_size": "Incorrect block size",
     "boundary": "Incorrect subnet boundary",
     "broadcast": "Incorrect broadcast address",

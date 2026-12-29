@@ -1,0 +1,9 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<p class="muted">Module assessment · {{ module.title }} · question {{ attempt.position }} of {{ total }} · no hints</p>
+<section class="card">
+  <h1 class="question">{{ prompt }}</h1>
+  {% include "learning/_answer_form.html" with mode="assess" %}
+  <form method="post">{% csrf_token %}<button name="abandon" value="1" class="ghost">End the assessment</button></form>
+</section>
+{% endblock %}

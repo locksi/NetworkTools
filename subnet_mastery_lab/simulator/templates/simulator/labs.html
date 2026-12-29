@@ -3,9 +3,11 @@
 {% block content %}
 <h1>Practical Labs</h1>
 <p class="muted">Each lab is graded on how the network actually behaves, so any valid solution passes. <b>Guided</b> shows the steps; <b>Independent</b> hides the steps and the worked explanation until you pass.</p>
+{% for heading, labs in groups %}
+<h2>{{ heading }}</h2>
 {% for row in labs %}
-<section class="card lab-card">
-  <h2>Lab {{ row.number }} · {{ row.lab.title }}</h2>
+<section class="card lab-card" id="lab-{{ row.lab.slug }}">
+  <h3>Lab {{ row.number }} · {{ row.lab.title }} {% if row.lab.difficulty %}<span class="tag">{{ row.lab.difficulty }}</span>{% endif %}</h3>
   <p>{{ row.lab.summary }}</p>
   <p class="muted">{{ row.lab.objectives|join:" · " }}</p>
   <p class="muted">Passed independently: {{ row.independent }} · passed with help or retries: {{ row.assisted }}</p>
@@ -15,5 +17,6 @@
       <button name="mode" value="independent" class="ghost">Independent</button>{% endif %}
   </form>
 </section>
+{% endfor %}
 {% endfor %}
 {% endblock %}

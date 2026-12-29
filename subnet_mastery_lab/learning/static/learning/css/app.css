@@ -200,3 +200,20 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; }
 /* Milestone 5 */
 .subnav { font-size: .9rem; border-top: 1px solid var(--line); width: 100%; padding-top: .3rem; }
 .area.planned b { color: var(--muted); }
+
+/* --- networking modules --- */
+.netdiagram { margin: .5rem 0; }
+.netdiagram svg { width: 100%; max-width: 40rem; height: auto; display: block; }
+.nd-link { stroke: currentColor; stroke-width: 2; opacity: .75; }
+.nd-link.trunk { stroke-width: 5; }
+.nd-link.blocked { stroke-dasharray: 3 6; }
+.nd-label, .nd-name, .nd-type, .nd-ip { fill: currentColor; text-anchor: middle; font-size: 12px; }
+.nd-label { font-weight: 700; }
+.nd-name { font-weight: 700; }
+.nd-type, .nd-ip { font-size: 10px; }
+.nd-node { fill: Canvas; stroke: currentColor; stroke-width: 1.5; }
+.nd-node.router, .nd-node.l3switch { stroke-width: 3; }
+.exhibit { white-space: pre-wrap; border: 1px solid currentColor; border-radius: .4rem; padding: .5rem .7rem; overflow-wrap: anywhere; }
+.modules { list-style: none; padding: 0; }
+.modules li { display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: baseline; padding: .4rem 0; border-bottom: 1px solid rgba(128,128,128,.3); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

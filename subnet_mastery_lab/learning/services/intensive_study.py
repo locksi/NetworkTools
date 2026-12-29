@@ -186,7 +186,9 @@ def _make(study, stage):
 
     if stage.key == "found":
         reviewed = {a.topic for a in session.attempts.filter(stage="review")}
-        due = next((s for s in spacing.due(learner) if s.topic not in reviewed), None)
+        # Intensive Study is a subnetting programme; networking reviews wait on their own page.
+        due = next((s for s in spacing.due(learner)
+                    if s.topic in kinds.SUBNET_TOPICS and s.topic not in reviewed), None)
         if due and len(reviewed) < config.REVIEW_BATCH:
             difficulty = _level_of(study, stage, due.topic)
             question, difficulty = planner._question(

@@ -29,8 +29,8 @@ Base: Milestone 5, commit 6b7f031, branch `claude/keen-hypatia-1ojsxn`.
 - [x] 6.5 Migrations and persistence
 - [x] 6.6 Configuration interfaces
 - [x] 6.7 Packet animation and inspector
-- [ ] 6.8 Academy content (18 modules)
-- [ ] 6.9 Twenty labs
+- [x] 6.8 Academy content (18 modules)
+- [x] 6.9 Twenty labs
 - [ ] 6.10 Troubleshooting engine
 - [ ] 6.11 Assessments (180+ questions)
 - [ ] 6.12 Dashboard and knowledge map
@@ -47,3 +47,9 @@ Base: Milestone 5, commit 6b7f031, branch `claude/keen-hypatia-1ojsxn`.
 The engine stages share one model (ports, VLAN rules, layer 3 interfaces), so 6.2–6.4 are one commit.
 One existing test input changed: the oversized-request test now sends 800 kB because the limit rose.
 | 6.6–6.7 | 321 | pass; Chromium smoke test of switch tabs, ping, inspector: no script or request errors |
+| 6.8–6.9 | 358 | pass; 18 modules, 198 questions, 20 labs (every reference solution graded on 5–6 seeds); migration `learning/0007_modules_and_assessment` (additive) |
+
+Resume notes: modules live in `learning/networking/part1-3.py`; question kinds in `learning/services/kinds/switching.py`;
+labs in `simulator/services/switch_labs.py` (all labs: `catalogue.ALL_LABS`); example networks in `simulator/services/scenes.py`.
+Still to do: troubleshooting mode (6.10), adaptive follow-ups for networking topics (6.11), dashboard and knowledge map (6.12),
+browser acceptance (6.13), README and delivery (6.14).

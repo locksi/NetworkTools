@@ -1,3 +1,6 @@
+{% if question_type %}<p class="muted qtype">{{ question_type }} · <a href="{% url 'module' module_code %}">{{ module_title }}</a></p>{% endif %}
+{% if exhibit %}<pre class="exhibit" aria-label="Exhibit">{{ exhibit }}</pre>{% endif %}
+{% if netdiagram %}{% include "learning/_netdiagram.html" with diagram=netdiagram %}{% endif %}
 {% if facts %}<div class="scroll"><table class="facts">
   <thead><tr>{% for h in facts.head %}<th>{{ h }}</th>{% endfor %}</tr></thead>
   <tbody>{% for row in facts.rows %}<tr>{% for value in row %}<td class="mono">{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>

@@ -328,13 +328,14 @@ def answered_attempts(learner):
     )
 
 
-def topic_progress(learner, attempts=None):
+def topic_progress(learner, attempts=None, topics=None):
+    """One row per topic; the subnetting topics unless others are asked for."""
     if attempts is None:
         attempts = answered_attempts(learner)
     diagnostic = DiagnosticResult.objects.filter(session__learner=learner).first()
     schedules = {s.topic: s for s in learner.review_schedules.all()}
     rows = []
-    for slug, title in kinds.ALL_TOPICS.items():
+    for slug, title in (topics or kinds.SUBNET_TOPICS).items():
         mine = [a for a in attempts if a.topic == slug]
         window = mine[-config.ACCURACY_WINDOW:]
         base = diagnostic.by_topic.get(slug) if diagnostic else None

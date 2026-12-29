@@ -31,6 +31,8 @@ ACCURACY_WINDOW = 10
 PROFICIENT_ATTEMPTS, PROFICIENT_ACCURACY = 5, 80
 MASTERY_ATTEMPTS, MASTERY_ACCURACY = 10, 90
 MASTERY_DAYS = 2
+MASTERY_DISTINCT_QUESTIONS = 8             # networking topics have fixed question banks
+MODULE_QUESTIONS, MODULE_PASS = 6, 80      # module assessment length and pass mark (percent)
 MASTERY_DELAYED_SUCCESSES = 2
 MASTERY_LONG_DELAY = timedelta(days=3)     # at least one success this long after learning
 WEAKENED_ACCURACY = 70                     # a once-proficient topic below this needs review

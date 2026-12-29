@@ -19,6 +19,7 @@
       <p class="notice" id="review-result">{{ review_outcome }}. Next review for {{ attempt.topic_label }}: <b>{{ review.next_due|date:"D j M Y, H:i" }}</b>.</p>
     {% endif %}
     <p><a class="button" href="{% url 'study_play' session.pk %}" autofocus>{% if more %}Next question{% else %}See the summary{% endif %}</a></p>
+    {% if explain_module %}<p>You have missed this more than once. Reread <a href="{% url 'module' explain_module.0 %}">{{ explain_module.1 }}</a>.</p>{% endif %}
     {% if explainer %}
       <div class="hint"><b>This one keeps slipping. The principle again:</b>
         {% for paragraph in explainer.explanation %}<p>{{ paragraph }}</p>{% endfor %}

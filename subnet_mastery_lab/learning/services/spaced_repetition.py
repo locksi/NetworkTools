@@ -16,7 +16,7 @@ from django.utils import timezone
 from .. import learning_config as config
 from ..models import ConceptReviewSchedule, PracticeSession, QuestionAttempt, ReviewAttempt
 
-SCORED_MODES = ("practice", "recall", "lesson", "review", "smart", "intensive")
+SCORED_MODES = ("practice", "recall", "lesson", "review", "smart", "intensive", "assess")
 UNSCORED_STAGES = ("intro", "guided")
 
 SUCCESS, HELD, FAILED, SUPERSEDED = "success", "held", "failed", "superseded"

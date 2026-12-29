@@ -32,7 +32,9 @@
   function draw(repeat) {
     const parts = [el("h2", { text: `Lab: ${lab.title}` }),
       el("p", { class: "tag", text: lab.mode === "guided" ? "Guided" : "Independent" }),
+      lab.difficulty ? el("p", { class: "muted", text: `Difficulty: ${lab.difficulty}` }) : null,
       el("p", { text: lab.brief }),
+      ...(lab.addressing.length ? [el("h3", { text: "Addressing" }), list(lab.addressing)] : []),
       el("h3", { text: "You will practise" }), list(lab.objectives_learning),
       el("h3", { text: "Required" }), list(lab.tasks)];
     if (lab.steps.length) parts.push(el("h3", { text: "Steps" }), el("ol", {}, ...lab.steps.map((t) => el("li", { text: t }))));

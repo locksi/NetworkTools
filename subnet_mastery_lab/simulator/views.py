@@ -18,7 +18,7 @@ from learning.services import progress_tracker as tracker
 from learning.views_learning import locked_page
 
 from .models import NetworkTopology, SimulationRun
-from .services import lab_runs, labs, runtime, simulation, store, topology
+from .services import catalogue, lab_runs, labs, runtime, simulation, store, topology
 from .services.devices import DEVICE_TYPES
 
 MAX_SAVED = 100
@@ -272,7 +272,7 @@ def lab_list(request):
     learner = _learner()
     attempts = list(learner.lab_attempts.all())
     rows = []
-    for number, lab_def in enumerate(labs.LABS.values(), start=1):
+    for number, lab_def in enumerate(catalogue.ALL_LABS.values(), start=1):
         mine = [a for a in attempts if a.slug == lab_def.slug]
         rows.append({
             "number": number, "lab": lab_def,
@@ -280,13 +280,15 @@ def lab_list(request):
             "independent": sum(a.success == "independent" for a in mine),
             "assisted": sum(a.success == "assisted" for a in mine),
         })
-    return render(request, "simulator/labs.html", {"labs": rows})
+    core = len(labs.LABS)
+    return render(request, "simulator/labs.html", {"groups": (
+        ("Addressing and routing", rows[:core]), ("Switching, VLANs and Spanning Tree", rows[core:]))})
 
 
 @require_POST
 @_unlocked
 def lab_start(request, slug):
-    if slug not in labs.LABS:
+    if slug not in catalogue.ALL_LABS:
         return redirect("labs")
     attempt = lab_runs.start(_learner(), slug, request.POST.get("mode", "guided"))
     return redirect("workspace", pk=attempt.topology_id)

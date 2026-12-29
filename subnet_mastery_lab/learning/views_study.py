@@ -87,6 +87,8 @@ def _feedback(session, attempt):
         context["review_outcome"] = spacing.OUTCOME_LABELS[record.outcome]
         if record.schedule.consecutive_failures >= config.REPEATED_FAILURES:
             context["explainer"] = planner.explanation(record.schedule.topic)
+            if record.schedule.topic in kinds.NETWORK_TOPICS:
+                context["explain_module"] = (record.schedule.topic, kinds.ALL_TOPICS[record.schedule.topic])
     return context
 
 

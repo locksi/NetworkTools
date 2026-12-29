@@ -64,6 +64,7 @@ class PracticeSession(models.Model):
         REVIEW = "review", "Scheduled review"
         SMART = "smart", "Smart Study"
         INTENSIVE = "intensive", "Intensive Study"
+        ASSESS = "assess", "Module assessment"
 
     learner = models.ForeignKey(LearnerProfile, related_name="sessions", on_delete=models.CASCADE)
     mode = models.CharField(max_length=12, choices=Mode.choices)
@@ -320,3 +321,18 @@ class WrittenReflection(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-pk"]
+
+
+class ModuleProgress(models.Model):
+    """One learner's way through one networking module. Content lives in ``networking``."""
+
+    learner = models.ForeignKey(LearnerProfile, related_name="modules", on_delete=models.CASCADE)
+    code = models.CharField(max_length=8)
+    opened_at = models.DateTimeField(auto_now_add=True)
+    predictions = models.PositiveSmallIntegerField(default=0)
+    predictions_right = models.PositiveSmallIntegerField(default=0)
+    best_score = models.PositiveSmallIntegerField(null=True, blank=True)  # percent
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["learner", "code"], name="one_progress_per_module")]

@@ -34,6 +34,7 @@ REVIEW_TYPES = {
     "vlsm": ("vlsm_prefix", "vlsm_next", "vlsm_overlap", "vlsm_fit", "vlsm_repair", "vlsm_plan"),
     "summary": ("sum_exact", "sum_possible", "sum_cover", "sum_bits"),
     "trouble": ("ts_mask", "ts_gateway", "ts_p2p", "ts_cause"),
+    **{code: (code,) for code in kinds.NETWORK_TOPICS},
 }
 # The lesson whose explanation is shown after repeated failures.
 EXPLAINER = {
@@ -47,7 +48,8 @@ GUIDED_ROLES = ("weak", "mix", "new")
 
 
 def explanation(topic):
-    return BY_SLUG[EXPLAINER[topic]]
+    """The lesson to reread. Networking topics have a module page instead."""
+    return BY_SLUG.get(EXPLAINER.get(topic, ""))
 
 
 def _type_for(learner, topic, offset=0):
@@ -63,7 +65,7 @@ def _type_for(learner, topic, offset=0):
 
 def _question(learner, topic, difficulty, seen, rng, prefix=None, offset=0):
     """A fresh question for a concept; with ``prefix``, try to practise that exact size."""
-    if prefix is not None and topic not in ("binary", "mixed", *adaptive.ADVANCED_TOPICS):
+    if prefix and topic not in ("binary", "mixed", *adaptive.ADVANCED_TOPICS, *kinds.NETWORK_TOPICS):
         band = adaptive.band_of(prefix) or difficulty
         for attempt in range(len(REVIEW_TYPES[topic])):
             qtype = _type_for(learner, topic, offset + attempt)
@@ -108,7 +110,8 @@ def _new_session(learner, mode):
 
 
 def _difficulties(learner):
-    return {row["slug"]: row["difficulty"] for row in tracker.topic_progress(learner)}
+    rows = tracker.topic_progress(learner, topics=kinds.ALL_TOPICS)
+    return {row["slug"]: row["difficulty"] for row in rows}
 
 
 def _review_items(learner, limit):
@@ -213,7 +216,8 @@ def start_smart(learner, length, seed=None):
         return session
     spacing.sync(learner)
     items, reasons = plan(learner, length)
-    baseline = {r["slug"]: r["rolling"] for r in tracker.topic_progress(learner) if r["attempted"] >= 3}
+    baseline = {r["slug"]: r["rolling"] for r in tracker.topic_progress(learner, topics=kinds.ALL_TOPICS)
+                if r["attempted"] >= 3}
     session, created = _new_session(learner, Mode.SMART)
     if created:
         AdaptiveStudySession.objects.create(session=session, length=length, reasons=reasons, baseline=baseline)
@@ -251,7 +255,7 @@ def summary(session, baseline=None):
     study = AdaptiveStudySession.objects.filter(session=session).first()
     if baseline is None:
         baseline = study.baseline if study else {}
-    rows = {r["slug"]: r for r in tracker.topic_progress(learner)}
+    rows = {r["slug"]: r for r in tracker.topic_progress(learner, topics=kinds.ALL_TOPICS)}
     improved, revise = [], []
     for slug in dict.fromkeys(a.topic for a in attempts):
         if slug in baseline and rows[slug]["rolling"] > baseline[slug]:

@@ -5,6 +5,7 @@ either vendor's blueprint. Nothing here claims certification coverage.
 """
 
 from simulator.services import labs
+from simulator.services.catalogue import ALL_LABS
 
 AVAILABLE, PARTIAL, PLANNED = "available", "partial", "planned"
 STATUS_TEXT = {AVAILABLE: "Available", PARTIAL: "Partly covered", PLANNED: "Not yet implemented"}
@@ -14,7 +15,7 @@ BOTH, NETWORK_PLUS, CCNA = ("network_plus", "ccna"), ("network_plus",), ("ccna",
 AREAS = (
     ("Binary, IPv4 addressing and subnetting", BOTH, AVAILABLE, "Lessons, practice, puzzles and reviews.", ()),
     ("VLSM and route summarisation", BOTH, AVAILABLE, "Module 6, the Design Lab and graded exercises.", ()),
-    ("Ethernet switching and MAC learning", BOTH, PARTIAL, "Simulator and labs; one broadcast domain only.",
+    ("Ethernet switching and MAC learning", BOTH, AVAILABLE, "Modules 1–5, the simulator and labs.",
      ("switching",)),
     ("ARP, ICMP and how packets move", BOTH, PARTIAL, "Simulator and labs.", ("direct", "arp", "subnets")),
     ("IPv4 routing: connected, static and default routes", BOTH, PARTIAL, "Simulator and labs.",
@@ -22,8 +23,9 @@ AREAS = (
     ("Troubleshooting IPv4 connectivity", BOTH, PARTIAL, "Graded questions and fault-finding labs.",
      ("gateway", "mask")),
     ("OSI and TCP/IP models, cabling and hardware", NETWORK_PLUS, PLANNED, "", ()),
-    ("VLANs, trunks and inter-VLAN routing", BOTH, PLANNED, "", ()),
-    ("Spanning tree and EtherChannel", CCNA, PLANNED, "", ()),
+    ("VLANs, trunks and inter-VLAN routing", BOTH, AVAILABLE, "Modules 6–14, the simulator and labs.", ()),
+    ("Spanning tree and EtherChannel", CCNA, PARTIAL,
+     "Modules 15–17: classic 802.1D as one common tree. No Rapid or per-VLAN STP, no EtherChannel.", ()),
     ("OSPF and dynamic routing", BOTH, PLANNED, "", ()),
     ("IPv6", BOTH, PLANNED, "", ()),
     ("DHCP, DNS and NAT", BOTH, PLANNED, "", ()),
@@ -66,11 +68,13 @@ def lab_record(learner):
     attempts = list(learner.lab_attempts.prefetch_related("submissions"))
     done = [a for a in attempts if a.completed_at]
     return {
-        "attempts": [{"attempt": a, "title": labs.LABS[a.slug].title, "checks": len(a.submissions.all()),
+        "attempts": [{"attempt": a, "title": ALL_LABS[a.slug].title, "checks": len(a.submissions.all()),
                       "failed": sum(not s.passed for s in a.submissions.all())}
-                     for a in attempts if a.slug in labs.LABS],
+                     for a in attempts if a.slug in ALL_LABS],
         "independent": sum(a.success == "independent" for a in done),
         "assisted": sum(a.success == "assisted" for a in done),
-        "passed": len({a.slug for a in done}),
+        "passed": len({a.slug for a in done if a.slug in labs.LABS}),
         "total": len(labs.LABS),
+        "switching_passed": len({a.slug for a in done if a.slug in ALL_LABS and a.slug not in labs.LABS}),
+        "switching_total": len(ALL_LABS) - len(labs.LABS),
     }

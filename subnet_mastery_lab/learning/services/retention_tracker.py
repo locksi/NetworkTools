@@ -6,11 +6,14 @@ Three things are kept apart:
 * retained proficiency: recalled independently in a review a day or more later.
 """
 
+import re
+
 from django.utils import timezone
 
 from .. import learning_config as config
 from .spaced_repetition import is_overdue
 
+NETWORK_TOPIC = re.compile(r"net\d\d")   # not the subnetting topic "network"
 NOT_STARTED, LEARNING, PROFICIENT = "Not Started", "Learning", "Proficient"
 PENDING, MASTERED, NEEDS_REVIEW = "Retention Pending", "Mastered", "Needs Review"
 
@@ -43,6 +46,12 @@ def unmet_mastery(attempts, schedule):
         missing.append(f"{config.MASTERY_ATTEMPTS - len(attempts)} more answered questions")
     if (_accuracy(window) or 0) < config.MASTERY_ACCURACY:
         missing.append(f"{config.MASTERY_ACCURACY}% independent accuracy over the last {config.ACCURACY_WINDOW}")
+    if attempts and NETWORK_TOPIC.fullmatch(attempts[0].topic):
+        # Repeating one memorised question proves nothing about the topic.
+        distinct = len({a.params.get("q") for a in attempts if a.independent})
+        if distinct < config.MASTERY_DISTINCT_QUESTIONS:
+            missing.append(f"{config.MASTERY_DISTINCT_QUESTIONS - distinct} more different questions answered "
+                           "without help")
     if len(days) < config.MASTERY_DAYS:
         missing.append("independent answers on another day")
     successes = schedule.successes if schedule else 0

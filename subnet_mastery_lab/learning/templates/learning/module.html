@@ -1,0 +1,61 @@
+{% extends "learning/base.html" %}
+{% block title %}{{ module.title }} · Network Mastery Lab{% endblock %}
+{% block content %}
+<p class="muted"><a href="{% url 'academy' %}">Learning Academy</a> · Module {{ module.number }} of 18</p>
+<h1>{{ module.title }}</h1>
+<p><span class="tag status-{{ row.status }}">{{ row.status|capfirst }}</span>
+  {% if row.progress.best_score != None %}Best assessment: {{ row.progress.best_score }}%.{% endif %}</p>
+{% if row.status == "locked" %}<p class="notice">Recommended first: {{ row.needs|join:", " }}. You can still read on.</p>{% endif %}
+<div class="row">
+  <form method="post" action="{% url 'module_assess' module.code %}">{% csrf_token %}<button>Know this already? Take the assessment</button></form>
+  <a class="button secondary" href="#observe">Skip to observe and predict</a>
+</div>
+
+<section class="card" id="learn">
+  <h2>Learning objectives</h2><ul>{% for o in module.objectives %}<li>{{ o }}</li>{% endfor %}</ul>
+  <h2>Prerequisites</h2>
+  {% if requires %}<ul>{% for r in requires %}<li><a href="{% url 'module' r.code %}">{{ r.title }}</a> — {{ r.status }}</li>{% endfor %}</ul>{% else %}<p>None.</p>{% endif %}
+  <h2>In plain words</h2><p>{{ module.beginner }}</p>
+  <h2>Technical detail</h2><p>{{ module.technical }}</p>
+  <h2>In the real world</h2><p>{{ module.example }}</p>
+  <h2>Diagram</h2>{% include "learning/_netdiagram.html" %}
+  <h2>Worked examples</h2>
+  {% for question, answer in module.worked %}<details><summary>{{ question }}</summary><p>{{ answer }}</p></details>{% endfor %}
+  <h2>Common mistakes</h2><ul>{% for m in module.mistakes %}<li>{{ m }}</li>{% endfor %}</ul>
+  <h2>Knowledge check</h2><p class="muted">Answer in your head, then open to compare.</p>
+  {% for question, answer in module.checks %}<details><summary>{{ question }}</summary><p>{{ answer }}</p></details>{% endfor %}
+</section>
+
+<section class="card" id="observe">
+  <h2>Predict, then observe</h2>
+  <p>In the diagram above, {{ scenario.source.name }} sends a broadcast. Which hosts receive it?</p>
+  <form method="post" action="#observe">{% csrf_token %}
+    <fieldset><legend class="sr">Hosts that receive the broadcast</legend>
+      {% for value, label in scenario.options %}<label class="check"><input type="checkbox" name="receivers" value="{{ value }}" {% if value in chosen %}checked{% endif %}> {{ label }}</label>{% empty %}<p>There is no other host.</p>{% endfor %}
+    </fieldset>
+    <p><button>Check my prediction by simulating</button></p>
+  </form>
+  {% if outcome %}<div role="status">
+    <p class="{% if outcome.correct %}ok{% else %}bad{% endif %}">{% if outcome.correct %}✓ Correct.{% else %}✕ Not quite.{% endif %} Receivers: {{ outcome.receivers|join:", "|default:"no other host" }}.</p>
+    {% if outcome.router_hears %}<p>The router also hears it on {{ outcome.router_hears|join:", " }}, and does not forward it.</p>{% endif %}
+    {% if outcome.blocked %}<ul>{% for b in outcome.blocked %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}
+    <details><summary>What happened when {{ scenario.source.name }} pinged {{ outcome.target }} ({% if outcome.ping_ok %}succeeded{% else %}failed{% endif %})</summary><ol>{% for e in outcome.events %}<li>{{ e }}</li>{% endfor %}</ol></details>
+  </div>{% endif %}
+  <form method="post" action="{% url 'module_sandbox' module.code %}">{% csrf_token %}<button class="secondary">Open this network in the simulator</button></form>
+</section>
+
+<section class="card" id="practise">
+  <h2>Practical exercise</h2><p>{{ module.exercise }}</p>
+  <ul>{% for lab in labs %}<li><a href="{% url 'labs' %}#lab-{{ lab.slug }}">{{ lab.title }}</a></li>{% endfor %}</ul>
+  <h2>Summary notes</h2><ul>{% for s in module.summary %}<li>{{ s }}</li>{% endfor %}</ul>
+  <h2>Review questions</h2>
+  {% for question, answer in module.review %}<details><summary>{{ question }}</summary><p>{{ answer }}</p></details>{% endfor %}
+  <h2>Retrieval practice</h2>
+  <p class="muted">Practice gives a hint after a wrong first try. The assessment does not, and {{ row.stats.attempted }} answer{{ row.stats.attempted|pluralize }} recorded so far count towards spaced review.</p>
+  <div class="row">
+    <form method="post" action="{% url 'module_practice' module.code %}">{% csrf_token %}<button>Practise a question</button></form>
+    <form method="post" action="{% url 'module_assess' module.code %}">{% csrf_token %}<button class="secondary">Take the module assessment</button></form>
+  </div>
+</section>
+<p class="row">{% if previous %}<a href="{% url 'module' previous.code %}">← {{ previous.title }}</a>{% endif %}{% if next %}<a href="{% url 'module' next.code %}">{{ next.title }} →</a>{% endif %}</p>
+{% endblock %}

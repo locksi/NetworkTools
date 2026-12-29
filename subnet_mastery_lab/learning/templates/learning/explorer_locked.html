@@ -8,6 +8,9 @@
   {% elif lock.mode == "lesson" %}
     <a class="button" href="{% url 'lesson' lock_lesson.slug %}?step=check">Return to the knowledge check</a>
     <form method="post" action="{% url 'lesson' lock_lesson.slug %}">{% csrf_token %}<input type="hidden" name="step" value="check"><button name="abandon" value="1" class="ghost">Abandon the check</button></form>
+  {% elif lock.mode == "assess" %}
+    <a class="button" href="{% url 'assessment' lock.pk %}">Return to the assessment</a>
+    <form method="post" action="{% url 'assessment' lock.pk %}">{% csrf_token %}<button name="abandon" value="1" class="ghost">End the assessment</button></form>
   {% elif lock.mode == "intensive" %}
     <a class="button" href="{% url 'intensive_play' lock.intensive.pk %}">Return to Intensive Study</a>
     <form method="post" action="{% url 'intensive_play' lock.intensive.pk %}">{% csrf_token %}<button name="stop" value="1" class="ghost">End the session</button></form>

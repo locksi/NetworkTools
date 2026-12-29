@@ -8,13 +8,13 @@ from django.utils import timezone
 from learning.services import spaced_repetition as spacing
 
 from ..models import NetworkLabAttempt, NetworkLabSubmission, NetworkTopology
-from . import grading, labs, store, topology
+from . import catalogue, grading, store, topology
 
 Mode = NetworkLabAttempt.Mode
 
 
 def built(attempt):
-    return labs.LABS[attempt.slug].build(attempt.seed)
+    return catalogue.ALL_LABS[attempt.slug].build(attempt.seed)
 
 
 def open_attempt(learner, slug):
@@ -31,7 +31,7 @@ def start(learner, slug, mode, seed=None):
         seed = random.randrange(1, 100_000)
         while seed in used:
             seed = random.randrange(1, 100_000)
-    lab = labs.LABS[slug]
+    lab = catalogue.ALL_LABS[slug]
     row = store.create(learner, lab.title, lab.build(seed)["start"], lab.summary, NetworkTopology.Kind.LAB)
     return NetworkLabAttempt.objects.create(
         learner=learner, slug=slug, seed=seed, topology=row,
@@ -61,7 +61,7 @@ def verify(attempt, document, answers):
         results={"objectives": report["objectives"], "answers": answers})
     if first:
         # A concept met here comes up for review later. This credits no success.
-        for topic in labs.LABS[attempt.slug].topics:
+        for topic in catalogue.ALL_LABS[attempt.slug].topics:
             spacing.ensure(attempt.learner, topic, timezone.now())
     if report["passed"] and not attempt.completed_at:
         unaided = first and not attempt.hints_used and not attempt.solution_viewed
@@ -105,7 +105,7 @@ def reset(attempt):
 
 def state(attempt):
     """What the workspace may show. Answers and unreleased explanations are left out."""
-    lab, content = labs.LABS[attempt.slug], built(attempt)
+    lab, content = catalogue.ALL_LABS[attempt.slug], built(attempt)
     guided = attempt.mode == Mode.GUIDED
     latest = attempt.submissions.last()
     released = attempt.solution_viewed or (attempt.completed_at and attempt.explanation)
@@ -113,6 +113,7 @@ def state(attempt):
         "attempt": attempt.pk, "slug": attempt.slug, "title": lab.title, "mode": attempt.mode,
         "objectives_learning": list(lab.objectives), "brief": content["brief"],
         "steps": content["steps"] if guided else [],
+        "difficulty": getattr(lab, "difficulty", ""), "addressing": content.get("addressing", []),
         "hints": content["hints"][:attempt.hints_used], "hint_total": len(content["hints"]),
         "tasks": [o["text"] for o in content["objectives"] if o["type"] != "question"],
         "questions": [{"id": o["id"], "text": o["text"], "choices": _shuffled(o, attempt.seed)}

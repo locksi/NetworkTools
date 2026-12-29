@@ -1,0 +1,16 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>{{ module.title }}: assessment result</h1>
+<p class="{% if percent >= 80 %}ok{% else %}bad{% endif %}" role="status">{% if percent == None %}Ended early: {{ score }} of {{ total }} answered correctly. The assessment was not scored.{% else %}{{ score }} of {{ total }} correct ({{ percent }}%). {% if percent >= 80 %}Module completed.{% else %}80% completes the module. Review the answers and try again.{% endif %}{% endif %}</p>
+<p class="muted">Completing a module is not mastery: mastery needs accurate recall on later days, which scheduled reviews measure.</p>
+{% for item in items %}
+<section class="card">
+  <h2>{{ item.prompt }}</h2>
+  {% if item.exhibit %}<pre class="exhibit">{{ item.exhibit }}</pre>{% endif %}
+  <p class="{% if item.attempt.is_correct %}ok{% else %}bad{% endif %}">{% if item.attempt.is_correct %}✓ Correct{% else %}✕ Incorrect{% endif %} · you answered: {{ item.given }}</p>
+  {% if not item.attempt.is_correct %}<p>Correct answer: {{ item.answer_text }}</p>{% endif %}
+  {% for step in item.steps %}<p>{{ step }}</p>{% endfor %}
+</section>
+{% endfor %}
+<p class="row"><a class="button" href="{% url 'module' module.code %}">Back to the module</a> <a class="button secondary" href="{% url 'academy' %}">Academy</a></p>
+{% endblock %}

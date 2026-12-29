@@ -3,12 +3,13 @@
 import random
 
 from .. import question_generator as generator
-from . import binary, puzzles, routing, subnets, troubleshoot, vlsm
+from ...networking import TOPICS as NETWORK_TOPICS
+from . import binary, puzzles, routing, subnets, switching, troubleshoot, vlsm
 from .core import CoreKind
 
 REGISTRY = {kind.code: kind for kind in (
     *(CoreKind(code) for code in generator.QTYPES), *binary.KINDS, *subnets.KINDS, *puzzles.KINDS,
-    *vlsm.KINDS, *routing.KINDS, *troubleshoot.KINDS,
+    *vlsm.KINDS, *routing.KINDS, *troubleshoot.KINDS, *switching.KINDS,
 )}
 
 # generator.TOPICS stays the five diagnostic topics; these are practised but not diagnosed.
@@ -20,7 +21,8 @@ EXTRA_TOPICS = {
     "summary": "Route summarisation",
     "trouble": "Network troubleshooting",
 }
-ALL_TOPICS = {**generator.TOPICS, **EXTRA_TOPICS}
+SUBNET_TOPICS = {**generator.TOPICS, **EXTRA_TOPICS}
+ALL_TOPICS = {**SUBNET_TOPICS, **NETWORK_TOPICS}
 
 
 def get(code):
