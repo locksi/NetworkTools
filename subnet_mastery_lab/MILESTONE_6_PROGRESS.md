@@ -35,7 +35,7 @@ Base: Milestone 5, commit 6b7f031, branch `claude/keen-hypatia-1ojsxn`.
 - [x] 6.11 Assessments (198 questions, adaptive review)
 - [x] 6.12 Dashboard and knowledge map
 - [x] 6.13 Automated and browser testing
-- [ ] 6.14 Documentation and delivery
+- [x] 6.14 Documentation and delivery
 
 ## Test results
 | Stage | Tests | Result |
@@ -66,3 +66,7 @@ Next: browser acceptance (6.13), README and upgrade check (6.14).
 server errors or sideways page scroll. All 20 switching labs solved and graded in the browser; all 18 module
 pages load. Found and fixed: troubleshooting workspaces had no exercise panel; the inspector called a tagging
 step "not delivered"; VLAN colour swatches were unreadably small.
+
+6.14: README updated. Upgrade tested on copies of three earlier databases (Milestone 5, Milestone 4 and a
+Milestone 2 era one): 312, 168 and 56 existing rows unchanged, pages load. Final run: 379 tests pass, `check`
+clean, no missing migrations. Milestone 6 is complete; Milestone 7 has not been started.

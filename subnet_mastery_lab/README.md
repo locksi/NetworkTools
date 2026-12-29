@@ -1,9 +1,10 @@
 # Network Mastery Lab
 
 A local Django application for learning networking (towards CompTIA Network+ and Cisco CCNA
-subject matter): a simulated network builder with practical labs, plus **Subnet Mastery**
+subject matter): a simulated network builder, a switching and VLAN academy with labs and
+troubleshooting, plus **Subnet Mastery**
 (IPv4 subnetting through problems, puzzles, design, spaced review and guided study).
-**This is Milestone 5.** The folder keeps its original name, `subnet_mastery_lab`.
+**This is Milestone 6.** The folder keeps its original name, `subnet_mastery_lab`.
 
 It is not a certification course: many syllabus areas are not built (see the Learning
 Academy page), and no completion percentage is claimed.
@@ -57,6 +58,12 @@ python manage.py migrate
 python manage.py runserver
 ```
 
+Milestone 6 adds `learning/0007_modules_and_assessment` (module progress and an assessment
+session type), `simulator/0002_switching_config` (a settings field on stored devices and
+interfaces) and `simulator/0003_troubleshooting` (troubleshooting attempts). All three only
+add. Topologies saved in Milestone 5 open with every switch port as an access port in VLAN 1
+and Spanning Tree off, so they behave as before.
+
 Milestone 5 adds `learning/0006_milestone5` (the learning-track setting, default "Combined
 Learning") and `simulator/0001_initial` (new tables for topologies, runs and labs). Nothing
 existing is altered or removed.
@@ -81,7 +88,8 @@ reads or changes real interfaces, or contacts another host.
 **Build:** open *Network Simulator*, create a topology, then drag devices onto the canvas (or
 choose one and click or tap). Use **Connect**, choose a device and interface, then the second
 device and interface. Select a device to set its name, power, addresses, masks
-(`/24` or `255.255.255.0`), gateway or static routes, then **Apply changes**. Shift-drag or
+(`/24` or `255.255.255.0`), gateway or static routes, then **Apply changes**. Switches have
+tabs instead (below). Shift-drag or
 **Multi-select** selects several devices. Save keeps positions, cables and settings.
 
 **Keyboard:** Tab to a device or cable; Enter selects; arrows move; `C` starts a cable from the
@@ -94,54 +102,101 @@ decision, and MAC and ARP tables fill as you step. A failure shows what a host w
 separately, the simulator's diagnosis. **Reset simulation** clears MAC and ARP tables and
 events but keeps your network. Changing the configuration discards results it invalidates.
 
-**Link states** have a colour, a symbol and a line style: up, down (×), no cable, and warning
-(!, a switching loop).
+**Link states** have a colour, a symbol and a line style: up, down (×), no cable, warning
+(!, a switching loop) and blocked by Spanning Tree.
 
-**Devices:** desktop and laptop (1 interface), server (2), layer 2 switch (24 ports), IPv4
-router (4). Limits: 40 devices, 80 cables, 32 static routes per router, 100 saved topologies,
-1500 events per run, 5 echo requests per ping, 50 recorded runs per topology.
+**Devices:** desktop and laptop (1 interface), server (2), layer 2 switch and layer 3 switch
+(24 ports), IPv4 router (4). Limits: 40 devices, 80 cables, 64 VLANs per switch, 32 static
+routes, 100 saved topologies, 1500 events per run, 5 echo requests per ping, 50 recorded runs
+per topology.
+
+### Switches, VLANs and routing
+
+A switch has these tabs: **Overview**, **Interfaces** (select several ports to configure them
+together), **VLANs**, **Trunks**, **MAC table** (per VLAN), **Spanning Tree**,
+**Diagnostics**, and on a layer 3 switch **Routing** (VLAN interfaces, IP routing, static
+routes). Routers have **subinterfaces** for router-on-a-stick. Each field has a `?` with what
+it means.
+
+**Overlays** toggle VLAN colours, link labels (access or trunk, native and allowed VLANs),
+broadcast domains, Spanning Tree roles and routing boundaries. Labels do not rely on colour.
+
+**Playback and inspector:** step, pause, go back, restart, change speed or jump to an event.
+Selecting an event shows the frame by layer (interface, Ethernet, 802.1Q, ARP or IPv4, ICMP,
+BPDU) before and after, with changed fields marked; choose a field to learn what it does.
+**Converge STP** lets 30 simulated seconds pass and **BPDUs** plays the election.
 
 ### What is simulated
 
 | Area | Behaviour |
 |---|---|
-| Switching | Learns source MACs per port, forwards known unicast, floods broadcast and unknown unicast except the ingress port, filters, relearns on moves |
-| ARP | Cache lookup, broadcast request, unicast reply, queued packets resume; routers do not forward requests |
-| IPv4 | Local/remote decision, default gateway, connected, static and default routes, longest prefix, TTL 64 decremented per router |
-| ICMP | Echo request and reply, destination unreachable, time exceeded; success needs both directions |
+| Switching | Per-VLAN MAC learning, forwarding, flooding and filtering, each decision with its reason |
+| VLANs | IDs 1-4094, names, active or suspended, access and trunk ports, 802.1Q tags, native VLAN, allowed lists |
+| Inter-VLAN | Router subinterfaces (802.1Q) and layer 3 switch VLAN interfaces and routed ports |
+| Spanning Tree | Classic 802.1D election, costs, roles, listening and learning (15 s each), max age 20 s, one tree for all VLANs |
+| ARP | Cache lookup, broadcast request, unicast reply, per VLAN; routers do not forward requests |
+| IPv4 and ICMP | Local/remote decision, gateways, connected, static and default routes, longest prefix, TTL, echo and errors |
 | Safety | Loops end by TTL or the event limit; a switching loop is flagged and stops safely |
 
 ### Deliberate simplifications
 
-* One broadcast domain per group of cabled switches: no VLANs, trunks or Spanning Tree.
-* MAC entries age out after 300 and ARP entries after 240 **simulated** seconds, which pass
-  only when you press **Advance clock 5 min** (and very slightly per ping). There is no latency,
-  bandwidth, loss or duplex.
-* A router's static route needs a next hop on one of its connected networks (no recursive
-  routes or exit-interface routes).
-* Hosts and routers answer ARP only for the address on the interface that received it; there
-  is no proxy ARP or gratuitous ARP.
-* No fragmentation, ICMP redirects or broadcast ping. The DNS field is stored but unused.
+* One common Spanning Tree for all VLANs: no PVST+, RSTP or MSTP, and no topology change
+  notification messages (MAC tables are flushed directly).
+* New switches placed in the editor have Spanning Tree on; it can be turned off per switch.
+* Timers use **simulated** seconds, which pass when you press **Converge STP**, **Advance
+  15 s** or **Advance clock 5 min** (and very slightly per ping). MAC entries age after 300 s,
+  ARP after 240 s. There is no latency, bandwidth, loss or duplex.
+* PCP and DEI in the tag are shown as 0; there is no quality of service.
+* No DTP (ports do not negotiate trunking), VTP or EtherChannel.
+* A static route needs a next hop on a connected network.
+* Hosts and routers answer ARP only for the address on the receiving interface; no proxy or
+  gratuitous ARP, fragmentation, ICMP redirects or broadcast ping. DNS is stored but unused.
+
+## Learning Academy
+
+Eighteen modules, from Ethernet fundamentals to switching troubleshooting. Each has
+objectives, prerequisites, plain and technical explanations, a real-world example, a diagram,
+worked examples, common mistakes, knowledge checks, a predict-then-simulate step, a practical
+exercise, summary and review questions. Locked modules can still be read, and if you already
+know a topic you can go straight to its assessment.
+
+An **assessment** is 6 different questions, one try, no help; 5 correct completes the module.
+Questions you missed last time come first. There are 198 questions (multiple choice and
+response, calculated, diagram and packet interpretation, configuration, prediction,
+troubleshooting). Answers that depend on behaviour are computed by the simulator. Questions
+are answered on the page; hands-on configuration is measured by the labs.
+
+The **Dashboard** shows overall, subnetting, switching and routing mastery, module measures,
+labs, troubleshooting, what needs revision and what to do today. The **Knowledge map** shows
+prerequisites. Unbuilt topics are shown as future and never counted. A module is not shown as
+mastered until one of its labs has been passed unaided.
 
 ## Practical Labs
 
-Eight labs: direct communication, basic switching, ARP discovery, subnets without a router,
-basic routing, wrong default gateway, wrong subnet mask, static routing through two routers.
+Eight addressing and routing labs and twenty switching labs (Beginner to Advanced): MAC
+learning, flooding, VLANs, access ports, trunks, allowed and native VLANs, tagging,
+router-on-a-stick, layer 3 switching, SVIs, root election, path costs, link failure,
+troubleshooting and an enterprise network.
 
 * **Guided** shows steps and offers hints and, on request, the worked explanation.
-  **Independent** hides them; hints are available and recorded.
-* **Check my network** grades the behaviour of your network from a clean state, so any
-  configuration that meets the requirements passes. Checking an unchanged network again is
-  not counted as another attempt.
-* A pass is *independent* only on the first check with no hint or solution; otherwise it is
-  assisted. Neither counts as topic mastery. A first check schedules reviews of the related
-  subnetting topics, with no credit given.
-* **Try a similar problem** uses different addresses. Results are under *Progress and Analytics*.
+  **Independent** hides them and the diagnostics; hints are available and recorded.
+* **Check my network** grades behaviour and the stated configuration requirements, so
+  alternative solutions pass. Checking an unchanged network again is not counted.
+* A pass is *independent* only on the first check with no hint or solution. A first check
+  schedules reviews of the related topics, with no credit given.
+* **Try a similar problem** uses different addresses and VLAN numbers.
 
-Guided and independent labs can be left and resumed. Lab workspaces are kept with their
-history.
+## Troubleshooting scenarios
 
-## Troubleshooting
+*Troubleshooting* in the menu builds a working network and injects faults: Beginner 1,
+Intermediate 2-3, Advanced 4-6, from fourteen kinds (access VLAN, missing VLAN, native VLAN,
+allowed list, trunk mode, mask, gateway, subinterface, encapsulation, IP routing, SVI, root
+bridge, port cost, shut-down port). Each fault is checked to break a requirement on its own.
+Hints are optional and counted; diagnostics are hidden; any correct repair passes. Attempts,
+accuracy and time are recorded. There are two base networks (a routed campus core and a
+router-on-a-stick branch), so layouts repeat while the faults and VLAN numbers vary.
+
+## If something goes wrong
 
 | Problem | What to check |
 |---|---|
@@ -304,17 +359,18 @@ All thresholds are in `learning/learning_config.py`.
 
 ## Not built yet
 
-Command-line interfaces, VLANs, trunks, STP, EtherChannel, inter-VLAN routing, dynamic
-routing, IPv6, DHCP, DNS, NAT, ACLs, wireless, real network emulation, certification-style
-exams, exam analytics, CSV/JSON export, accounts and hosting.
+Device command lines, OSPF, RIP, DHCP, DNS, NAT/PAT, ACLs, IPv6, wireless, EtherChannel,
+RSTP, real network emulation, configuration export, certification-style exams, accounts and
+hosting.
 
 ## Known limitations
 
 * The thresholds and intervals are sensible study rules, not values tuned to you.
-* There are only 11 topics, so a review covers a whole topic rather than each prefix.
+* A review covers a whole topic (11 subnetting topics, 18 modules) rather than one detail.
+* Module question banks are fixed (10 or more each), so long study will meet repeats; mastery
+  needs 8 different questions answered unaided, plus delayed reviews.
 * IPv4 only. The simulator is a teaching model, not an emulator of real device software.
-* Labs have no ARP- or switching-specific review questions; they schedule the nearest
-  subnetting topics.
+* On a phone the workspace panels open as sheets and the toolbar scrolls sideways.
 * Undo history lasts until the page is reloaded.
 * On a small screen the editor works, but large networks are easier on a tablet or computer.
 * The design strip is a preview and needs JavaScript; typing blocks works without it.
@@ -352,7 +408,11 @@ simulator/services/topology.py          the topology document and its validation
 simulator/services/network.py           links, interface states and routing tables
 simulator/services/engine.py            event queue (with ethernet, arp, ipv4 modules)
 simulator/services/simulation.py        ping, tables, analysis
-simulator/services/labs.py, grading.py  lab definitions and behaviour-based grading
+simulator/services/vlan.py, stp.py, runtime.py   VLAN lists, Spanning Tree and simulated time
+simulator/services/labs.py, switch_labs.py, catalogue.py, grading.py   labs and grading
+simulator/services/faults.py, fault_runs.py      troubleshooting scenarios and attempts
+learning/networking/                    the 18 modules and their question bank
+learning/services/modules.py, mastery_map.py     assessments, dashboard measures, map
 simulator/services/store.py, lab_runs.py   persistence and lab attempts
 simulator/static/simulator/             editor, playback and lab panel (vanilla JS, SVG)
 learning/static/learning/js/            diagrams, bit playgrounds, block placement
