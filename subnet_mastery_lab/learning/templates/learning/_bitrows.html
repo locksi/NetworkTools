@@ -1,0 +1,4 @@
+<div class="scroll bitrows">
+  <table><tbody>{% for r in bits %}<tr><th scope="row" class="mono">{{ r.network }}</th><td class="mono"><span class="shared">{{ r.shared }}</span><span class="rest">{{ r.rest }}</span></td></tr>{% endfor %}</tbody></table>
+  <p class="muted">Highlighted bits are shared by every listed network.</p>
+</div>

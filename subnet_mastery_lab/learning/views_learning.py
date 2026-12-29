@@ -12,6 +12,7 @@ from .forms import DifficultyForm
 from .models import LearnerProfile, LessonProgress, PracticeSession, QuestionAttempt
 from .presenters import diagrams_for, handle_submission, question_context
 from .services import challenges
+from .services import demos
 from .services import kinds
 from .services import lessons
 from .services import progress_tracker as tracker
@@ -104,6 +105,8 @@ def lesson(request, slug):
         elif step == "demo" and item.demo == "explorer":
             ip, prefix = item.demo_address
             context.update(viz=subnet_data(ip, prefix), demo_ip=ip, demo_prefix=prefix)
+        elif step == "demo" and item.demo in ("plan", "summary"):
+            context["panels"] = demos.panels(item.demo)
         elif step == "example":
             example = kinds.Draft(**item.example)
             kind = kinds.get(example.qtype)

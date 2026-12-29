@@ -33,6 +33,21 @@ CHALLENGES = {
         "description": "One of each puzzle: find the network, table, same network, arrange, spot the error, boundary.",
         "questions": lambda rng: rng.sample(["network", "table", "same_network", "arrange", "spot", "range_pick"], 6),
     },
+    "vlsm": {
+        "title": "VLSM planning challenge",
+        "description": "Fit the departments, minimise waste, find an overlap, repair a plan, judge capacity.",
+        "questions": lambda rng: ["vlsm_plan", "vlsm_min", "vlsm_overlap", "vlsm_repair", "vlsm_fit"],
+    },
+    "summarise": {
+        "title": "Route summarisation challenge",
+        "description": "Exact summaries, impossible ones, and overbroad covering routes.",
+        "questions": lambda rng: ["sum_exact", "sum_possible", "sum_cover", "sum_exact", "sum_possible"],
+    },
+    "troubleshoot": {
+        "title": "Troubleshooting challenge",
+        "description": "Masks, gateways, point-to-point links and telling addressing faults from others.",
+        "questions": lambda rng: ["ts_mask", "ts_gateway", "ts_p2p", "ts_cause", "ts_mask"],
+    },
 }
 
 

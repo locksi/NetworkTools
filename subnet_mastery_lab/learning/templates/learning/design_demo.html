@@ -1,0 +1,7 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>Worked plan</h1>
+<p class="muted">Largest segment first. This is one valid plan, not the only one.</p>
+<section class="card">{% include "learning/_panels.html" %}</section>
+<p><a class="button" href="{% if attempt %}{% url 'design_attempt' attempt.pk %}{% else %}{% url 'design' %}{% endif %}">Back to the design</a></p>
+{% endblock %}

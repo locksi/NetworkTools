@@ -1,0 +1,29 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>Intensive Study summary</h1>
+<p class="muted">{{ study.started_at|date:"j M Y, H:i" }} · {% if study.ended_early %}ended early{% else %}finished{% endif %}</p>
+<div class="stats">
+  <div class="stat"><span>Active study</span><strong>{{ summary.active_minutes }} min</strong></div>
+  <div class="stat"><span>Breaks</span><strong>{{ summary.break_minutes }} min</strong></div>
+  <div class="stat"><span>Questions attempted</span><strong>{{ summary.attempted }}</strong></div>
+  <div class="stat"><span>Independent correct</span><strong>{{ summary.independent }}</strong></div>
+  <div class="stat"><span>Assisted correct</span><strong>{{ summary.assisted }}</strong></div>
+  <div class="stat"><span>Incorrect</span><strong>{{ summary.incorrect }}</strong></div>
+  <div class="stat"><span>Final assessment</span><strong>{% if summary.final %}{{ summary.final.independent }} / {{ summary.final.attempted }}{% else %}not taken{% endif %}</strong></div>
+  <div class="stat"><span>Scheduled reviews done</span><strong>{{ summary.reviews_done }}</strong></div>
+</div>
+<section class="card"><h2>By stage</h2>
+  <div class="scroll"><table><thead><tr><th>Stage</th><th>Status</th><th>Minutes</th><th>Attempted</th><th>Independent</th><th>Assisted</th><th>Incorrect</th></tr></thead>
+  <tbody>{% for r in summary.stages %}<tr><th scope="row">{{ r.stage.title }}</th><td>{{ r.stage.get_status_display }}</td><td>{{ r.minutes }}</td><td>{{ r.attempted }}</td><td>{{ r.independent }}</td><td>{{ r.assisted }}</td><td>{{ r.incorrect }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+<section class="card">
+  <h2>Topics improved</h2><p>{% if summary.improved %}{{ summary.improved|join:", " }}{% else %}None measurably. A rise is only shown where there were at least 3 earlier answers.{% endif %}</p>
+  <h2>Topics requiring revision</h2><p>{% if summary.revise %}{{ summary.revise|join:", " }}{% else %}No misses in this session.{% endif %}</p>
+</section>
+<section class="card callout"><h2>Retention check</h2>
+  <p>Reviews are scheduled per topic; a topic first studied today comes due after about four hours. Come back then and use <a href="{% url 'review' %}">Reviews Due</a>{% if summary.due_now %} ({{ summary.due_now }} due now){% endif %}.</p>
+  {% if summary.upcoming %}<ul class="plain">{% for title, due in summary.upcoming %}<li><span>{{ title }}</span><b>{{ due|date:"D j M, H:i" }}</b></li>{% endfor %}</ul>{% endif %}
+  {% if summary.topics %}<form method="post">{% csrf_token %}<button name="retest" value="1" class="ghost">Extra retest now (practice, not a scheduled review)</button></form>{% endif %}
+</section>
+<p><a class="button" href="{% url summary.action.1 %}">{{ summary.action.0 }}</a> <a class="button secondary" href="{% url 'dashboard' %}">Dashboard</a></p>
+{% endblock %}

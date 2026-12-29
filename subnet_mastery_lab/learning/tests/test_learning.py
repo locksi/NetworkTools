@@ -279,7 +279,9 @@ class ChallengeTests(Base):
         session, url = self.start("binary")
         self.client.get(url)
         first = session.attempts.first()
-        self.client.post(url, {"attempt": first.pk, "answer": "999", "b1": "on", "solution": "1"})
+        # Every bit flipped, so the answer is wrong whatever number was drawn.
+        flipped = {name: "on" for name, bit in kinds.get(first.qtype).expected(first).items() if bit is False}
+        self.client.post(url, {"attempt": first.pk, **flipped, "solution": "1"})
         first.refresh_from_db()
         self.assertEqual((first.submissions, first.is_correct), (1, False))
 
@@ -296,7 +298,7 @@ class MigrationTests(TransactionTestCase):
         return executor.loader.project_state([("learning", target)]).apps
 
     def test_milestone_1_records_survive(self):
-        self.addCleanup(self.migrate, "0004_milestone3")
+        self.addCleanup(self.migrate, "0005_milestone4")
         old = self.migrate("0002_curriculum")
         learner = old.get_model("learning", "LearnerProfile").objects.create(pk=1)
         session = old.get_model("learning", "PracticeSession").objects.create(learner=learner, mode="practice")
@@ -307,7 +309,7 @@ class MigrationTests(TransactionTestCase):
         old.get_model("learning", "ConceptMistake").objects.create(
             attempt=attempt, category="block_size", submitted="192.168.10.0")
 
-        self.migrate("0004_milestone3")  # the current schema, which the pages below need
+        self.migrate("0005_milestone4")  # the current schema, which the pages below need
         kept = QuestionAttempt.objects.get(pk=attempt.pk)
         self.assertEqual((kept.last_answer, kept.seconds, kept.outcome_label), ("192.168.10.64", 40, "Correct (assisted)"))
         self.assertEqual((kept.params, kept.response, kept.stage, kept.unsure), ({}, {}, "", False))

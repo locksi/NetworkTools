@@ -1,0 +1,4 @@
+{% if facts %}<div class="scroll"><table class="facts">
+  <thead><tr>{% for h in facts.head %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in facts.rows %}<tr>{% for value in row %}<td class="mono">{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>{% endif %}

@@ -3,6 +3,6 @@
     {{ item.prompt }}</summary>
   {% if item.given %}<p>Your answer: <span class="mono">{{ item.given }}</span></p>{% endif %}
   {% if item.mistakes %}<ul>{% for label, submitted in item.mistakes %}<li>{{ label }}{% if submitted %}: <span class="mono">{{ submitted }}</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
-  {% include "learning/_solution.html" with attempt=item.attempt answer_text=item.answer_text parts=item.parts steps=item.steps diagrams=item.diagrams example_only=item.example_only %}
+  {% include "learning/_solution.html" with attempt=item.attempt answer_text=item.answer_text parts=item.parts steps=item.steps diagrams=item.diagrams example_only=item.example_only facts=item.facts bits=item.bits space_maps=item.space_maps notes=item.notes reference_label=item.reference_label %}
   {% if show_retry %}<form method="post" action="{% url 'mistake_retry' item.attempt.pk %}">{% csrf_token %}<button>Practise a similar question</button></form>{% endif %}
 </details>

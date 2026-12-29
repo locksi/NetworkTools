@@ -160,3 +160,39 @@ fieldset { border: 1px solid var(--line); border-radius: .55rem; margin: .6rem 0
 .is-review { border-left: .35rem solid var(--accent); }
 .big { font-size: 1.8rem; }
 td.muted { font-size: .82rem; min-width: 12rem; }
+
+/* Milestone 4 */
+[hidden] { display: none !important; }
+.space { margin: .5rem 0; }
+.space svg { display: block; border-radius: .4rem; }
+.space-bg { fill: var(--line, #d6dbe4); opacity: .45; }
+.space-used { fill: #1f5fbf; stroke: #fff; stroke-width: 1; }
+.space-clash { fill: #b42318; stroke: #fff; stroke-width: 1; }
+.swatch { display: inline-block; width: .8rem; height: .8rem; border-radius: .2rem; background: #1f5fbf; }
+.swatch.clash { background: #b42318; }
+.swatch.free { background: transparent; border: 1px dashed currentColor; }
+.planner-map { position: relative; height: 3rem; border: 1px dashed var(--accent); border-radius: .4rem; cursor: crosshair; overflow: hidden; }
+.planner-block { position: absolute; top: .2rem; bottom: .2rem; background: rgba(31, 95, 191, .55); border: 1px solid #1f5fbf;
+  border-radius: .25rem; font-size: .7rem; overflow: hidden; white-space: nowrap; padding-left: .15rem; color: #fff; pointer-events: none; }
+.planner-block.is-active { background: rgba(31, 95, 191, .9); outline: 2px solid var(--accent); }
+.planner-tools { display: flex; gap: .35rem; margin-top: .25rem; flex-wrap: wrap; }
+.planner-tools button { min-width: 2.75rem; }
+.answer .planner-tools select { width: auto; }
+.segment { margin: .5rem 0; }
+.field.is-active label { font-weight: 600; }
+textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; }
+.shared { background: #1f5fbf; color: #fff; }
+.bitrows td { white-space: nowrap; }
+.timers { display: flex; flex-wrap: wrap; gap: 1rem; }
+.roadmap [aria-current] { font-weight: 700; }
+.scroll td.mono { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+@media (max-width: 600px) {
+  .facts th, .facts td { padding: .3rem .25rem; font-size: .8rem; }
+  .plan-table thead { display: none; }
+  .plan-table tbody, .plan-table tr, .plan-table th, .plan-table td { display: block; }
+  .plan-table tr { border-bottom: 1px solid var(--line, #d6dbe4); padding: .5rem 0; }
+  .plan-table th, .plan-table td { border: 0; padding: .1rem 0; text-align: left; }
+  .plan-table td::before { content: attr(data-label) ": "; font-weight: 600; }
+  .plan-table th, .plan-table td, .scroll .plan-table td.mono { white-space: normal; overflow-wrap: anywhere; }
+}
+.reflection { white-space: normal; overflow-wrap: anywhere; }

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_learning, views_study
+from . import views, views_design, views_intensive, views_learning, views_study
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
@@ -26,5 +26,14 @@ urlpatterns = [
     path("study/", views_study.smart_study, name="study"),
     path("study/<int:pk>/", views_study.play, name="study_play"),
     path("review/", views_study.review, name="review"),
+    path("intensive/", views_intensive.home, name="intensive"),
+    path("intensive/<int:pk>/", views_intensive.play, name="intensive_play"),
+    path("intensive/<int:pk>/beat/", views_intensive.heartbeat, name="intensive_beat"),
+    path("design/", views_design.design, name="design"),
+    path("design/demo/", views_design.design_demo, name="design_demo"),
+    path("design/<int:pk>/", views_design.design, name="design_attempt"),
+    path("design/<int:pk>/worked/", views_design.design_reveal, name="design_reveal"),
+    path("explain/", views_design.explain, name="explain"),
+    path("explain/<int:pk>/", views_design.reflection, name="reflection"),
     path("mastery/", views.upcoming, {"feature": "mastery"}, name="mastery"),
 ]

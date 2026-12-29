@@ -60,3 +60,25 @@ TIMING_SAMPLE = 30
 MIN_SECONDS_PER_QUESTION = 20              # leaves time to read the feedback
 MIN_QUESTIONS = 4
 MAX_PER_CONCEPT = 5                        # most practice questions on one concept per session
+
+# --- intensive study ----------------------------------------------------------
+# (key, title, is_break, suggested questions)
+INTENSIVE_STAGES = (
+    ("assess", "Initial assessment", False, 6),
+    ("found", "Foundations and guided practice", False, 12),
+    ("break", "Break", True, 0),
+    ("solo", "Independent subnetting", False, 14),
+    ("break", "Break", True, 0),
+    ("design", "Applied subnet design", False, 6),
+    ("break", "Break", True, 0),
+    ("practical", "Practical networking", False, 10),
+    ("final", "Final independent assessment", False, 8),
+)
+# Planned minutes per stage, by proficiency. Each row totals 180.
+INTENSIVE_MINUTES = {
+    "beginner": (10, 40, 5, 35, 5, 30, 5, 35, 15),
+    "intermediate": (10, 30, 5, 35, 5, 40, 5, 35, 15),
+    "proficient": (10, 15, 5, 35, 5, 45, 5, 45, 15),
+}
+IDLE_CAP_SECONDS = 300                     # longest gap counted between two signs of activity
+EXTRA_QUESTIONS = 3                        # added by "keep practising"

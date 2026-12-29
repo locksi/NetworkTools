@@ -1,0 +1,25 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>Intensive Study</h1>
+{% if study %}
+<section class="card callout"><p>You have a session under way{% if study.paused %} (paused){% endif %}.</p><a class="button" href="{% url 'intensive_play' study.pk %}">Resume session</a></section>
+{% else %}
+<section class="card callout">
+  <p>About three hours including breaks, mostly problem solving. Questions are chosen as you go. You can pause, stop early, or move on at any time; no timer fails a question.</p>
+  <form method="post">{% csrf_token %}<button>Start Intensive Study</button></form>
+</section>
+{% endif %}
+<section class="card">
+  <h2>Why it will focus where it does</h2>
+  <p>Your current level for planning: <b>{{ level }}</b>.</p>
+  <ul>{% for r in reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+</section>
+<section class="card">
+  <h2>Roadmap</h2>
+  <ol class="roadmap">{% for s in roadmap %}<li {% if s.is_break %}class="muted"{% endif %}>{{ s.title }} · {{ s.minutes }} min</li>{% endfor %}</ol>
+  <p class="muted">180 minutes in total. The plan is resized after the opening assessment.</p>
+</section>
+{% if past %}<section class="card"><h2>Completed sessions</h2>
+  <ul class="plain">{% for p in past %}<li><a href="{% url 'intensive_play' p.pk %}">{{ p.started_at|date:"j M Y, H:i" }}</a><span>{% if p.ended_early %}ended early{% else %}finished{% endif %} · {{ p.level }}</span></li>{% endfor %}</ul>
+</section>{% endif %}
+{% endblock %}

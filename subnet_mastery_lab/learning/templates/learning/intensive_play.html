@@ -1,0 +1,66 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<div class="study-head" data-study data-heartbeat="{% url 'intensive_beat' study.pk %}" data-running="{{ running|yesno:'1,0' }}">
+  <p class="muted">Intensive Study · stage {{ study.current }} of {{ stages|length }} · {{ study.level }}</p>
+  <h1>{{ stage.title }}</h1>
+  <p class="timers">
+    <span>This stage <b data-clock="stage" data-seconds="{{ stage_seconds }}">{% widthratio stage_seconds 60 1 %} min</b> of {{ stage.planned_minutes }} min</span>
+    <span>Active study <b data-clock="active" data-kind="{% if stage.is_break %}break{% else %}study{% endif %}" data-seconds="{{ active_seconds }}">{% widthratio active_seconds 60 1 %} min</b></span>
+    <span>Breaks <b data-clock="rest" data-kind="{% if stage.is_break %}break{% else %}study{% endif %}" data-seconds="{{ break_seconds }}">{% widthratio break_seconds 60 1 %} min</b></span>
+  </p>
+  <p class="muted" data-over hidden>Planned time for this stage is up. Carry on or move to the next one when you like.</p>
+</div>
+
+{% if study.paused %}
+  <section class="card callout">
+    <h2>Paused</h2><p>Your place and answers are saved. Time is not counted while paused.</p>
+    <form method="post">{% csrf_token %}<button name="resume" value="1">Resume</button></form>
+  </section>
+{% elif stage.is_break %}
+  <section class="card">
+    <p>{{ brief }}</p>
+    <form method="post">{% csrf_token %}<button name="advance" value="{{ stage.order }}">End the break and continue</button></form>
+  </section>
+{% elif stage_complete %}
+  <section class="card callout">
+    <h2>{% if answered %}{{ answered }} question{{ answered|pluralize }} done{% else %}Nothing to ask here{% endif %}</h2>
+    <form method="post" class="row">{% csrf_token %}
+      <button name="advance" value="{{ stage.order }}">{% if stage.key == "final" %}Finish the session{% else %}Next stage{% endif %}</button>
+      {% if can_extend %}<button name="more" value="1" class="ghost">Keep practising</button>{% endif %}
+    </form>
+  </section>
+{% elif attempt %}
+  <p class="muted">{{ brief }}</p>
+  <p class="muted">Question {{ number }} of about {{ target }} · {{ attempt.topic_label }}, {{ attempt.difficulty }}{% if is_review %} · <b>Scheduled review</b>{% endif %}</p>
+  <section class="card {% if is_review %}is-review{% endif %}">
+    <h2 class="question">{{ prompt }}</h2>
+    {% if attempt.is_open %}
+      {% if guided %}
+        {% if attempt.submissions %}<p class="bad" role="status">Not quite. One more try.</p>{% include "learning/_part_feedback.html" %}{% endif %}
+        {% if attempt.hint %}<p class="hint"><b>Hint.</b> {{ attempt.hint }}</p>{% endif %}
+        {% include "learning/_answer_form.html" with mode="practice" %}
+      {% else %}
+        <p class="muted">One try, no help.</p>
+        {% include "learning/_answer_form.html" with mode="check" %}
+      {% endif %}
+    {% else %}
+      <p class="{% if attempt.is_correct %}ok{% else %}bad{% endif %}" role="status">{{ attempt.outcome_label }}{% if given %} · you answered <span class="mono">{{ given }}</span>{% endif %}</p>
+      {% if review %}<p class="notice">{{ review_outcome }}. Next review: <b>{{ review.next_due|date:"D j M, H:i" }}</b>.</p>{% endif %}
+      <p><a class="button" href="{% url 'intensive_play' study.pk %}" autofocus>{% if more_in_stage %}Next question{% else %}Finish this stage{% endif %}</a></p>
+      {% include "learning/_solution.html" %}
+    {% endif %}
+  </section>
+{% endif %}
+
+<div class="row">
+  {% if not study.paused %}<form method="post">{% csrf_token %}<button name="pause" value="1" class="ghost">Pause</button></form>{% endif %}
+  {% if not stage.is_break and not stage_complete %}<form method="post">{% csrf_token %}<button name="advance" value="{{ stage.order }}" class="ghost">Skip to the next stage</button></form>{% endif %}
+  <form method="post">{% csrf_token %}<button name="stop" value="1" class="ghost">End session</button></form>
+</div>
+
+<details class="card">
+  <summary>Session roadmap</summary>
+  <ol class="roadmap">{% for s in stages %}<li {% if s.order == study.current %}aria-current="step"{% endif %}>{{ s.title }} · {{ s.planned_minutes }} min <span class="tag">{{ s.get_status_display }}</span></li>{% endfor %}</ol>
+  {% if study.reasons %}<p><b>Focus, from your records:</b></p><ul>{% for r in study.reasons %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+</details>
+{% endblock %}

@@ -1,0 +1,15 @@
+<div data-panels>
+  {% for panel in panels %}
+    <section class="panel-step" data-panel>
+      <h3>{{ forloop.counter }}. {{ panel.title }}</h3>
+      <p>{{ panel.text }}</p>
+      {% if panel.map %}{% include "learning/_space.html" with map=panel.map %}{% endif %}
+      {% if panel.bits %}{% include "learning/_bitrows.html" with bits=panel.bits %}{% endif %}
+    </section>
+  {% endfor %}
+  <p class="row" data-panel-controls hidden>
+    <button type="button" class="ghost" data-prev>Previous</button>
+    <button type="button" data-next>Next</button>
+    <span class="muted" data-counter></span>
+  </p>
+</div>

@@ -2,6 +2,8 @@
   {% csrf_token %}
   <input type="hidden" name="attempt" value="{{ attempt.pk }}">
   {% if step %}<input type="hidden" name="step" value="{{ step }}">{% endif %}
+  {% include "learning/_facts.html" %}
+  {% if planner_parent %}<div data-planner data-parent="{{ planner_parent }}"><div class="planner-map" data-map></div></div>{% endif %}
   {% if form.non_field_errors %}<div class="bad">{{ form.non_field_errors }}</div>{% endif %}
   {% if widget == "single" %}{% include "learning/q/_single.html" %}
   {% elif widget == "bits" %}{% include "learning/q/_bits.html" %}

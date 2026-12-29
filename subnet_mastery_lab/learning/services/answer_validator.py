@@ -23,6 +23,10 @@ MISTAKES = {
     "format": "Answer not in the expected format",
     "unknown": "Did not know",
     "binary": "Binary conversion error",
+    "vlsm": "Incorrect subnet allocation",
+    "overlap": "Overlapping subnets",
+    "summary": "Incorrect route summary",
+    "troubleshoot": "Misdiagnosed network fault",
 }
 
 

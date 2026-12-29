@@ -1,7 +1,8 @@
 # Subnet Mastery Lab
 
 A local Django application for learning IPv4 subnetting through problems, diagrams,
-puzzles, spaced review, Smart Study and honest progress tracking. **This is Milestone 3.**
+puzzles, network design, spaced review, guided study and honest progress tracking.
+**This is Milestone 4.**
 
 ## Install and run
 
@@ -53,7 +54,9 @@ python manage.py runserver
 ```
 
 Migrations `0003_milestone2` and `0004_milestone3` only add fields and tables (and widen the
-list of session types). Existing records are kept.
+list of session types). `0005_milestone4` adds four tables (study sessions and their
+stages, design attempts, written reflections) and one more session type. Existing records
+are kept.
 
 After upgrading to Milestone 3:
 
@@ -65,17 +68,59 @@ After upgrading to Milestone 3:
 ## Using it
 
 1. **Diagnostic**: 12 questions, no hints, "I don't know" allowed.
-2. **Curriculum**: 17 lessons in Modules 1-5. Each runs Attempt, Explanation, Visualise, Guided
+2. **Curriculum**: 25 lessons in Modules 1-6. Each runs Attempt, Explanation, Visualise, Guided
    example, Reconstruct, Practice (3 questions) and a Knowledge check (4 questions).
-   Module 6 is an outline until Milestone 4.
+   Module 6 covers VLSM (seven lessons) and route summarisation.
 3. **Binary Training**: place values, conversions both ways, whole addresses, network/host
    bits, and two bit playgrounds.
 4. **Puzzles**: find the network, complete the subnet table, same or different network,
    arrange the subnets, spot the error, boundary challenge.
-5. **Challenge Mode**: five scored challenges with one try per question.
+5. **Challenge Mode**: eight scored challenges with one try per question, including VLSM
+   planning, route summarisation and troubleshooting.
 6. **Smart Study** and **Reviews Due** (below).
 7. **Practice**, **Visual Subnet Lab**, **Active Recall**, **Review My Mistakes** and the
    **Dashboard**.
+8. **Intensive Study**, **Design Lab** and **Explain It** (below).
+
+## Intensive Study
+
+A guided session of about 180 minutes, including three 5-minute breaks: initial
+assessment, foundations and guided practice, independent subnetting, applied subnet design,
+practical networking and a final independent assessment. Minutes and question counts shift
+with your level: beginners get more foundations, proficient learners more design and
+practical work. The level is reassessed after the opening assessment.
+
+Questions are chosen one at a time from your records (due reviews first in the foundation
+stage), and the session page says why it is focusing where it does. Pause, resume after a
+restart, skip a stage, keep practising, or end early; answers are kept and unanswered
+questions are not scored. No timer fails anything. Active time and break time are recorded
+separately. Time counts while the study page is visible; if it is hidden or closed, a gap of
+more than 5 minutes counts as 5. A visible page left unattended keeps counting, so pause
+when you step away.
+
+**Same-day check:** a topic first studied in a session comes due for review about four
+hours later, on the ordinary **Reviews Due** page. Nothing runs in the background and there
+are no notifications. The summary also offers an immediate retest, which is labelled as
+extra practice and does not move the schedule.
+
+## Network design and summarisation
+
+In the **Design Lab**, give each segment an address and prefix inside a parent network.
+Type it, or pick a prefix and tap the to-scale strip, or step it with the arrow buttons.
+The server checks alignment, capacity, parent boundaries and overlaps, and lists the
+unallocated space. Any valid plan is accepted; it also says whether yours uses the fewest
+addresses. A worked plan is offered only after you submit, and there is a separate
+demonstration. Free design work is history, not mastery evidence; the targeted VLSM,
+summarisation and troubleshooting questions are graded and counted under their own topics.
+
+Planned LANs use /30 or shorter (network and broadcast are reserved). /31 point-to-point
+links and /32 host routes are taught separately. A summary is **exact** only if it covers
+precisely the listed networks; a covering prefix that includes more is reported with the
+number of extra addresses. Troubleshooting questions state their assumptions: they test
+addressing and reasoning, and do not simulate a network.
+
+**Explain It** asks you to write your reasoning before showing a worked answer and a
+checklist. The app does not read or grade your text, and self-assessment is not scored.
 
 ## How answers are counted
 
@@ -171,13 +216,17 @@ All thresholds are in `learning/learning_config.py`.
 
 ## Not built yet
 
-Test My Mastery, VLSM and route summarisation, the intensive study timetable, written
-self-explanations, and CSV/JSON export.
+Test My Mastery (certification-style exams), exam analytics and CSV/JSON export.
 
 ## Known limitations
 
 * The thresholds and intervals are sensible study rules, not values tuned to you.
-* There are only 8 topics, so a review covers a whole topic rather than each prefix.
+* There are only 11 topics, so a review covers a whole topic rather than each prefix.
+* IPv4 only. No network emulation.
+* The design strip is a preview and needs JavaScript; typing blocks works without it.
+* A Design Lab plan holds at most 12 segments, in a parent of /8 to /30.
+* Study time is estimated from page visibility and activity; it cannot tell whether you are
+  actually at the screen.
 * A review is one question per topic, so a single slip or lucky guess moves the schedule.
 * Question counts for short sessions are estimates.
 * Single-user and local: no accounts, hosting or notifications.
@@ -197,6 +246,12 @@ learning/services/spaced_repetition.py  review schedules
 learning/services/adaptive_engine.py    difficulty and study priorities
 learning/services/retention_tracker.py  proficiency, mastery and retention labels
 learning/services/study_planner.py      review and Smart Study sessions
+learning/services/intensive_study.py    guided session stages and timing
+learning/services/vlsm_engine.py        block sizing, allocation and plan checking
+learning/services/route_summarizer.py   exact and covering summaries
+learning/services/demos.py              step-by-step demonstrations
+learning/services/reflections.py        written-explanation prompts
+learning/views_intensive.py, views_design.py
 learning/learning_config.py             every threshold and interval
 learning/static/learning/js/            diagrams, bit playgrounds, block placement
 ```

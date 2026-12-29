@@ -14,8 +14,10 @@ from .models import (
     QuestionAttempt,
 )
 from .presenters import handle_submission, question_context
+from .services import adaptive_engine as adaptive
 from .services import answer_validator as validator
 from .services import challenges
+from .services import intensive_study as intensive
 from .services import kinds
 from .services import lessons
 from .services import progress_tracker as tracker
@@ -40,6 +42,16 @@ def dashboard(request):
     context = tracker.dashboard(learner)
     context["curriculum"] = lessons.overview(learner)
     context["study_lengths"] = config.SESSION_LENGTHS
+    context["intensive"] = {
+        "current": intensive.current(learner),
+        "completed": learner.intensive_sessions.exclude(completed_at=None).count(),
+    }
+    context["advanced"] = {
+        "topics": [t for t in context["topics"] if t["slug"] in adaptive.ADVANCED_TOPICS],
+        "module": next(m for m in context["curriculum"]["modules"] if m["number"] == 6),
+        "designs": learner.designs.count(),
+        "valid_designs": learner.designs.filter(valid=True).count(),
+    }
     context["challenge_results"] = challenges.results(learner, limit=4)
     return render(request, "learning/dashboard.html", context)
 
@@ -130,7 +142,8 @@ def diagnostic_result(request, pk):
 
 # The question type offered when a topic is the weakest one.
 TOPIC_DEFAULT = {"cidr": "host_bits", "mask": "mask", "network": "network", "broadcast": "broadcast",
-                 "hosts": "hosts", "binary": "bin2dec", "boundaries": "same_network", "mixed": "table"}
+                 "hosts": "hosts", "binary": "bin2dec", "boundaries": "same_network", "mixed": "table",
+                 "vlsm": "vlsm_prefix", "summary": "sum_exact", "trouble": "ts_mask"}
 
 
 def new_practice(learner, qtype, difficulty):

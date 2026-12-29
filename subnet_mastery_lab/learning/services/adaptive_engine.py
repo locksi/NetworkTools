@@ -10,14 +10,19 @@ from . import retention_tracker as retention
 from .question_generator import ADVANCED, BEGINNER, DIFFICULTIES, INTERMEDIATE, PREFIXES
 
 # Curriculum order, and what each topic builds on.
-ORDER = ("binary", "cidr", "mask", "network", "broadcast", "hosts", "boundaries", "mixed")
+ORDER = ("binary", "cidr", "mask", "network", "broadcast", "hosts", "boundaries", "mixed",
+         "vlsm", "summary", "trouble")
+# Only suggested once their foundations have been shown, unless already under way.
+ADVANCED_TOPICS = ("vlsm", "summary", "trouble")
 PREREQUISITES = {
     "binary": (), "cidr": ("binary",), "mask": ("cidr",), "network": ("mask",),
     "broadcast": ("network",), "hosts": ("broadcast",), "boundaries": ("network",),
     "mixed": ("network", "broadcast", "hosts"),
+    "vlsm": ("mask", "network", "broadcast", "hosts"), "summary": ("cidr", "mask", "network"),
+    "trouble": ("mask", "network", "hosts"),
 }
 
-DUE, ERRORS, DIAGNOSTIC, UNPROVEN, NEXT, IMPROVE, MAINTAIN = range(7)
+DUE, ERRORS, DIAGNOSTIC, UNPROVEN, NEXT, IMPROVE, MAINTAIN, LATER = range(8)
 
 
 def in_sentence(title):
@@ -58,6 +63,12 @@ def difficulty(attempts, diagnostic_percent=None):
 def band_of(prefix):
     """The difficulty that generates a given prefix, if exactly one band does."""
     return next((d for d in (BEGINNER, INTERMEDIATE, ADVANCED) if prefix in PREFIXES[d]), None)
+
+
+def shown(slug, rows_by_slug, diagnostic_by_topic):
+    """Independent ability already demonstrated, in practice or with a clean diagnostic."""
+    right, total = diagnostic_by_topic.get(slug, [0, 0])
+    return rows_by_slug[slug]["independent_ok"] or bool(total) and right == total
 
 
 def _improving(attempts):
@@ -125,6 +136,10 @@ def priorities(rows, attempts, due_topics, diagnostic_by_topic):
                       if percent != 100 else
                       f"You passed this in the diagnostic but have not practised {name}.")
             judged = tier, len(unready), reason
+            locked = [p for p in PREREQUISITES[slug] if not shown(p, by_row, diagnostic_by_topic)]
+            if slug in ADVANCED_TOPICS and locked:
+                needs = ", ".join(in_sentence(kinds.ALL_TOPICS[p]) for p in locked)
+                judged = LATER, len(locked), f"Opens once you can do these without help: {needs}."
         tier, score, reason = judged
         ranked.append((tier, score, position, {
             "topic": slug, "title": kinds.ALL_TOPICS[slug], "tier": tier, "reason": reason,

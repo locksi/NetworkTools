@@ -56,6 +56,7 @@ class PracticeSession(models.Model):
         CHALLENGE = "challenge", "Challenge"
         REVIEW = "review", "Scheduled review"
         SMART = "smart", "Smart Study"
+        INTENSIVE = "intensive", "Intensive Study"
 
     learner = models.ForeignKey(LearnerProfile, related_name="sessions", on_delete=models.CASCADE)
     mode = models.CharField(max_length=12, choices=Mode.choices)
@@ -238,3 +239,77 @@ class AdaptiveStudySession(models.Model):
     length = models.CharField(max_length=12)
     reasons = models.JSONField(default=list)
     baseline = models.JSONField(default=dict)  # {topic: independent accuracy before}
+
+
+class IntensiveStudySession(models.Model):
+    """A guided study session. Its questions live in one PracticeSession."""
+
+    learner = models.ForeignKey(LearnerProfile, related_name="intensive_sessions", on_delete=models.CASCADE)
+    session = models.OneToOneField(PracticeSession, related_name="intensive", on_delete=models.CASCADE)
+    level = models.CharField(max_length=12)
+    current = models.PositiveSmallIntegerField(default=1)  # order of the active stage
+    paused = models.BooleanField(default=False)
+    last_tick = models.DateTimeField(null=True, blank=True)  # when time was last counted
+    reasons = models.JSONField(default=list)
+    baseline = models.JSONField(default=dict)  # {topic: independent accuracy before}
+    started_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    ended_early = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-started_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["learner"], condition=models.Q(completed_at__isnull=True), name="one_open_intensive")
+        ]
+
+
+class IntensiveStudyStage(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "To do"
+        ACTIVE = "active", "In progress"
+        DONE = "done", "Completed"
+        SKIPPED = "skipped", "Skipped"
+
+    study = models.ForeignKey(IntensiveStudySession, related_name="stages", on_delete=models.CASCADE)
+    order = models.PositiveSmallIntegerField()
+    key = models.CharField(max_length=12)
+    title = models.CharField(max_length=60)
+    planned_minutes = models.PositiveSmallIntegerField()
+    target = models.PositiveSmallIntegerField(default=0)  # suggested number of questions
+    is_break = models.BooleanField(default=False)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING)
+    seconds = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["study_id", "order"]
+        constraints = [models.UniqueConstraint(fields=["study", "order"], name="unique_stage_order")]
+
+
+class NetworkDesignAttempt(models.Model):
+    """A submitted Network Design Lab plan. Kept apart from mastery evidence."""
+
+    learner = models.ForeignKey(LearnerProfile, related_name="designs", on_delete=models.CASCADE)
+    parent = models.CharField(max_length=18)
+    segments = models.JSONField(default=list)  # [{name, hosts, alloc}]
+    valid = models.BooleanField(default=False)
+    minimal = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+
+class WrittenReflection(models.Model):
+    """A typed explanation and the learner's own assessment of it. Never scored."""
+
+    learner = models.ForeignKey(LearnerProfile, related_name="reflections", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=16)
+    params = models.JSONField(default=dict)
+    text = models.TextField()
+    checked = models.JSONField(default=list)  # checklist items the learner ticked
+    assessed = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]

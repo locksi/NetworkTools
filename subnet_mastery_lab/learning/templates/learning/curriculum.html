@@ -10,11 +10,7 @@
 <p class="muted">Every lesson is open. Prerequisites are advice, so you can jump to what you need for work. Completing a lesson is not the same as mastering it: mastery is measured on the dashboard.</p>
 {% for module in modules %}
 <section class="card" id="module-{{ module.number }}">
-  <h2>Module {{ module.number }}: {{ module.title }} {% if module.outline %}<span class="tag">upcoming</span>{% endif %}</h2>
-  {% if module.outline %}
-    <p class="muted">The interactive lessons arrive in Milestone 4. Planned topics:</p>
-    <ul>{% for topic in module.outline %}<li>{{ topic }}</li>{% endfor %}</ul>
-  {% else %}
+  <h2>Module {{ module.number }}: {{ module.title }}</h2>
     <p><progress max="{{ module.total }}" value="{{ module.completed }}"></progress> {{ module.completed }} of {{ module.total }} lessons completed</p>
     <ul class="lessons">
     {% for item in module.lessons %}
@@ -26,7 +22,6 @@
       </li>
     {% endfor %}
     </ul>
-  {% endif %}
 </section>
 {% endfor %}
 {% endblock %}

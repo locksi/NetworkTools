@@ -425,7 +425,8 @@ class AdaptiveTests(Base):
         self.assertEqual(top["reason"], "You have not yet demonstrated network addresses without help.")
 
     def test_excellent_learner_gets_new_and_harder_work(self):
-        topics = ("binary", "cidr", "mask", "network", "broadcast", "hosts", "boundaries", "mixed")
+        topics = ("binary", "cidr", "mask", "network", "broadcast", "hosts", "boundaries", "mixed",
+                  "vlsm", "summary", "trouble")  # the last three arrived with Milestone 4
         for topic in topics:
             self.practise(topic, count=5)
         items, _ = planner.plan(self.learner, "standard")
@@ -602,7 +603,7 @@ class Milestone3MigrationTests(TransactionTestCase):
         return executor.loader.project_state([("learning", name)]).apps
 
     def test_existing_records_survive(self):
-        self.addCleanup(self.migrate, "0004_milestone3")
+        self.addCleanup(self.migrate, "0005_milestone4")
         apps = self.migrate("0003_milestone2")
         learner = apps.get_model("learning", "LearnerProfile").objects.create(name="Old learner")
         session = apps.get_model("learning", "PracticeSession").objects.create(learner=learner, mode="practice")

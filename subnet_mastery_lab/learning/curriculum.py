@@ -15,7 +15,7 @@ class Lesson:
     objectives: tuple
     intro: str                 # question type posed before any explanation
     explanation: tuple         # short paragraphs
-    demo: str                  # "octet", "address" or "explorer"
+    demo: str                  # "octet", "address", "explorer", "plan" or "summary"
     example: dict              # fixed question whose worked solution is the guided example
     practice: tuple            # question types, at least three
     check: tuple               # question types for the independent check
@@ -32,19 +32,119 @@ MODULES = {
     6: "Advanced Subnetting",
 }
 
-# Structure only: the interactive content arrives in Milestone 4.
-MODULE_6_OUTLINE = (
-    "Variable-length subnet masking (VLSM)",
-    "Allocating variable subnet sizes",
-    "Preventing overlapping subnets",
-    "Departmental network planning",
-    "Route summarisation fundamentals",
-)
-
-
 def _q(qtype, ip="192.168.10.70", prefix=26, params=None, hosts_needed=None):
     return {"qtype": qtype, "ip": ip, "prefix": prefix, "params": params or {}, "hosts_needed": hosts_needed}
 
+
+_DEPTS = [["Administration", 60], ["Finance", 30], ["IT", 14], ["Guest Wi-Fi", 6]]
+_PLAN = {"parent": "192.168.50.0/24", "departments": _DEPTS}
+
+
+def _v(qtype, params, hosts_needed=None):
+    return _q(qtype, "192.168.50.0", 24, params, hosts_needed)
+
+
+def _vlsm(slug, title, objectives, intro, explanation, example, practice, check, prerequisites):
+    return Lesson(slug, 6, title, objectives, intro, explanation, "plan", example, practice, check, prerequisites)
+
+
+ADVANCED_LESSONS = (
+    _vlsm(
+        "vlsm-introduction", "Why variable-length masks",
+        ("Explain what VLSM saves over one fixed subnet size", "Judge whether a set of segments can fit"),
+        "vlsm_fit",
+        ("With one fixed mask, every segment is as big as the largest one needs. VLSM lets each segment take "
+         "its own prefix, so a 6-host network does not consume 62 addresses.",
+         "What must fit is the sum of the block sizes, each a power of two, not the sum of the host counts."),
+        _v("vlsm_fit", _PLAN),
+        ("vlsm_fit", "vlsm_prefix", "vlsm_fit"), ("vlsm_prefix", "vlsm_fit", "vlsm_prefix", "vlsm_fit"),
+        ("host-ranges", "subnet-masks"),
+    ),
+    _vlsm(
+        "vlsm-host-requirements", "From host counts to prefixes",
+        ("Turn a host requirement into the smallest workable prefix",),
+        "vlsm_prefix",
+        ("A conventional LAN subnet loses two addresses: network and broadcast. So size for hosts + 2, "
+         "rounded up to a power of two. 30 hosts fit a /27; 31 hosts need a /26.",
+         "Count the gateway among the hosts if the requirement does not already include it. /31 and /32 are "
+         "not ordinary LAN sizes."),
+        _v("vlsm_prefix", {}, 31),
+        ("vlsm_prefix", "vlsm_prefix", "vlsm_prefix"),
+        ("vlsm_prefix", "vlsm_prefix", "vlsm_prefix", "vlsm_prefix"),
+        ("vlsm-introduction",),
+    ),
+    _vlsm(
+        "vlsm-allocation", "Allocating variable subnets",
+        ("Lay out several segments of different sizes in one parent network",),
+        "vlsm_plan",
+        ("Size every segment, sort from largest to smallest, then place each at the next free address. "
+         "Largest first keeps every block on its own boundary with no gaps.",
+         "It is one reliable method, not the only right answer: any aligned, non-overlapping layout is valid."),
+        _v("vlsm_plan", _PLAN),
+        ("vlsm_plan", "vlsm_next", "vlsm_plan"), ("vlsm_plan", "vlsm_next", "vlsm_plan"),
+        ("vlsm-host-requirements",),
+    ),
+    _vlsm(
+        "vlsm-alignment", "Alignment and valid boundaries",
+        ("Tell whether an address can start a block of a given size",),
+        "vlsm_next",
+        ("A block of 2^n addresses can only start on a multiple of 2^n. 192.168.50.32/26 is not a subnet: "
+         "/26 blocks start at .0, .64, .128 and .192.",
+         "After a small block, a larger one may have to skip forward, leaving a gap."),
+        _v("vlsm_next", {"parent": "192.168.50.0/24", "used": "192.168.50.0/28", "wanted": 26}),
+        ("vlsm_next", "vlsm_repair", "vlsm_next"), ("vlsm_next", "vlsm_next", "vlsm_repair", "vlsm_next"),
+        ("vlsm-allocation",),
+    ),
+    _vlsm(
+        "vlsm-overlaps", "Detecting and preventing overlaps",
+        ("Find two subnets that share addresses", "Repair one without disturbing the rest"),
+        "vlsm_overlap",
+        ("Two subnets overlap when their address ranges share any address. With CIDR blocks that always means "
+         "one contains the other.",
+         "Check by writing each block's first and last address and sorting them."),
+        _v("vlsm_overlap", {"parent": "192.168.50.0/24", "rows": [
+            ["Sales", "192.168.50.0/26"], ["HR", "192.168.50.32/27"], ["IT", "192.168.50.64/28"]]}),
+        ("vlsm_overlap", "vlsm_repair", "vlsm_overlap"),
+        ("vlsm_overlap", "vlsm_repair", "vlsm_overlap", "vlsm_repair"),
+        ("vlsm-alignment",),
+    ),
+    _vlsm(
+        "vlsm-waste", "Minimising wasted space",
+        ("Choose the smallest block for every segment", "Say what space remains free"),
+        "vlsm_min",
+        ("Waste is the space inside blocks beyond what was required, plus gaps too small to use. Give each "
+         "segment its smallest block and place largest first.",
+         "In real designs, leave room to grow on purpose and write it down. Here the task says when to be tight."),
+        _v("vlsm_min", _PLAN),
+        ("vlsm_min", "vlsm_prefix", "vlsm_min"), ("vlsm_min", "vlsm_fit", "vlsm_min"),
+        ("vlsm-overlaps",),
+    ),
+    _vlsm(
+        "vlsm-departments", "Planning a department network",
+        ("Produce a complete plan suitable for VLAN interfaces", "Diagnose a plan that cannot work"),
+        "vlsm_repair",
+        ("Each department usually gets its own VLAN, and each VLAN its own subnet with a gateway address on the "
+         "router or layer-3 switch.",
+         "A subnet plan does not create VLANs or routes by itself: those are configured separately."),
+        _v("vlsm_plan", _PLAN),
+        ("vlsm_plan", "vlsm_repair", "vlsm_min"), ("vlsm_plan", "vlsm_repair", "vlsm_fit"),
+        ("vlsm-waste",),
+    ),
+    Lesson(
+        "route-summarisation", 6, "Route summarisation and supernetting",
+        ("Combine contiguous networks into one exact prefix", "Recognise an overbroad covering route"),
+        "sum_possible",
+        ("Summarising advertises one shorter prefix in place of several longer ones. It is the reverse of "
+         "subnetting: keep only the leading bits that every network shares.",
+         "The summary is exact only if the networks fill its whole range, which needs both contiguity and "
+         "alignment. 192.168.8.0/24 and 192.168.9.0/24 make 192.168.8.0/23; .9.0/24 and .10.0/24 do not.",
+         "A covering route that includes unlisted addresses can pull traffic for networks you do not have."),
+        "summary",
+        _q("sum_exact", "192.168.8.0", 24, {"networks": ["192.168.8.0/24", "192.168.9.0/24"]}),
+        ("sum_exact", "sum_bits", "sum_cover"), ("sum_exact", "sum_possible", "sum_cover", "sum_exact"),
+        ("cidr-prefixes", "binary-to-decimal"),
+    ),
+)
 
 LESSONS = (
     Lesson(
@@ -322,5 +422,5 @@ LESSONS = (
 )
 
 # Module order first, then the order lessons are written within a module.
-LESSONS = tuple(sorted(LESSONS, key=lambda lesson: lesson.module))
+LESSONS = tuple(sorted(LESSONS + ADVANCED_LESSONS, key=lambda lesson: lesson.module))
 BY_SLUG = {lesson.slug: lesson for lesson in LESSONS}

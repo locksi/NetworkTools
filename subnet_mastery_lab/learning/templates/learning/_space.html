@@ -1,0 +1,15 @@
+<figure class="space">
+  <svg width="100%" height="{{ map.height|add:'4' }}" role="img" aria-label="Address space of {{ map.parent }}">
+    <rect class="space-bg" x="0" y="0" width="100%" height="100%"></rect>
+    {% for s in map.segments %}
+      <rect class="{% if s.clash %}space-clash{% else %}space-used{% endif %}" x="{{ s.x }}%" y="{{ s.y|add:'2' }}" width="{{ s.width }}%" height="20"><title>{{ s.label }}: {{ s.block }} ({{ s.range }})</title></rect>
+    {% endfor %}
+  </svg>
+  <figcaption>
+    <span class="muted mono">{{ map.parent }}</span>
+    <ul class="plain">
+      {% for s in map.segments %}<li><span><span class="swatch {% if s.clash %}clash{% endif %}"></span> {{ s.label }}{% if s.clash %} (overlaps){% endif %}</span><span class="mono">{{ s.block }}<br><small class="muted">{{ s.range }}</small></span></li>{% endfor %}
+      {% for f in map.free %}<li><span><span class="swatch free"></span> Unallocated</span><span class="mono">{{ f.block }}</span></li>{% endfor %}
+    </ul>
+  </figcaption>
+</figure>

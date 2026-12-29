@@ -14,7 +14,8 @@
   {% if intro_item %}<h2>Your first attempt</h2>{% include "learning/_review_item.html" with item=intro_item %}{% endif %}
 {% elif step == "demo" %}
   <section class="card"><h2>Explore it</h2>
-    {% if lesson.demo == "octet" %}<p>Switch bits on and off and watch the value change.</p>{% include "learning/_octet_demo.html" %}
+    {% if lesson.demo == "plan" or lesson.demo == "summary" %}{% include "learning/_panels.html" %}
+    {% elif lesson.demo == "octet" %}<p>Switch bits on and off and watch the value change.</p>{% include "learning/_octet_demo.html" %}
     {% elif lesson.demo == "address" %}<p>Type an address, move the prefix, or tap bits.</p>{% include "learning/_address_demo.html" %}
     {% else %}<p>Change the address or prefix and watch the block move.</p>{% include "learning/_explorer.html" with ip=demo_ip prefix=demo_prefix %}{% endif %}
   </section>

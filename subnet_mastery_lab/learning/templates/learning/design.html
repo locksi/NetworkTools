@@ -1,0 +1,64 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>Network Design Lab</h1>
+<p class="muted">Give each segment a block inside the parent network, then check the plan. Any valid layout is accepted. <a href="{% url 'design_demo' %}">Watch a worked demonstration</a>.</p>
+{% if error %}<p class="bad" role="alert">{{ error }}</p>{% endif %}
+
+{% if report %}
+<section class="card {% if report.valid %}callout{% endif %}" id="assessment">
+  <h2>{% if report.valid %}<span class="ok">The plan is valid</span>{% else %}<span class="bad">The plan has problems</span>{% endif %}</h2>
+  {% if report.minimal %}<p>It uses the fewest addresses possible: {{ report.allocated }} of {{ report.parent.num_addresses }}.</p>
+  {% elif report.valid %}<p>It uses {{ report.allocated }} addresses; {{ report.needed }} would be enough.</p>{% endif %}
+  {% if not report.possible %}<p class="bad">No plan can work: the smallest blocks need {{ report.needed }} addresses and {{ report.parent }} holds {{ report.parent.num_addresses }}.</p>{% endif %}
+  <div class="scroll"><table class="plan-table">
+    <thead><tr><th>Segment</th><th>Block</th><th>Usable hosts</th><th>Host range</th><th>Result</th></tr></thead>
+    <tbody>{% for r in report.rows %}
+      <tr><th scope="row">{{ r.name }}<br><small class="muted">needs {{ r.hosts }}</small></th>
+        <td class="mono" data-label="Block">{{ r.alloc|default:"—" }}</td><td data-label="Usable hosts">{{ r.usable|default_if_none:"—" }}</td>
+        <td class="mono" data-label="Host range">{% if r.first %}{{ r.first }} – {{ r.last }}{% else %}—{% endif %}</td>
+        <td data-label="Result">{% if r.ok %}<span class="ok">✓ OK</span>{% if r.larger_than_needed %} <small>larger than needed</small>{% endif %}
+            {% else %}{% for p in r.problems %}<div class="bad">{{ p }}</div>{% endfor %}{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  <p>Unallocated: <b>{{ report.free_addresses }}</b> addresses{% if report.free %} <span class="mono">({{ report.free|join:", " }})</span>{% endif %}.</p>
+  {% include "learning/_space.html" %}
+  <p><a class="button secondary" href="{% url 'design_reveal' attempt.pk %}">Show one worked plan</a></p>
+</section>
+{% endif %}
+
+<form method="post" action="{% url 'design' %}" class="card answer" autocomplete="off">
+  {% csrf_token %}
+  <p class="field"><label for="parent">Parent network</label> <input id="parent" name="parent" type="text" value="{{ parent }}" maxlength="40"></p>
+  <div data-planner data-parent="{{ parent }}">
+    <div class="planner-map" data-map></div>
+    {% for r in rows %}
+    <fieldset class="segment">
+      <legend>Segment {{ forloop.counter }}</legend>
+      <p class="field"><label>Name <input name="name" type="text" value="{{ r.name }}" maxlength="30"></label></p>
+      <p class="field"><label>Hosts needed <input name="hosts" type="text" inputmode="numeric" value="{{ r.hosts }}" maxlength="9"></label></p>
+      <p class="field"><label>Block (address/prefix) <input name="alloc" type="text" value="{{ r.alloc }}" maxlength="40" data-alloc="{{ r.name|default:'segment' }}" spellcheck="false"></label></p>
+    </fieldset>
+    {% endfor %}
+  </div>
+  <div class="row">
+    <button name="check" value="1">Check design</button>
+    {% if can_add %}<button name="add" value="1" class="ghost">Add segment</button>{% endif %}
+  </div>
+  <div class="row">{{ level_form.difficulty }} <button name="new" value="1" class="ghost">New exercise</button></div>
+</form>
+
+<section class="card">
+  <h2>Targeted exercises</h2>
+  <p class="muted">Graded questions that count towards your progress.</p>
+  <form method="post" action="{% url 'design' %}" class="row">{% csrf_token %}
+    <label>Exercise <select name="qtype">{% for code, label in exercises %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></label>
+    {{ level_form.difficulty }} <button>Start exercise</button>
+  </form>
+</section>
+{% if history %}
+<section class="card"><h2>Your submitted designs</h2>
+  <ul class="plain">{% for h in history %}<li><a href="{% url 'design_attempt' h.pk %}">{{ h.parent }}, {{ h.segments|length }} segment{{ h.segments|length|pluralize }}</a><span>{% if h.minimal %}valid, no waste{% elif h.valid %}valid{% else %}has problems{% endif %} · {{ h.created_at|date:"j M, H:i" }}</span></li>{% endfor %}</ul>
+  <p class="muted">Free design work is not counted as mastery evidence.</p>
+</section>
+{% endif %}
+{% endblock %}

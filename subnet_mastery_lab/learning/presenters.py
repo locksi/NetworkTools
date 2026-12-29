@@ -64,6 +64,11 @@ def question_context(attempt, form=None):
             for name, value in kind.expected(attempt).items()
         ]
     context.update(
+        reference_label=getattr(kind, "reference_label", None),
+        bits=kind.solution_bits(attempt) if hasattr(kind, "solution_bits") else None,
+        space_maps=kind.solution_map(attempt) if hasattr(kind, "solution_map") else None,
+        notes=(kind.review_notes(attempt, attempt.response)
+               if hasattr(kind, "review_notes") and attempt.response and not attempt.is_correct else None),
         given=given,
         answer_text=kind.answer_text(attempt),
         steps=kind.solution(attempt),

@@ -1,0 +1,16 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>Explain It</h1>
+<p class="muted">Write the reasoning in your own words first. Then compare it with a checklist and a worked answer. Nothing here is scored.</p>
+<p class="row">{% for code, title in kinds %}<a class="button secondary" href="{% url 'explain' %}?kind={{ code }}">{{ title }}</a>{% endfor %}</p>
+<form method="post" class="card answer">{% csrf_token %}
+  <input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="seed" value="{{ seed }}">
+  <h2>{{ question }}</h2>
+  {% if error %}<p class="bad" role="alert">{{ error }}</p>{% endif %}
+  <p><label for="text">Your explanation</label><textarea id="text" name="text" rows="7" maxlength="4000">{{ text }}</textarea></p>
+  <button>Save and show the worked answer</button>
+</form>
+{% if history %}<section class="card"><h2>Earlier explanations</h2>
+  <ul class="plain">{% for h in history %}<li><a href="{% url 'reflection' h.pk %}">{{ h.created_at|date:"j M, H:i" }}: {{ h.text|truncatechars:50 }}</a><span>{% if h.assessed %}{{ h.checked|length }} ticked{% else %}not assessed{% endif %}</span></li>{% endfor %}</ul>
+</section>{% endif %}
+{% endblock %}

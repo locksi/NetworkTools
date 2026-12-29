@@ -3,7 +3,7 @@
 from django.db import transaction
 from django.utils import timezone
 
-from ..curriculum import BY_SLUG, LESSONS, MODULE_6_OUTLINE, MODULES
+from ..curriculum import BY_SLUG, LESSONS, MODULES
 from ..models import DiagnosticResult, LessonProgress, PracticeSession, QuestionAttempt
 from . import kinds
 from . import progress_tracker as tracker
@@ -165,7 +165,6 @@ def overview(learner):
         modules.append({
             "number": number, "title": title, "lessons": mine, "completed": completed, "total": len(mine),
             "percent": round(100 * completed / len(mine)) if mine else 0,
-            "outline": MODULE_6_OUTLINE if number == 6 else (),
         })
     return {"modules": modules, "items": items, "recommended": recommend(learner, items)}
 

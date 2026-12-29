@@ -31,12 +31,16 @@ REVIEW_TYPES = {
     "hosts": ("hosts", "host_range", "fit_hosts", "special"),
     "boundaries": ("next_subnet", "valid_host", "same_network", "range_pick", "common_prefix", "arrange"),
     "mixed": ("table", "spot"),
+    "vlsm": ("vlsm_prefix", "vlsm_next", "vlsm_overlap", "vlsm_fit", "vlsm_repair", "vlsm_plan"),
+    "summary": ("sum_exact", "sum_possible", "sum_cover", "sum_bits"),
+    "trouble": ("ts_mask", "ts_gateway", "ts_p2p", "ts_cause"),
 }
 # The lesson whose explanation is shown after repeated failures.
 EXPLAINER = {
     "binary": "decimal-to-binary", "cidr": "cidr-prefixes", "mask": "subnet-masks",
     "network": "network-address", "broadcast": "broadcast-address", "hosts": "host-ranges",
     "boundaries": "quick-boundaries", "mixed": "fast-method",
+    "vlsm": "vlsm-allocation", "summary": "route-summarisation", "trouble": "same-network",
 }
 # Stages that allow a hint and a second try; "review" and "recap" do not.
 GUIDED_ROLES = ("weak", "mix", "new")
@@ -59,7 +63,7 @@ def _type_for(learner, topic, offset=0):
 
 def _question(learner, topic, difficulty, seen, rng, prefix=None, offset=0):
     """A fresh question for a concept; with ``prefix``, try to practise that exact size."""
-    if prefix is not None and topic not in ("binary", "mixed"):
+    if prefix is not None and topic not in ("binary", "mixed", *adaptive.ADVANCED_TOPICS):
         band = adaptive.band_of(prefix) or difficulty
         for attempt in range(len(REVIEW_TYPES[topic])):
             qtype = _type_for(learner, topic, offset + attempt)
@@ -154,7 +158,7 @@ def plan(learner, length):
     recap_count = max(1, min(3, round(count * 0.2)))
     reviews = _review_items(learner, min(config.REVIEW_BATCH, count // 2))
 
-    ranked = tracker.priorities(learner, include_due=False)
+    ranked = [p for p in tracker.priorities(learner, include_due=False) if p["tier"] != adaptive.LATER]
     levels = {p["topic"]: p["difficulty"] for p in ranked}
     weak = [p for p in ranked if p["tier"] in (adaptive.ERRORS, adaptive.DIAGNOSTIC, adaptive.UNPROVEN)][:3]
 
@@ -225,11 +229,28 @@ def stop(session):
     session.save(update_fields=["completed_at"])
 
 
-def summary(session):
+@transaction.atomic
+def start_retest(learner, topics, seed=None):
+    """One fresh question per topic, no help. Extra practice: it advances no review."""
+    session = current_session(learner, Mode.SMART)
+    if session:
+        return session
+    levels = _difficulties(learner)
+    session, created = _new_session(learner, Mode.SMART)
+    if created:
+        AdaptiveStudySession.objects.create(
+            session=session, length="retest", reasons=["Additional independent practice after guided study."])
+        _add(session, [{"topic": t, "difficulty": levels[t], "role": "recap"} for t in topics],
+             random.Random(seed) if seed is not None else random.SystemRandom())
+    return session
+
+
+def summary(session, baseline=None):
     learner = session.learner
     attempts = [a for a in session.attempts.all() if not a.is_open]
     study = AdaptiveStudySession.objects.filter(session=session).first()
-    baseline = study.baseline if study else {}
+    if baseline is None:
+        baseline = study.baseline if study else {}
     rows = {r["slug"]: r for r in tracker.topic_progress(learner)}
     improved, revise = [], []
     for slug in dict.fromkeys(a.topic for a in attempts):

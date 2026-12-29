@@ -58,7 +58,7 @@ class EveryTypeTests(unittest.TestCase):
             self.assertGreater(len({kinds.get(code).key(q) for q in made}), 95, code)
 
     def test_curriculum_is_well_formed(self):
-        self.assertEqual({lesson.module for lesson in LESSONS}, {1, 2, 3, 4, 5})
+        self.assertEqual({lesson.module for lesson in LESSONS}, {1, 2, 3, 4, 5, 6})  # 6 since Milestone 4
         for lesson in LESSONS:
             self.assertGreaterEqual(len(lesson.practice), 3, lesson.slug)
             self.assertGreaterEqual(len(lesson.check), 3, lesson.slug)

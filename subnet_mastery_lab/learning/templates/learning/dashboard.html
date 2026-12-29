@@ -10,6 +10,24 @@
 </section>
 {% else %}
 {% endif %}
+<div class="columns">
+  <section class="card callout" id="intensive-card">
+    <h2>Intensive Study</h2>
+    {% if intensive.current %}<p>A session is under way: stage {{ intensive.current.current }}{% if intensive.current.paused %} (paused){% endif %}.</p>
+      <a class="button" href="{% url 'intensive_play' intensive.current.pk %}">Resume session</a>
+    {% else %}<p class="muted">About three guided hours, adapted to your records.</p>
+      <a class="button" href="{% url 'intensive' %}">Open Intensive Study</a>{% endif %}
+    <p class="muted">Sessions completed: {{ intensive.completed }}.</p>
+  </section>
+  <section class="card" id="advanced-card">
+    <h2>Advanced subnetting</h2>
+    <ul class="plain">{% for t in advanced.topics %}<li><span>{{ t.title }}<br><small class="muted">{{ t.status }}</small></span><b>{% if t.attempted %}{{ t.accuracy }}% ({{ t.correct }} of {{ t.attempted }}){% else %}not attempted{% endif %}</b></li>{% endfor %}
+      <li><span>Module 6 lessons completed</span><b>{{ advanced.module.completed }} of {{ advanced.module.total }}</b></li>
+      <li><span>Design Lab plans valid</span><b>{{ advanced.valid_designs }} of {{ advanced.designs }} submitted</b></li></ul>
+    <p class="muted">Design Lab and challenge results are not mastery evidence.</p>
+  </section>
+</div>
+
 <section class="card callout">
   <h2>Smart Study</h2>
   <p class="muted">A session built from your own records.</p>

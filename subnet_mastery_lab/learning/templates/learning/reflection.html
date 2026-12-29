@@ -1,0 +1,12 @@
+{% extends "learning/base.html" %}
+{% block content %}
+<h1>Compare your explanation</h1>
+<section class="card"><h2>{{ question }}</h2><p class="reflection">{{ saved.text|linebreaksbr }}</p></section>
+<section class="card"><h2>Worked answer</h2><ol>{% for step in worked %}<li>{{ step }}</li>{% endfor %}</ol></section>
+<form method="post" class="card">{% csrf_token %}
+  <h2>Which of these did you cover?</h2>
+  {% for item in items %}<label class="check"><input type="checkbox" name="item" value="{{ item }}" {% if item in saved.checked %}checked{% endif %}> {{ item }}</label>{% endfor %}
+  <p><button>Save self-assessment</button> <a class="button secondary" href="{% url 'explain' %}">Another question</a></p>
+  <p class="muted">Your own judgement; it is not counted as independent correctness.</p>
+</form>
+{% endblock %}

@@ -67,7 +67,9 @@ def _context(session, attempt):
     attempts = list(session.attempts.all())
     context = {
         "session": session,
-        "role": ROLE_LABELS[attempt.stage],
+        "role": ("Additional independent practice (not a scheduled review)"
+                 if getattr(getattr(session, "study", None), "length", "") == "retest"
+                 else ROLE_LABELS[attempt.stage]),
         "guided": attempt.stage in planner.GUIDED_ROLES,
         "number": [a.pk for a in attempts].index(attempt.pk) + 1,
         "total": len(attempts),

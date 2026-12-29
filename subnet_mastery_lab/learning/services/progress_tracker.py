@@ -140,6 +140,8 @@ def _summary(response):
 
 def _allows_retry(attempt):
     mode = attempt.session.mode
+    if mode == Mode.INTENSIVE:
+        return attempt.stage in ("found", "design", "practical")
     if mode == Mode.SMART:
         return attempt.stage in ("weak", "mix", "new")
     return mode == Mode.PRACTICE or (mode == Mode.LESSON and attempt.stage in ("guided", "practice"))
@@ -272,7 +274,7 @@ def explorer_lock(learner):
     if session:
         return session
     check = QuestionAttempt.objects.filter(
-        session__learner=learner, stage__in=["check", "review", "recap"],
+        session__learner=learner, stage__in=["check", "review", "recap", "assess", "solo", "final"],
         is_correct=None, shown_at__isnull=False,
     ).select_related("session").first()
     return check.session if check else None
@@ -282,7 +284,7 @@ def mark_open_practice_assisted(learner):
     """Looking something up counts as help on open practice questions."""
     QuestionAttempt.objects.filter(
         session__learner=learner,
-        session__mode__in=[Mode.PRACTICE, Mode.LESSON, Mode.SMART],
+        session__mode__in=[Mode.PRACTICE, Mode.LESSON, Mode.SMART, Mode.INTENSIVE],
         is_correct=None,
         shown_at__isnull=False,
     ).update(help_used=True)
