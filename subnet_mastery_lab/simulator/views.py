@@ -22,7 +22,7 @@ from .services import lab_runs, labs, runtime, simulation, store, topology
 from .services.devices import DEVICE_TYPES
 
 MAX_SAVED = 100
-MAX_BODY = 200_000
+MAX_BODY = 700_000     # 40 devices with 24 configured ports each fit comfortably
 KEEP_RUNS = 50
 
 

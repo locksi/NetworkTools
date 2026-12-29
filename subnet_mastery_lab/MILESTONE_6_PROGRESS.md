@@ -23,10 +23,10 @@ Base: Milestone 5, commit 6b7f031, branch `claude/keen-hypatia-1ojsxn`.
 
 ## Checklist
 - [x] 6.1 Inspection and baseline: 242 tests passing, `check` clean, no pending migrations
-- [ ] 6.2 VLAN and trunk engine
-- [ ] 6.3 Router-on-a-stick and layer 3 switching
-- [ ] 6.4 Spanning Tree Protocol
-- [ ] 6.5 Migrations and persistence
+- [x] 6.2 VLAN and trunk engine
+- [x] 6.3 Router-on-a-stick and layer 3 switching
+- [x] 6.4 Spanning Tree Protocol
+- [x] 6.5 Migrations and persistence
 - [ ] 6.6 Configuration interfaces
 - [ ] 6.7 Packet animation and inspector
 - [ ] 6.8 Academy content (18 modules)
@@ -41,3 +41,8 @@ Base: Milestone 5, commit 6b7f031, branch `claude/keen-hypatia-1ojsxn`.
 | Stage | Tests | Result |
 |---|---|---|
 | 6.1 | 242 | pass |
+| 6.2–6.4 | 316 (74 new) | pass; the 242 earlier tests unchanged |
+| 6.5 | 321 | pass; migration `simulator/0002_switching_config` (additive) |
+
+The engine stages share one model (ports, VLAN rules, layer 3 interfaces), so 6.2–6.4 are one commit.
+One existing test input changed: the oversized-request test now sends 800 kB because the limit rose.

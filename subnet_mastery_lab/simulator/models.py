@@ -34,6 +34,8 @@ class NetworkDevice(models.Model):
     power = models.BooleanField(default=True)
     gateway = models.CharField(max_length=15, blank=True)
     dns = models.CharField(max_length=15, blank=True)
+    # VLANs, spanning tree, IP routing, SVIs and router subinterfaces.
+    config = models.JSONField(default=dict, blank=True)
 
     class Meta:
         ordering = ["pk"]
@@ -47,6 +49,8 @@ class NetworkInterface(models.Model):
     enabled = models.BooleanField(default=True)
     ip = models.CharField(max_length=15, blank=True)
     prefix = models.PositiveSmallIntegerField(null=True, blank=True)
+    # Switch port settings: mode, access and native VLAN, allowed list, STP cost, routed.
+    config = models.JSONField(default=dict, blank=True)
 
     class Meta:
         ordering = ["pk"]

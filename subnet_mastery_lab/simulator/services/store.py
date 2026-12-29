@@ -6,6 +6,9 @@ from django.utils import timezone
 from ..models import NetworkDevice, NetworkInterface, NetworkLink, NetworkTopology, StaticRoute
 from . import topology
 
+DEVICE_CONFIG = ("vlans", "stp", "ip_routing", "svis", "subinterfaces")
+PORT_CONFIG = ("mode", "vlan", "native", "allowed", "cost", "routed")
+
 
 class Conflict(Exception):
     """The topology was saved somewhere else since this copy was loaded."""
@@ -17,11 +20,13 @@ def load(row):
         entry = {"id": device.uid, "type": device.type, "name": device.name, "x": device.x, "y": device.y,
                  "power": device.power, "gateway": device.gateway, "dns": device.dns,
                  "interfaces": [], "routes": [{"prefix": r.prefix, "next_hop": r.next_hop}
-                                              for r in device.routes.all()]}
+                                              for r in device.routes.all()],
+                 **{k: v for k, v in device.config.items() if k in DEVICE_CONFIG}}
         for item in device.interfaces.all():
             owner[item.pk] = [device.uid, item.name]
             entry["interfaces"].append({"name": item.name, "mac": item.mac, "enabled": item.enabled,
-                                        "ip": item.ip, "prefix": item.prefix})
+                                        "ip": item.ip, "prefix": item.prefix,
+                                        **{k: v for k, v in item.config.items() if k in PORT_CONFIG}})
         devices.append(entry)
     links = [{"a": owner[link.a_id], "b": owner[link.b_id]} for link in row.links.all()]
     return topology.normalise({"devices": devices, "links": links})
@@ -40,10 +45,12 @@ def save(row, document, revision=None):
     for entry in document["devices"]:
         device = NetworkDevice.objects.create(
             topology=current, uid=entry["id"], type=entry["type"], name=entry["name"], x=entry["x"],
-            y=entry["y"], power=entry["power"], gateway=entry.get("gateway", ""), dns=entry.get("dns", ""))
+            y=entry["y"], power=entry["power"], gateway=entry.get("gateway", ""), dns=entry.get("dns", ""),
+            config={k: entry[k] for k in DEVICE_CONFIG if k in entry})
         created = NetworkInterface.objects.bulk_create([
             NetworkInterface(device=device, name=i["name"], mac=i["mac"], enabled=i["enabled"],
-                             ip=i.get("ip", ""), prefix=i.get("prefix"))
+                             ip=i.get("ip", ""), prefix=i.get("prefix"),
+                             config={k: i[k] for k in PORT_CONFIG if k in i})
             for i in entry["interfaces"]])
         ports.update({(entry["id"], item.name): item for item in created})
         StaticRoute.objects.bulk_create([StaticRoute(device=device, **r) for r in entry.get("routes", [])])

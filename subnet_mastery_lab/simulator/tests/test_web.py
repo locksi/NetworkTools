@@ -135,7 +135,7 @@ class Simulation(Base):
             self.assertEqual(self.client.post(url, body, content_type="application/json").status_code, 400)
         self.assertEqual(post(self.client, "ping", row, {"document": "x"}).status_code, 400)
         self.assertEqual(post(self.client, "analyse", row, {"document": {"devices": [{"id": "a"}]}}).status_code, 400)
-        self.assertEqual(self.client.post(url, "x" * 300_000, content_type="application/json").status_code, 413)
+        self.assertEqual(self.client.post(url, "x" * 800_000, content_type="application/json").status_code, 413)
         self.assertEqual(self.client.get(url).status_code, 405)
         self.assertEqual(Client(enforce_csrf_checks=True).post(url, "{}", content_type="application/json")
                          .status_code, 403)
