@@ -28,6 +28,8 @@ DEVICE_TYPES = {d.code: d for d in (
     DeviceType("server", "Server", "End devices", "Server", ("Eth0", "Eth1")),
     DeviceType("switch", "Layer 2 switch", "Network devices", "SW",
                tuple(f"Port{n}" for n in range(1, 25)), bridges=True),
+    DeviceType("l3switch", "Layer 3 switch", "Network devices", "DSW",
+               tuple(f"Port{n}" for n in range(1, 25)), bridges=True, routes=True),
     DeviceType("router", "IPv4 router", "Network devices", "R",
                tuple(f"Gi0/{n}" for n in range(4)), routes=True),
 )}

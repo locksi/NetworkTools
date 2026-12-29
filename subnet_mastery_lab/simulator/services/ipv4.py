@@ -19,11 +19,14 @@ def label(data):
 
 
 def put_on_wire(sim, device, port, next_mac, next_hop, data):
-    mine = sim.net.interfaces[(device, port)]["mac"]
+    mine = sim.net.l3(device)[port]["mac"]
     sim.last_hop = (device, port, next_hop)
     via = "" if next_hop == data["dst"] else f" by way of {next_hop}"
-    sim.transmit(device, port, ethernet.frame(mine, next_mac, "ipv4", dict(data)),
-                 f"{sim.net.name(device)} sends the {label(data)} for {data['dst']}{via} out of {port}.")
+    data = dict(data)
+    previous = data.pop("_previous", None)     # the frame a router received, for comparison
+    sim.send_frame(device, port, ethernet.frame(mine, next_mac, "ipv4", data),
+                   f"{sim.net.name(device)} sends the {label(data)} for {data['dst']}{via} out of {port}.",
+                   before=previous)
 
 
 def _no_route(sim, device, destination):
@@ -66,7 +69,7 @@ def originate(sim, device, data, only_iface=None):
         return
     port = route["iface"]
     if not data["src"]:
-        data["src"] = net.interfaces[(device, port)]["ip"]
+        data["src"] = net.l3(device)[port]["ip"]
     if route["source"] == "connected":
         network = ipaddress.IPv4Network(route["prefix"])
         if network.prefixlen <= 30 and destination in (str(network.network_address),
@@ -112,14 +115,16 @@ def deliver(sim, device, data):
 def receive(sim, device, ingress, frame):
     net, name = sim.net, sim.net.name(device)
     data = dict(frame["body"])
+    data.pop("_previous", None)
     if data["dst"] in net.addresses(device):
         deliver(sim, device, data)
         return
-    if not net.kind(device).routes:
-        sim.emit(device, "drop", f"{name} is not the destination and does not forward packets.",
-                 frame=frame, ingress=ingress)
-        sim.fail(device, "not_forwarder", f"{name} received a packet for {data['dst']}, which is not its "
-                                          "address; a host does not forward.", data)
+    if not net.routes_ip(device):
+        why = ("IP routing is disabled, so it does not forward between networks" if net.kind(device).routes
+               else "a host does not forward")
+        sim.emit(device, "drop", f"{name} is not the destination and {why}.", frame=frame, ingress=ingress)
+        sim.fail(device, "routing_disabled" if net.kind(device).routes else "not_forwarder",
+                 f"{name} received a packet for {data['dst']}, which is not its address; {why}.", data)
         return
     if frame["dst"] == ethernet.BROADCAST:
         return
@@ -144,4 +149,4 @@ def receive(sim, device, ingress, frame):
     sim.emit(device, "route", f"{name} {chosen} and decrements the TTL to {data['ttl']}.",
              frame=ethernet.frame(frame["src"], frame["dst"], "ipv4", data), ingress=ingress,
              egress=route["iface"])
-    arp.send(sim, device, route["iface"], hop, data)
+    arp.send(sim, device, route["iface"], hop, dict(data, _previous=frame))
