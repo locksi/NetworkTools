@@ -70,3 +70,5 @@ step "not delivered"; VLAN colour swatches were unreadably small.
 6.14: README updated. Upgrade tested on copies of three earlier databases (Milestone 5, Milestone 4 and a
 Milestone 2 era one): 312, 168 and 56 existing rows unchanged, pages load. Final run: 379 tests pass, `check`
 clean, no missing migrations. Milestone 6 is complete; Milestone 7 has not been started.
+
+The 32-step browser workflow is in `e2e/browser_acceptance.py`.

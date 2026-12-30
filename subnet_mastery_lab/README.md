@@ -427,5 +427,17 @@ recalculated on the server from the question's parameters.
 python manage.py test
 ```
 
+The browser acceptance workflow (32 steps, from a VLAN lesson to the dashboard) runs in a real
+Chromium against its own temporary server and database. Run it once per screen size:
+
+```bash
+pip install -r requirements-dev.txt
+playwright install chromium
+python e2e/browser_acceptance.py desktop
+```
+
+Use `tablet` or `mobile` for the other sizes. A run takes a few minutes; the script's opening
+comment describes its options and limits.
+
 Before hosting this anywhere public, add authentication and set `DJANGO_SECRET_KEY`,
 `DJANGO_DEBUG=0` and `DJANGO_ALLOWED_HOSTS`, with a proper static file server.
