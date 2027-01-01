@@ -437,7 +437,12 @@ python e2e/browser_acceptance.py desktop
 ```
 
 Use `tablet` or `mobile` for the other sizes. A run takes a few minutes; the script's opening
-comment describes its options and limits.
+comment describes its options and limits. If `playwright install` cannot reach its download host,
+point `CHROMIUM_PATH` at a Chromium or Chrome binary instead.
+
+A second, independent suite completes all 28 labs, the 198 module questions and all 14
+troubleshooting fault types without importing the application: see
+[e2e/independent/README.md](e2e/independent/README.md).
 
 Before hosting this anywhere public, add authentication and set `DJANGO_SECRET_KEY`,
 `DJANGO_DEBUG=0` and `DJANGO_ALLOWED_HOSTS`, with a proper static file server.

@@ -1,0 +1,1558 @@
+[
+ {
+  "slug": "direct",
+  "name": "Direct host communication",
+  "expected": "PC1 and PC2 cabled, addressed in the same network, PC1 pings PC2",
+  "wrong_attempt": "put PC2 in a different network from PC1",
+  "alternative": "different host addresses, cable drawn from PC2",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Two computers need to talk, using the network 192.168.14.0/24. Nothing is set up yet.",
+   "devices": [
+    "PC1",
+    "PC2"
+   ],
+   "requirements": [
+    "PC1 and PC2 are cabled together",
+    "PC1 has a usable address in 192.168.14.0/24 with the matching mask",
+    "PC2 has a usable address in 192.168.14.0/24 with the matching mask",
+    "PC1 can ping PC2"
+   ],
+   "cables": 0,
+   "unmet": [
+    "PC1 and PC2 are cabled together No working cable joins PC1 and PC2.",
+    "PC1 has a usable address in 192.168.14.0/24 with the matching mask PC1 has no address in 192.168.14.0/24.",
+    "PC2 has a usable address in 192.168.14.0/24 with the matching mask PC2 has no address in 192.168.14.0/24.",
+    "PC1 can ping PC2 PC2 has no working address to ping.",
+    "Why is no default gateway needed here? Not answered."
+   ]
+  },
+  "wrong_result": [
+   "PC2 has a usable address in 192.168.14.0/24 with the matching mask PC2 has no address in 192.168.14.0/24.",
+   "PC1 can ping PC2 172.20.14.12 is not on PC1's local network and PC1 has no default gateway."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 5 not met",
+   "cable PC1 Eth0 to PC2 Eth0",
+   "PC1 Eth0: set IP 192.168.14.11, mask /24",
+   "PC2 Eth0: set IP 172.20.14.12, mask /24",
+   "answer \u201cno default gateway\u201d: Both addresses are on the same network",
+   "check my network: 2 not met",
+   "PC1 Eth0: set IP 192.168.14.11, mask /24",
+   "PC2 Eth0: set IP 192.168.14.12, mask /24",
+   "answer \u201cno default gateway\u201d: Both addresses are on the same network",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 5 not met",
+   "cable PC2 Eth0 to PC1 Eth0",
+   "PC1 Eth0: set IP 192.168.224.201, mask /24",
+   "PC2 Eth0: set IP 192.168.224.202, mask 255.255.255.0",
+   "answer \u201cno default gateway\u201d: Both addresses are on the same network",
+   "check my network: all met"
+  ],
+  "duration_s": 5.4
+ },
+ {
+  "slug": "switching",
+  "name": "Basic switching",
+  "expected": "all three computers on SW1 with addresses in the network; PC1 reaches PC2 and PC3",
+  "wrong_attempt": "give PC3 an address outside the network",
+  "alternative": "higher-numbered switch ports",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Three computers share the network 192.168.48.0/24 through one switch. The job is half done.",
+   "devices": [
+    "SW1",
+    "PC1",
+    "PC2",
+    "PC3"
+   ],
+   "requirements": [
+    "PC1 is cabled to SW1",
+    "PC2 is cabled to SW1",
+    "PC3 is cabled to SW1",
+    "PC3 has a usable address in 192.168.48.0/24",
+    "PC1 can ping PC2",
+    "PC1 can ping PC3",
+    "You ran a ping from PC1 to PC2 and it succeeded"
+   ],
+   "cables": 1,
+   "unmet": [
+    "PC2 is cabled to SW1 No working cable joins PC2 and SW1.",
+    "PC3 is cabled to SW1 No working cable joins PC3 and SW1.",
+    "PC3 has a usable address in 192.168.48.0/24 PC3 has no address in 192.168.48.0/24.",
+    "PC1 can ping PC2 PC2 has no working address to ping.",
+    "PC1 can ping PC3 PC3 has no working address to ping.",
+    "You ran a ping from PC1 to PC2 and it succeeded Run a ping from PC1 to PC2 yourself in the workspace.",
+    "What does a switch use to fill its MAC address table? Not answered.",
+    "A unicast frame arrives for a MAC the switch has not learned. What happens? Not answered."
+   ]
+  },
+  "wrong_result": [
+   "PC3 has a usable address in 192.168.48.0/24 PC3 has no address in 192.168.48.0/24.",
+   "PC1 can ping PC3 172.20.0.9 is not on PC1's local network and PC1 has no default gateway.",
+   "You ran a ping from PC1 to PC2 and it succeeded Run a ping from PC1 to PC2 yourself in the workspace."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 8 not met",
+   "cable PC2 Eth0 to SW1 Port2",
+   "cable PC3 Eth0 to SW1 Port3",
+   "PC3 Eth0: set IP 172.20.0.9, mask /24",
+   "answer \u201cfill its MAC address table\u201d: The source MAC of frames arriving on each port",
+   "answer \u201chas not learned\u201d: It is sent out of every other working port",
+   "check my network: 3 not met",
+   "PC3 Eth0: set IP 192.168.48.250, mask /24",
+   "ping 192.168.48.126 from PC1: succeeded",
+   "answer \u201cfill its MAC address table\u201d: The source MAC of frames arriving on each port",
+   "answer \u201chas not learned\u201d: It is sent out of every other working port",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 8 not met",
+   "cable PC2 Eth0 to SW1 Port16",
+   "cable PC3 Eth0 to SW1 Port17",
+   "PC3 Eth0: set IP 192.168.134.250, mask /24",
+   "ping 192.168.134.112 from PC1: succeeded",
+   "answer \u201cfill its MAC address table\u201d: The source MAC of frames arriving on each port",
+   "answer \u201chas not learned\u201d: It is sent out of every other working port",
+   "check my network: all met"
+  ],
+  "duration_s": 15.2
+ },
+ {
+  "slug": "arp",
+  "name": "ARP discovery",
+  "expected": "a successful ping from PC1 to Server1 and correct ARP answers",
+  "wrong_attempt": "answer the ARP questions wrongly without running a ping",
+  "alternative": null,
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Everything on 192.168.145.0/24 is already working. Your task is to watch how PC1 finds Server1.",
+   "devices": [
+    "SW1",
+    "PC1",
+    "PC2",
+    "Server1"
+   ],
+   "requirements": [
+    "You ran a successful ping from PC1 to Server1",
+    "PC1 can still ping Server1"
+   ],
+   "cables": 3,
+   "unmet": [
+    "You ran a successful ping from PC1 to Server1 Run a ping from PC1 to Server1 yourself in the workspace.",
+    "Which destination MAC does an ARP request use? Not answered.",
+    "Who sends the ARP reply? Not answered.",
+    "On the second ping, why is there no ARP request? Not answered."
+   ]
+  },
+  "wrong_result": [
+   "You ran a successful ping from PC1 to Server1 Run a ping from PC1 to Server1 yourself in the workspace.",
+   "Which destination MAC does an ARP request use? That answer is not right; look at the events again.",
+   "Who sends the ARP reply? That answer is not right; look at the events again.",
+   "On the second ping, why is there no ARP request? That answer is not right; look at the events again."
+  ],
+  "actual": "Start state and incorrect attempt rejected; correct solution accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 4 not met",
+   "answer \u201cdestination MAC does an ARP request\u201d: Server1's MAC",
+   "answer \u201cWho sends the ARP reply\u201d: The switch",
+   "answer \u201csecond ping\u201d: ICMP never needs ARP",
+   "check my network: 4 not met",
+   "ping 192.168.145.61 from PC1: succeeded",
+   "answer \u201cdestination MAC does an ARP request\u201d: ff:ff:ff:ff:ff:ff (broadcast)",
+   "answer \u201cWho sends the ARP reply\u201d: The device that owns the requested IP address",
+   "answer \u201csecond ping\u201d: PC1 still has the answer in its ARP cache",
+   "check my network: all met"
+  ],
+  "duration_s": 5.4
+ },
+ {
+  "slug": "subnets",
+  "name": "Different subnets",
+  "expected": "PC1 and PC2 addressed in different networks, no router, ping fails",
+  "wrong_attempt": "put both computers in the same network",
+  "alternative": null,
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Put PC1 in 192.168.51.0/24 and PC2 in 192.168.97.0/24, on the same switch with no router. Then find out why they cannot talk.",
+   "devices": [
+    "SW1",
+    "PC1",
+    "PC2"
+   ],
+   "requirements": [
+    "PC1 has an address in 192.168.51.0/24",
+    "PC2 has an address in 192.168.97.0/24",
+    "No router has been added",
+    "PC1 cannot reach PC2"
+   ],
+   "cables": 2,
+   "unmet": [
+    "PC1 has an address in 192.168.51.0/24 PC1 has no address in 192.168.51.0/24.",
+    "PC2 has an address in 192.168.97.0/24 PC2 has no address in 192.168.97.0/24.",
+    "PC1 cannot reach PC2 PC2 has no working address to ping.",
+    "Why does the ping fail? Not answered.",
+    "What did PC1 put on the wire when you pinged? Not answered."
+   ]
+  },
+  "wrong_result": [
+   "PC2 has an address in 192.168.97.0/24 PC2 has no address in 192.168.97.0/24.",
+   "PC1 cannot reach PC2 PC1 can still reach PC2."
+  ],
+  "actual": "Start state and incorrect attempt rejected; correct solution accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 5 not met",
+   "PC1 Eth0: set IP 192.168.51.10, mask /24",
+   "PC2 Eth0: set IP 192.168.51.11, mask /24",
+   "answer \u201cWhy does the ping fail\u201d: PC2 is outside PC1's subnet and PC1 has no next hop to send to",
+   "answer \u201cput on the wire\u201d: Nothing at all",
+   "check my network: 2 not met",
+   "PC1 Eth0: set IP 192.168.51.10, mask /24",
+   "PC2 Eth0: set IP 192.168.97.10, mask /24",
+   "answer \u201cWhy does the ping fail\u201d: PC2 is outside PC1's subnet and PC1 has no next hop to send to",
+   "answer \u201cput on the wire\u201d: Nothing at all",
+   "check my network: all met"
+  ],
+  "duration_s": 2.5
+ },
+ {
+  "slug": "routing",
+  "name": "Basic routing",
+  "expected": "R1 addressed in both networks, hosts use it as gateway, pings work both ways",
+  "wrong_attempt": "point PC1 at a gateway address nothing owns",
+  "alternative": "router uses the .254 address in each network",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Join 192.168.54.0/24 (left) and 192.168.102.0/24 (right) through R1.",
+   "devices": [
+    "PC1",
+    "SW1",
+    "R1",
+    "SW2",
+    "PC2"
+   ],
+   "requirements": [
+    "R1 is cabled to SW2",
+    "R1 has an address in 192.168.54.0/24",
+    "R1 has an address in 192.168.102.0/24",
+    "PC1 is addressed in 192.168.54.0/24",
+    "PC2 is addressed in 192.168.102.0/24",
+    "PC1 can ping PC2",
+    "PC2 can ping PC1"
+   ],
+   "cables": 3,
+   "unmet": [
+    "R1 is cabled to SW2 No working cable joins R1 and SW2.",
+    "R1 has an address in 192.168.54.0/24 R1 has no address in 192.168.54.0/24.",
+    "R1 has an address in 192.168.102.0/24 R1 has no address in 192.168.102.0/24.",
+    "PC1 can ping PC2 192.168.102.159 is not on PC1's local network and PC1 has no default gateway.",
+    "PC2 can ping PC1 192.168.54.108 is not on PC2's local network and PC2 has no default gateway."
+   ]
+  },
+  "wrong_result": [
+   "PC1 can ping PC2 PC1 could not resolve 192.168.54.99: no interface in this topology has the address 192.168.54.99.",
+   "PC2 can ping PC1 The request arrived, but the return path failed. PC1 could not resolve 192.168.54.99: no interface in this topology has the address 192.168.54.99."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 5 not met",
+   "cable R1 Gi0/1 to SW2 Port1",
+   "R1 Gi0/0: set IP 192.168.54.1, mask /24",
+   "R1 Gi0/1: set IP 192.168.102.1, mask /24",
+   "PC1 Eth0: set gateway 192.168.54.99",
+   "PC2 Eth0: set gateway 192.168.102.1",
+   "check my network: 2 not met",
+   "R1 Gi0/0: set IP 192.168.54.1, mask /24",
+   "R1 Gi0/1: set IP 192.168.102.1, mask /24",
+   "PC1 Eth0: set gateway 192.168.54.1",
+   "PC2 Eth0: set gateway 192.168.102.1",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 5 not met",
+   "cable R1 Gi0/1 to SW2 Port1",
+   "R1 Gi0/0: set IP 192.168.112.253, mask /24",
+   "R1 Gi0/1: set IP 192.168.146.253, mask /24",
+   "PC1 Eth0: set gateway 192.168.112.253",
+   "PC2 Eth0: set gateway 192.168.146.253",
+   "check my network: all met"
+  ],
+  "duration_s": 7.6
+ },
+ {
+  "slug": "gateway",
+  "name": "Incorrect default gateway",
+  "expected": "PC1's gateway is R1's address on PC1's network; R1 untouched",
+  "wrong_attempt": "use R1's address on the other network as PC1's gateway",
+  "alternative": null,
+  "defects": [],
+  "starting_conditions": {
+   "brief": "A user reports that PC1 can reach PC3 next to it, but nothing in the other network. PC3 works fine.",
+   "devices": [
+    "PC1",
+    "SW1",
+    "R1",
+    "SW2",
+    "PC2",
+    "PC3"
+   ],
+   "requirements": [
+    "R1 keeps its configuration",
+    "R1's other interface is unchanged",
+    "PC1 is addressed in 192.168.119.0/24",
+    "PC2 is addressed in 192.168.67.0/24",
+    "PC1 can ping PC3",
+    "PC1 can ping PC2"
+   ],
+   "cables": 5,
+   "unmet": [
+    "PC1 can ping PC2 PC1's default gateway 192.168.67.1 is not on its local network, so it cannot be used.",
+    "Which traffic is affected by a wrong default gateway? Not answered."
+   ]
+  },
+  "wrong_result": [
+   "PC1 can ping PC2 PC1's default gateway 192.168.67.1 is not on its local network, so it cannot be used."
+  ],
+  "actual": "Start state and incorrect attempt rejected; correct solution accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 2 not met",
+   "PC1 Eth0: set gateway 192.168.67.1",
+   "answer \u201caffected by a wrong default gateway\u201d: Only traffic to other networks",
+   "check my network: 1 not met",
+   "PC1 Eth0: set gateway 192.168.119.1",
+   "answer \u201caffected by a wrong default gateway\u201d: Only traffic to other networks",
+   "check my network: all met"
+  ],
+  "duration_s": 2.0
+ },
+ {
+  "slug": "mask",
+  "name": "Incorrect subnet mask",
+  "expected": "every computer has the /24 mask; all pings work",
+  "wrong_attempt": "change the wrong mask to another wrong one (/26)",
+  "alternative": "type the mask in dotted form",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "All three computers should be on 192.168.146.0/24 (mask 255.255.255.0). Pings between PC1 and PC2 fail, yet the cabling is fine.",
+   "devices": [
+    "SW1",
+    "PC1",
+    "PC2",
+    "PC3"
+   ],
+   "requirements": [
+    "PC1 is configured for 192.168.146.0/24",
+    "PC2 is configured for 192.168.146.0/24",
+    "PC3 is configured for 192.168.146.0/24",
+    "PC1 can ping PC2",
+    "PC2 can ping PC1",
+    "PC3 can ping PC2"
+   ],
+   "cables": 3,
+   "unmet": [
+    "PC2 is configured for 192.168.146.0/24 PC2 Eth0: the address is in range but the mask is /25.",
+    "PC1 can ping PC2 The request arrived, but the return path failed. 192.168.146.27 is not on PC2's local network and PC2 has no default gateway.",
+    "PC2 can ping PC1 192.168.146.27 is not on PC2's local network and PC2 has no default gateway.",
+    "PC3 can ping PC2 The request arrived, but the return path failed. 192.168.146.88 is not on PC2's local network and PC2 has no default gateway."
+   ]
+  },
+  "wrong_result": [
+   "PC2 is configured for 192.168.146.0/24 PC2 Eth0: the address is in range but the mask is /26.",
+   "PC1 can ping PC2 The request arrived, but the return path failed. 192.168.146.27 is not on PC2's local network and PC2 has no default gateway.",
+   "PC2 can ping PC1 192.168.146.27 is not on PC2's local network and PC2 has no default gateway.",
+   "PC3 can ping PC2 The request arrived, but the return path failed. 192.168.146.88 is not on PC2's local network and PC2 has no default gateway."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 4 not met",
+   "PC2 Eth0: set mask /26",
+   "check my network: 4 not met",
+   "PC2 Eth0: set mask /24",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 3 not met",
+   "PC1 Eth0: set mask 255.255.255.0",
+   "check my network: all met"
+  ],
+  "duration_s": 3.5
+ },
+ {
+  "slug": "static",
+  "name": "Static routing",
+  "expected": "each router has a route to the far LAN; pings work both ways",
+  "wrong_attempt": "configure only the forward route, not the return route",
+  "alternative": "default routes instead of specific ones",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "192.168.13.0/24 hangs off R1 and 192.168.202.0/24 off R2. The routers are linked by 10.98.147.0/30. Someone started the routing, but pings still fail.",
+   "devices": [
+    "PC1",
+    "R1",
+    "R2",
+    "PC2"
+   ],
+   "requirements": [
+    "Router addresses are unchanged (R1 LAN)",
+    "Router addresses are unchanged (R2 LAN)",
+    "PC1 is addressed in 192.168.13.0/24",
+    "PC2 is addressed in 192.168.202.0/24",
+    "PC1 can ping PC2",
+    "PC2 can ping PC1"
+   ],
+   "cables": 3,
+   "unmet": [
+    "PC1 can ping PC2 The request arrived, but the return path failed. R2 has no route to 192.168.13.79.",
+    "PC2 can ping PC1 R2 has no route to 192.168.13.79."
+   ]
+  },
+  "wrong_result": [
+   "PC1 can ping PC2 The request arrived, but the return path failed. R2 has no route to 192.168.13.79.",
+   "PC2 can ping PC1 R2 has no route to 192.168.13.79."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 2 not met",
+   "check my network: 2 not met",
+   "R1: remove a static route",
+   "R1: add route 192.168.202.0/24 via 10.98.147.2",
+   "R2: add route 192.168.13.0/24 via 10.98.147.1",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 2 not met",
+   "R1: remove a static route",
+   "R1: add route 0.0.0.0/0 via 10.183.59.2",
+   "R2: add route 0.0.0.0/0 via 10.183.59.1",
+   "check my network: all met"
+  ],
+  "duration_s": 5.3
+ },
+ {
+  "slug": "sw-mac",
+  "name": "Explore MAC address learning",
+  "expected": "C cabled to SW1, A reaches B and C, learning questions answered",
+  "wrong_attempt": "cable C but never run the ping from A to B",
+  "alternative": "C on Port20",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Beginner",
+   "devices": [
+    "SW1",
+    "A",
+    "B",
+    "C"
+   ],
+   "requirements": [
+    "C is cabled to SW1",
+    "A can ping C",
+    "You ran a successful ping from A to B"
+   ],
+   "cables": 2,
+   "unmet": [
+    "C is cabled to SW1 No working cable joins C and SW1.",
+    "A can ping C C has no working address to ping.",
+    "You ran a successful ping from A to B Run a ping from A to B yourself in the workspace.",
+    "Which address did SW1 record for port 1? Not answered.",
+    "What did SW1 do with A's first (broadcast) ARP request? Not answered."
+   ]
+  },
+  "wrong_result": [
+   "You ran a successful ping from A to B Run a ping from A to B yourself in the workspace."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 5 not met",
+   "cable C Eth0 to SW1 Port3",
+   "answer \u201crecord for port 1\u201d: A's source MAC",
+   "answer \u201cfirst (broadcast) ARP request\u201d: Flooded it to every other port",
+   "check my network: 1 not met",
+   "ping 10.0.0.146 from A: succeeded",
+   "answer \u201crecord for port 1\u201d: A's source MAC",
+   "answer \u201cfirst (broadcast) ARP request\u201d: Flooded it to every other port",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 5 not met",
+   "cable C Eth0 to SW1 Port20",
+   "ping 10.0.0.132 from A: succeeded",
+   "answer \u201crecord for port 1\u201d: A's source MAC",
+   "answer \u201cfirst (broadcast) ARP request\u201d: Flooded it to every other port",
+   "check my network: all met"
+  ],
+  "duration_s": 11.8
+ },
+ {
+  "slug": "sw-flood",
+  "name": "Observe broadcast flooding",
+  "expected": "the switch port facing C is shut down; A still reaches B and D, not C",
+  "wrong_attempt": "disable C's own network interface and leave the switch port up",
+  "alternative": null,
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Beginner",
+   "devices": [
+    "SW1",
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "requirements": [
+    "You ran a successful ping from A to B",
+    "The switch port facing C is shut down",
+    "A can still ping D",
+    "A cannot reach C"
+   ],
+   "cables": 4,
+   "unmet": [
+    "You ran a successful ping from A to B Run a ping from A to B yourself in the workspace.",
+    "The switch port facing C is shut down SW1 Port3 is still enabled.",
+    "A cannot reach C A can still reach C.",
+    "Before the change, who received A's ARP request? Not answered.",
+    "Once the table is filled, who receives A's echo request to B? Not answered."
+   ]
+  },
+  "wrong_result": [
+   "The switch port facing C is shut down SW1 Port3 is still enabled."
+  ],
+  "actual": "Start state and incorrect attempt rejected; correct solution accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 5 not met",
+   "ping 10.0.0.161 from A: succeeded",
+   "C Eth0: disable the computer's interface",
+   "answer \u201cwho received A's ARP request\u201d: B, C and D",
+   "answer \u201cwho receives A's echo request\u201d: Only B",
+   "check my network: 1 not met",
+   "ping 10.0.0.161 from A: succeeded",
+   "SW1 Port3: state down",
+   "answer \u201cwho received A's ARP request\u201d: B, C and D",
+   "answer \u201cwho receives A's echo request\u201d: Only B",
+   "check my network: all met"
+  ],
+  "duration_s": 9.2
+ },
+ {
+  "slug": "sw-vlan",
+  "name": "Create a VLAN",
+  "expected": "both new VLANs exist on SW1 and no port has moved",
+  "wrong_attempt": "create only the first VLAN",
+  "alternative": "create them in the other order with other names",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Beginner",
+   "devices": [
+    "SW1",
+    "A",
+    "B"
+   ],
+   "requirements": [
+    "VLAN 10 exists and is active on SW1",
+    "VLAN 20 exists and is active on SW1",
+    "A can still ping B"
+   ],
+   "cables": 2,
+   "unmet": [
+    "VLAN 10 exists and is active on SW1 VLAN 10 does not exist on SW1.",
+    "VLAN 20 exists and is active on SW1 VLAN 20 does not exist on SW1.",
+    "Which VLAN are the ports of A and B in now? Not answered."
+   ]
+  },
+  "wrong_result": [
+   "VLAN 20 exists and is active on SW1 VLAN 20 does not exist on SW1."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 3 not met",
+   "SW1: create VLAN 10",
+   "answer \u201cWhich VLAN are the ports of A and B in now\u201d: VLAN 1",
+   "check my network: 1 not met",
+   "SW1: create VLAN 20",
+   "answer \u201cWhich VLAN are the ports of A and B in now\u201d: VLAN 1",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 3 not met",
+   "SW1: create VLAN 60",
+   "SW1: create VLAN 30",
+   "answer \u201cWhich VLAN are the ports of A and B in now\u201d: VLAN 1",
+   "check my network: all met"
+  ],
+  "duration_s": 4.3
+ },
+ {
+  "slug": "sw-access",
+  "name": "Assign access ports",
+  "expected": "A and B in one VLAN, C and D in the other, and the two isolated",
+  "wrong_attempt": "put B in the wrong VLAN",
+  "alternative": "one port at a time instead of in bulk",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Beginner",
+   "devices": [
+    "SW1",
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "requirements": [
+    "A is in VLAN 20",
+    "B is in VLAN 20",
+    "C is in VLAN 50",
+    "D is in VLAN 50",
+    "A can ping B",
+    "C can ping D",
+    "A cannot reach C"
+   ],
+   "cables": 4,
+   "unmet": [
+    "A is in VLAN 20 A is cabled to SW1 Port1, which is an access port in VLAN 1.",
+    "B is in VLAN 20 B is cabled to SW1 Port2, which is an access port in VLAN 1.",
+    "C is in VLAN 50 C is cabled to SW1 Port3, which is an access port in VLAN 1.",
+    "D is in VLAN 50 D is cabled to SW1 Port4, which is an access port in VLAN 1."
+   ]
+  },
+  "wrong_result": [
+   "B is in VLAN 20 B is cabled to SW1 Port2, which is an access port in VLAN 50.",
+   "A can ping B A could not resolve 192.168.20.12: 192.168.20.12 belongs to B, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers). A is in VLAN 20 and B is in VLAN 50."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 4 not met",
+   "SW1 Port1: mode access, VLAN 20",
+   "SW1 Port2+Port3+Port4: mode access, VLAN 50",
+   "check my network: 2 not met",
+   "SW1 Port1+Port2: mode access, VLAN 20",
+   "SW1 Port3+Port4: mode access, VLAN 50",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 4 not met",
+   "SW1 Port1: mode access, VLAN 10",
+   "SW1 Port2: mode access, VLAN 10",
+   "SW1 Port3: mode access, VLAN 50",
+   "SW1 Port4: mode access, VLAN 50",
+   "check my network: all met"
+  ],
+  "duration_s": 10.5
+ },
+ {
+  "slug": "sw-departments",
+  "name": "Separate two departments",
+  "expected": "A, C in one VLAN and B, D in another",
+  "wrong_attempt": "swap one user between the departments",
+  "alternative": null,
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Beginner",
+   "devices": [
+    "SW1",
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "requirements": [
+    "A is in VLAN 40",
+    "C is in VLAN 40",
+    "B is in VLAN 50",
+    "D is in VLAN 50",
+    "Accounts can communicate",
+    "Engineering can communicate"
+   ],
+   "cables": 4,
+   "unmet": [
+    "A is in VLAN 40 A is cabled to SW1 Port1, which is an access port in VLAN 1.",
+    "C is in VLAN 40 C is cabled to SW1 Port3, which is an access port in VLAN 1.",
+    "B is in VLAN 50 B is cabled to SW1 Port2, which is an access port in VLAN 1.",
+    "D is in VLAN 50 D is cabled to SW1 Port4, which is an access port in VLAN 1.",
+    "How many broadcast domains are there now? Not answered."
+   ]
+  },
+  "wrong_result": [
+   "B is in VLAN 50 B is cabled to SW1 Port2, which is an access port in VLAN 40.",
+   "Engineering can communicate B could not resolve 192.168.50.24: 192.168.50.24 belongs to D, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers). B is in VLAN 40 and D is in VLAN 50."
+  ],
+  "actual": "Start state and incorrect attempt rejected; correct solution accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 5 not met",
+   "SW1: create VLAN 40",
+   "SW1: create VLAN 50",
+   "SW1 Port1+Port3+Port2: mode access, VLAN 40",
+   "SW1 Port4: mode access, VLAN 50",
+   "answer \u201cHow many broadcast domains\u201d: Two",
+   "check my network: 2 not met",
+   "SW1 Port1+Port3: mode access, VLAN 40",
+   "SW1 Port2+Port4: mode access, VLAN 50",
+   "answer \u201cHow many broadcast domains\u201d: Two",
+   "check my network: all met"
+  ],
+  "duration_s": 7.6
+ },
+ {
+  "slug": "sw-multivlan",
+  "name": "Configure multiple VLANs",
+  "expected": "three VLANs with two hosts each, isolated from one another",
+  "wrong_attempt": "leave the third VLAN's hosts in the second VLAN",
+  "alternative": "one port at a time",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Beginner",
+   "devices": [
+    "SW1",
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "requirements": [
+    "A is in VLAN 20",
+    "B is in VLAN 20",
+    "C is in VLAN 30",
+    "D is in VLAN 30",
+    "E is in VLAN 40",
+    "F is in VLAN 40",
+    "A can ping B",
+    "C can ping D",
+    "E can ping F",
+    "A cannot reach C",
+    "C cannot reach E"
+   ],
+   "cables": 6,
+   "unmet": [
+    "C is in VLAN 30 C is cabled to SW1 Port3, which is an access port in VLAN 1.",
+    "D is in VLAN 30 D is cabled to SW1 Port4, which is an access port in VLAN 1.",
+    "E is in VLAN 40 E is cabled to SW1 Port5, which is an access port in VLAN 1.",
+    "F is in VLAN 40 F is cabled to SW1 Port6, which is an access port in VLAN 1."
+   ]
+  },
+  "wrong_result": [
+   "E is in VLAN 40 E is cabled to SW1 Port5, which is an access port in VLAN 30.",
+   "F is in VLAN 40 F is cabled to SW1 Port6, which is an access port in VLAN 30."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 4 not met",
+   "SW1: create VLAN 30",
+   "SW1 Port1+Port2: mode access, VLAN 20",
+   "SW1 Port3+Port4+Port5+Port6: mode access, VLAN 30",
+   "check my network: 2 not met",
+   "SW1: create VLAN 40",
+   "SW1 Port1+Port2: mode access, VLAN 20",
+   "SW1 Port3+Port4: mode access, VLAN 30",
+   "SW1 Port5+Port6: mode access, VLAN 40",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 4 not met",
+   "SW1: create VLAN 40",
+   "SW1: create VLAN 50",
+   "SW1 Port1: mode access, VLAN 30",
+   "SW1 Port2: mode access, VLAN 30",
+   "SW1 Port3: mode access, VLAN 40",
+   "SW1 Port4: mode access, VLAN 40",
+   "SW1 Port5: mode access, VLAN 50",
+   "SW1 Port6: mode access, VLAN 50",
+   "check my network: all met"
+  ],
+  "duration_s": 17.0
+ },
+ {
+  "slug": "sw-trunk",
+  "name": "Connect switches using a trunk",
+  "expected": "one cable between the switches, trunk at both ends",
+  "wrong_attempt": "make only one end a trunk",
+  "alternative": "use Port10 and Port11 for the link",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Intermediate",
+   "devices": [
+    "SW1",
+    "SW2",
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "requirements": [
+    "SW1 and SW2 are joined by a trunk",
+    "A can ping C",
+    "B can ping D",
+    "A cannot reach D"
+   ],
+   "cables": 4,
+   "unmet": [
+    "SW1 and SW2 are joined by a trunk No cable joins SW1 and SW2.",
+    "A can ping C A could not resolve 192.168.20.13: 192.168.20.13 belongs to C, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers).",
+    "B can ping D B could not resolve 192.168.40.14: 192.168.40.14 belongs to D, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers)."
+   ]
+  },
+  "wrong_result": [
+   "SW1 and SW2 are joined by a trunk The link between SW1 and SW2 is not a working trunk at both ends.",
+   "A can ping C A could not resolve 192.168.20.13: 192.168.20.13 belongs to C, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers). On the way: SW2 Port24 is an access port and discards a frame tagged for VLAN 20.",
+   "B can ping D B could not resolve 192.168.40.14: 192.168.40.14 belongs to D, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers). On the way: SW2 Port24 is an access port and discards a frame tagged for VLAN 40."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 3 not met",
+   "cable SW1 Port24 to SW2 Port24",
+   "SW1 Port24: mode trunk",
+   "check my network: 3 not met",
+   "SW1 Port24: mode trunk",
+   "SW2 Port24: mode trunk",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 3 not met",
+   "cable SW1 Port10 to SW2 Port11",
+   "SW1 Port10: mode trunk",
+   "SW2 Port11: mode trunk",
+   "check my network: all met"
+  ],
+  "duration_s": 8.4
+ },
+ {
+  "slug": "sw-allowed",
+  "name": "Configure allowed VLANs",
+  "expected": "the trunk passes the two permitted VLANs and blocks the third",
+  "wrong_attempt": "permit only one of the two required VLANs",
+  "alternative": "list that also names the native VLAN 1",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Intermediate",
+   "devices": [
+    "SW1",
+    "SW2",
+    "A",
+    "B",
+    "E",
+    "C",
+    "D",
+    "F"
+   ],
+   "requirements": [
+    "The trunk carries 20 and 30 but not 40, at both ends",
+    "A can ping C",
+    "B can ping D",
+    "E cannot reach F"
+   ],
+   "cables": 7,
+   "unmet": [
+    "The trunk carries 20 and 30 but not 40, at both ends SW1 Port24 still carries VLAN 40.",
+    "E cannot reach F E can still reach F."
+   ]
+  },
+  "wrong_result": [
+   "The trunk carries 20 and 30 but not 40, at both ends VLAN 30 does not cross: the trunk SW1 Port24 does not allow VLAN 30.",
+   "B can ping D B could not resolve 192.168.30.14: 192.168.30.14 belongs to D, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers). On the way: the trunk SW1 Port24 does not allow VLAN 30."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 2 not met",
+   "SW1 Port24: allowed 20",
+   "SW2 Port24: allowed 20",
+   "check my network: 2 not met",
+   "SW1 Port24: allowed 20,30",
+   "SW2 Port24: allowed 20,30",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 2 not met",
+   "SW1 Port24: allowed 1,20,30",
+   "check my network: 1 not met",
+   "SW2 Port24: allowed 1,20,30",
+   "check my network: all met"
+  ],
+  "duration_s": 7.3
+ },
+ {
+  "slug": "sw-native",
+  "name": "Configure native VLANs",
+  "expected": "native VLAN 99 at both ends and both user VLANs working",
+  "wrong_attempt": "change the native VLAN at one end only",
+  "alternative": null,
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Intermediate",
+   "devices": [
+    "SW1",
+    "SW2",
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "requirements": [
+    "The trunk uses native VLAN 99 at both ends",
+    "A can ping C",
+    "B can ping D"
+   ],
+   "cables": 5,
+   "unmet": [
+    "The trunk uses native VLAN 99 at both ends SW1 Port24 has native VLAN 10.",
+    "A can ping C A could not resolve 192.168.10.13: 192.168.10.13 belongs to C, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers).",
+    "What did the mismatch do? Not answered."
+   ]
+  },
+  "wrong_result": [
+   "The trunk uses native VLAN 99 at both ends SW2 Port24 has native VLAN 1."
+  ],
+  "actual": "Start state and incorrect attempt rejected; correct solution accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 3 not met",
+   "SW1 Port24: native 99",
+   "answer \u201cWhat did the mismatch do\u201d: Moved untagged frames into another VLAN",
+   "check my network: 1 not met",
+   "SW1 Port24: native 99",
+   "SW2 Port24: native 99",
+   "answer \u201cWhat did the mismatch do\u201d: Moved untagged frames into another VLAN",
+   "check my network: all met"
+  ],
+  "duration_s": 3.7
+ },
+ {
+  "slug": "sw-tagging",
+  "name": "Observe 802.1Q tagging",
+  "expected": "the named VLAN is native at both ends and traffic still works",
+  "wrong_attempt": "change the native VLAN at one end only",
+  "alternative": null,
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Intermediate",
+   "devices": [
+    "SW1",
+    "SW2",
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "requirements": [
+    "You ran a successful ping from A to C",
+    "VLAN 10 is the native VLAN at both ends",
+    "B can ping D"
+   ],
+   "cables": 5,
+   "unmet": [
+    "You ran a successful ping from A to C Run a ping from A to C yourself in the workspace.",
+    "VLAN 10 is the native VLAN at both ends SW1 Port24 has native VLAN 1.",
+    "Which value marks a frame as 802.1Q tagged? Not answered.",
+    "Where is the tag removed? Not answered."
+   ]
+  },
+  "wrong_result": [
+   "You ran a successful ping from A to C Run a ping from A to C yourself in the workspace.",
+   "VLAN 10 is the native VLAN at both ends SW2 Port24 has native VLAN 1."
+  ],
+  "actual": "Start state and incorrect attempt rejected; correct solution accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 4 not met",
+   "SW1 Port24: native 10",
+   "answer \u201c802.1Q tagged\u201d: 0x8100",
+   "answer \u201cWhere is the tag removed\u201d: When the frame leaves an access port",
+   "check my network: 2 not met",
+   "SW1 Port24: native 10",
+   "SW2 Port24: native 10",
+   "ping 192.168.10.13 from A: succeeded",
+   "answer \u201c802.1Q tagged\u201d: 0x8100",
+   "answer \u201cWhere is the tag removed\u201d: When the frame leaves an access port",
+   "check my network: all met"
+  ],
+  "duration_s": 11.4
+ },
+ {
+  "slug": "sw-stick",
+  "name": "Router-on-a-stick",
+  "expected": "trunk to R1 and one subinterface per VLAN as its gateway",
+  "wrong_attempt": "give each subinterface the other VLAN's number",
+  "alternative": "subinterfaces numbered 1 and 2",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Intermediate",
+   "devices": [
+    "SW1",
+    "R1",
+    "A",
+    "B"
+   ],
+   "requirements": [
+    "The link to R1 is a trunk carrying both VLANs",
+    "R1 has a working subinterface for VLAN 10",
+    "R1 has a working subinterface for VLAN 50",
+    "A can ping B",
+    "B can ping A"
+   ],
+   "cables": 3,
+   "unmet": [
+    "The link to R1 is a trunk carrying both VLANs The link between SW1 and R1 is not a working trunk at both ends.",
+    "R1 has a working subinterface for VLAN 10 R1 has no addressed subinterface for VLAN 10.",
+    "R1 has a working subinterface for VLAN 50 R1 has no addressed subinterface for VLAN 50.",
+    "A can ping B A could not resolve 192.168.10.1: no interface in this topology has the address 192.168.10.1.",
+    "B can ping A B could not resolve 192.168.50.1: no interface in this topology has the address 192.168.50.1."
+   ]
+  },
+  "wrong_result": [
+   "A can ping B A could not resolve 192.168.10.1: 192.168.10.1 belongs to R1, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers). A is in VLAN 10 and R1 is in VLAN 50.",
+   "B can ping A B could not resolve 192.168.50.1: 192.168.50.1 belongs to R1, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers). B is in VLAN 50 and R1 is in VLAN 10."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 5 not met",
+   "SW1 Port24: mode trunk",
+   "R1: add Gi0/0.10 for VLAN 50, 192.168.10.1/24",
+   "R1: add Gi0/0.50 for VLAN 10, 192.168.50.1/24",
+   "check my network: 2 not met",
+   "SW1 Port24: mode trunk",
+   "R1: remove subinterfaces",
+   "R1: add Gi0/0.10 for VLAN 10, 192.168.10.1/24",
+   "R1: add Gi0/0.50 for VLAN 50, 192.168.50.1/24",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 5 not met",
+   "SW1 Port24: mode trunk",
+   "R1: add Gi0/0.1 for VLAN 10, 192.168.10.1/24",
+   "R1: add Gi0/0.2 for VLAN 20, 192.168.20.1/24",
+   "check my network: all met"
+  ],
+  "duration_s": 7.3
+ },
+ {
+  "slug": "sw-three",
+  "name": "Route three VLANs",
+  "expected": "all three VLANs allowed on the trunk and routed",
+  "wrong_attempt": "add the subinterfaces but leave the trunk's allowed list",
+  "alternative": "allowed list written out instead of 'all'",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Intermediate",
+   "devices": [
+    "SW1",
+    "R1",
+    "A",
+    "B",
+    "C"
+   ],
+   "requirements": [
+    "The trunk carries all three VLANs",
+    "R1 routes VLAN 20",
+    "R1 routes VLAN 40",
+    "R1 routes VLAN 50",
+    "A can ping B",
+    "B can ping C",
+    "C can ping A"
+   ],
+   "cables": 4,
+   "unmet": [
+    "The trunk carries all three VLANs VLAN 50 does not cross: the trunk SW1 Port24 does not allow VLAN 50.",
+    "R1 routes VLAN 40 R1 has no addressed subinterface for VLAN 40.",
+    "R1 routes VLAN 50 R1 has no addressed subinterface for VLAN 50.",
+    "A can ping B R1 has no route to 192.168.40.10.",
+    "B can ping C B could not resolve 192.168.40.1: no interface in this topology has the address 192.168.40.1.",
+    "C can ping A C could not resolve 192.168.50.1: no interface in this topology has the address 192.168.50.1."
+   ]
+  },
+  "wrong_result": [
+   "The trunk carries all three VLANs VLAN 50 does not cross: the trunk SW1 Port24 does not allow VLAN 50.",
+   "B can ping C R1 could not resolve 192.168.50.10: 192.168.50.10 belongs to C, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers). On the way: the trunk SW1 Port24 does not allow VLAN 50.",
+   "C can ping A C could not resolve 192.168.50.1: 192.168.50.1 belongs to R1, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers). On the way: the trunk SW1 Port24 does not allow VLAN 50."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 6 not met",
+   "R1: add Gi0/0.40 for VLAN 40, 192.168.40.1/24",
+   "R1: add Gi0/0.50 for VLAN 50, 192.168.50.1/24",
+   "check my network: 3 not met",
+   "SW1 Port24: allowed all",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 6 not met",
+   "R1: add Gi0/0.20 for VLAN 20, 192.168.20.1/24",
+   "R1: add Gi0/0.40 for VLAN 40, 192.168.40.1/24",
+   "SW1 Port24: allowed 10,20,40",
+   "check my network: all met"
+  ],
+  "duration_s": 5.3
+ },
+ {
+  "slug": "sw-multilayer",
+  "name": "Configure a multilayer switch",
+  "expected": "an SVI per VLAN with IP routing enabled",
+  "wrong_attempt": "add the SVIs but leave IP routing off",
+  "alternative": "routing enabled first, dotted mask",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Intermediate",
+   "devices": [
+    "DSW1",
+    "A",
+    "B"
+   ],
+   "requirements": [
+    "IP routing is enabled",
+    "Vlan50 is up with an address",
+    "Vlan60 is up with an address",
+    "A can ping B",
+    "B can ping A"
+   ],
+   "cables": 2,
+   "unmet": [
+    "IP routing is enabled IP routing is disabled on DSW1.",
+    "Vlan50 is up with an address DSW1 has no Vlan50 with an address.",
+    "Vlan60 is up with an address DSW1 has no Vlan60 with an address.",
+    "A can ping B A could not resolve 192.168.50.1: no interface in this topology has the address 192.168.50.1.",
+    "B can ping A B could not resolve 192.168.60.1: no interface in this topology has the address 192.168.60.1."
+   ]
+  },
+  "wrong_result": [
+   "IP routing is enabled IP routing is disabled on DSW1.",
+   "A can ping B DSW1 received a packet for 192.168.60.10, which is not its address; IP routing is disabled, so it does not forward between networks.",
+   "B can ping A DSW1 received a packet for 192.168.50.10, which is not its address; IP routing is disabled, so it does not forward between networks."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 5 not met",
+   "DSW1: add interface Vlan50 192.168.50.1/24",
+   "DSW1: add interface Vlan60 192.168.60.1/24",
+   "check my network: 3 not met",
+   "DSW1: IP routing on",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 5 not met",
+   "DSW1: IP routing on",
+   "DSW1: add interface Vlan50 192.168.50.1255.255.255.0",
+   "DSW1: add interface Vlan60 192.168.60.1255.255.255.0",
+   "check my network: all met"
+  ],
+  "duration_s": 5.0
+ },
+ {
+  "slug": "sw-svi",
+  "name": "Configure and repair SVIs",
+  "expected": "all three VLAN interfaces up",
+  "wrong_attempt": "enable the shut interface but do not create the missing VLAN",
+  "alternative": "repair in the other order",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Intermediate",
+   "devices": [
+    "DSW1",
+    "A",
+    "B",
+    "C"
+   ],
+   "requirements": [
+    "Vlan30 is up",
+    "Vlan40 is up",
+    "Vlan50 is up",
+    "A can ping B",
+    "A can ping C"
+   ],
+   "cables": 3,
+   "unmet": [
+    "Vlan40 is up Vlan40 is down: Vlan40 is administratively down.",
+    "Vlan50 is up Vlan50 is down: VLAN 50 does not exist on DSW1.",
+    "A can ping B DSW1 has no route to 192.168.40.10.",
+    "A can ping C DSW1 has no route to 192.168.50.10."
+   ]
+  },
+  "wrong_result": [
+   "Vlan50 is up Vlan50 is down: VLAN 50 does not exist on DSW1.",
+   "A can ping C DSW1 has no route to 192.168.50.10."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 4 not met",
+   "DSW1: enable Vlan30",
+   "DSW1: enable Vlan40",
+   "DSW1: enable Vlan50",
+   "check my network: 2 not met",
+   "DSW1: create VLAN 50",
+   "DSW1: enable Vlan30",
+   "DSW1: enable Vlan40",
+   "DSW1: enable Vlan50",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 4 not met",
+   "DSW1: enable Vlan10",
+   "DSW1: enable Vlan40",
+   "DSW1: enable Vlan50",
+   "DSW1: create VLAN 50",
+   "check my network: all met"
+  ],
+  "duration_s": 7.8
+ },
+ {
+  "slug": "sw-root",
+  "name": "Identify the STP root bridge",
+  "expected": "the root and blocking switch read from the Spanning Tree tabs",
+  "wrong_attempt": "name the switch with the blocked port as root",
+  "alternative": null,
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Intermediate",
+   "devices": [
+    "SW1",
+    "SW2",
+    "SW3",
+    "A",
+    "C"
+   ],
+   "requirements": [
+    "Spanning Tree stays enabled on every switch",
+    "You ran a successful ping from A to C"
+   ],
+   "cables": 5,
+   "unmet": [
+    "You ran a successful ping from A to C Run a ping from A to C yourself in the workspace.",
+    "Which switch is the root bridge? Not answered.",
+    "Which switch has the blocked port? Not answered.",
+    "Why was that root chosen? Not answered."
+   ]
+  },
+  "wrong_result": [
+   "Which switch is the root bridge? That answer is not right; look at the events again."
+  ],
+  "actual": "Start state and incorrect attempt rejected; correct solution accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 4 not met",
+   "ping 10.0.0.3 from A: succeeded",
+   "answer \u201cWhich switch is the root bridge\u201d: SW1",
+   "answer \u201cWhich switch has the blocked port\u201d: SW1",
+   "answer \u201cWhy was that root chosen\u201d: It has the lowest bridge priority",
+   "check my network: 1 not met",
+   "ping 10.0.0.3 from A: succeeded",
+   "answer \u201cWhich switch is the root bridge\u201d: SW3",
+   "answer \u201cWhich switch has the blocked port\u201d: SW1",
+   "answer \u201cWhy was that root chosen\u201d: It has the lowest bridge priority",
+   "check my network: all met"
+  ],
+  "duration_s": 11.9
+ },
+ {
+  "slug": "sw-election",
+  "name": "Change the root election",
+  "expected": "the named switch is root and the named backup takes over",
+  "wrong_attempt": "set the primary only, so the backup is not the one asked for",
+  "alternative": "priorities 0, 4096 and 8192",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Advanced",
+   "devices": [
+    "SW1",
+    "SW2",
+    "SW3",
+    "A",
+    "B",
+    "C"
+   ],
+   "requirements": [
+    "SW3 is the root bridge",
+    "SW2 becomes root if SW3 is off",
+    "Spanning Tree stays enabled",
+    "A can ping C",
+    "A can ping B"
+   ],
+   "cables": 6,
+   "unmet": [
+    "SW3 is the root bridge SW3 is not the root bridge.",
+    "SW2 becomes root if SW3 is off SW2 is not the root bridge then."
+   ]
+  },
+  "wrong_result": [
+   "SW2 becomes root if SW3 is off SW2 is not the root bridge then."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 2 not met",
+   "SW3: bridge priority 0",
+   "check my network: 1 not met",
+   "SW3: bridge priority 4096",
+   "SW2: bridge priority 8192",
+   "SW1: bridge priority 32768",
+   "let Spanning Tree converge",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 2 not met",
+   "SW2: bridge priority 0",
+   "SW3: bridge priority 4096",
+   "SW1: bridge priority 8192",
+   "let Spanning Tree converge",
+   "check my network: all met"
+  ],
+  "duration_s": 5.3
+ },
+ {
+  "slug": "sw-costs",
+  "name": "Modify STP path costs",
+  "expected": "the leaf switch reaches the root through the other switch",
+  "wrong_attempt": "raise the cost on the root's side of the link",
+  "alternative": "a cost of 50, set on the Interfaces tab",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Advanced",
+   "devices": [
+    "SW1",
+    "SW2",
+    "SW3",
+    "A",
+    "B",
+    "C"
+   ],
+   "requirements": [
+    "SW1 is still the root",
+    "SW2's root port faces SW3",
+    "Spanning Tree stays enabled",
+    "A can ping B",
+    "A can ping C"
+   ],
+   "cables": 6,
+   "unmet": [
+    "SW2's root port faces SW3 SW2's root port is Port1."
+   ]
+  },
+  "wrong_result": [
+   "SW2's root port faces SW3 SW2's root port is Port1."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 1 not met",
+   "SW1 Port1: cost 100",
+   "check my network: 1 not met",
+   "SW2 Port1: cost 100",
+   "let Spanning Tree converge",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 1 not met",
+   "SW2 Port1: cost 50",
+   "let Spanning Tree converge",
+   "check my network: all met"
+  ],
+  "duration_s": 5.1
+ },
+ {
+  "slug": "sw-failover",
+  "name": "Restore connectivity after link failure",
+  "expected": "Spanning Tree on both switches and a second, blocked link",
+  "wrong_attempt": "enable Spanning Tree but add no second cable",
+  "alternative": "backup on Port7 and Port8",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Advanced",
+   "devices": [
+    "SW1",
+    "SW2",
+    "A",
+    "B"
+   ],
+   "requirements": [
+    "Spanning Tree is enabled on both switches",
+    "A still reaches B with either inter-switch cable removed",
+    "A can ping B"
+   ],
+   "cables": 3,
+   "unmet": [
+    "Spanning Tree is enabled on both switches Spanning Tree is off on SW1, SW2.",
+    "A still reaches B with either inter-switch cable removed With a SW1\u2013SW2 cable removed it fails: A could not resolve 10.0.0.85: 10.0.0.85 belongs to B, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers).",
+    "What is the backup port doing while the main link is healthy? Not answered.",
+    "Roughly how long until the backup forwards after a direct failure? Not answered."
+   ]
+  },
+  "wrong_result": [
+   "A still reaches B with either inter-switch cable removed With a SW1\u2013SW2 cable removed it fails: A could not resolve 10.0.0.85: 10.0.0.85 belongs to B, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers)."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 4 not met",
+   "SW1: Spanning Tree on",
+   "SW2: Spanning Tree on",
+   "answer \u201cWhat is the backup port doing\u201d: Blocking",
+   "answer \u201cuntil the backup forwards\u201d: 30 seconds",
+   "check my network: 1 not met",
+   "SW1: Spanning Tree on",
+   "SW2: Spanning Tree on",
+   "cable SW1 Port2 to SW2 Port2",
+   "let Spanning Tree converge",
+   "answer \u201cWhat is the backup port doing\u201d: Blocking",
+   "answer \u201cuntil the backup forwards\u201d: 30 seconds",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 4 not met",
+   "SW1: Spanning Tree on",
+   "SW2: Spanning Tree on",
+   "cable SW1 Port7 to SW2 Port8",
+   "let Spanning Tree converge",
+   "answer \u201cWhat is the backup port doing\u201d: Blocking",
+   "answer \u201cuntil the backup forwards\u201d: 30 seconds",
+   "check my network: all met"
+  ],
+  "duration_s": 7.2
+ },
+ {
+  "slug": "sw-trouble",
+  "name": "Troubleshoot a multi-switch network",
+  "expected": "both VLANs work across the trunk and stay separate",
+  "wrong_attempt": "fix only the allowed list",
+  "alternative": "matching native VLAN 99 and an explicit allowed list",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Advanced",
+   "devices": [
+    "SW1",
+    "SW2",
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "requirements": [
+    "A is in VLAN 10",
+    "D is in VLAN 20",
+    "The trunk carries both VLANs",
+    "A can ping C",
+    "B can ping D",
+    "D can ping B",
+    "The two VLANs stay separate"
+   ],
+   "cables": 5,
+   "unmet": [
+    "D is in VLAN 20 D is cabled to SW2 Port2, which is an access port in VLAN 1.",
+    "The trunk carries both VLANs VLAN 20 does not cross: the trunk SW1 Port24 does not allow VLAN 20.",
+    "B can ping D B could not resolve 192.168.20.14: 192.168.20.14 belongs to D, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers). B is in VLAN 20 and D is in VLAN 1.",
+    "D can ping B D could not resolve 192.168.20.12: 192.168.20.12 belongs to B, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers). D is in VLAN 1 and B is in VLAN 20."
+   ]
+  },
+  "wrong_result": [
+   "D is in VLAN 20 D is cabled to SW2 Port2, which is an access port in VLAN 1.",
+   "B can ping D B could not resolve 192.168.20.14: 192.168.20.14 belongs to D, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers). B is in VLAN 20 and D is in VLAN 1.",
+   "D can ping B D could not resolve 192.168.20.12: 192.168.20.12 belongs to B, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers). D is in VLAN 1 and B is in VLAN 20."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 4 not met",
+   "SW1 Port24: allowed all",
+   "SW2 Port24: allowed all",
+   "check my network: 3 not met",
+   "SW2 Port2: mode access, VLAN 20",
+   "SW1 Port24: native 1, allowed all",
+   "SW2 Port24: native 1, allowed all",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 4 not met",
+   "SW2 Port2: mode access, VLAN 60",
+   "SW1 Port24: native 99, allowed 40,60,99",
+   "SW2 Port24: native 99, allowed 40,60,99",
+   "check my network: all met"
+  ],
+  "duration_s": 8.6
+ },
+ {
+  "slug": "sw-enterprise",
+  "name": "Enterprise departmental network",
+  "expected": "core is root and routes all VLANs; redundant trunks; users correct",
+  "wrong_attempt": "leave one uplink as an access port",
+  "alternative": "core priority 0, leaving SW1's priority alone",
+  "defects": [],
+  "starting_conditions": {
+   "brief": "Difficulty: Advanced",
+   "devices": [
+    "CORE",
+    "SW1",
+    "SW2",
+    "A",
+    "B",
+    "C",
+    "D",
+    "Server"
+   ],
+   "requirements": [
+    "The core switch is the root bridge",
+    "Spanning Tree is enabled",
+    "IP routing is enabled on the core",
+    "Vlan10 is up",
+    "Vlan30 is up",
+    "Vlan50 is up",
+    "The core\u2013SW2 uplink is a trunk carrying the user VLANs",
+    "B is in VLAN 30",
+    "A can ping D",
+    "B can ping C",
+    "A can reach the server",
+    "D can reach the server",
+    "A reaches the server with any one inter-switch link removed"
+   ],
+   "cables": 8,
+   "unmet": [
+    "The core switch is the root bridge CORE is not the root bridge.",
+    "IP routing is enabled on the core IP routing is disabled on CORE.",
+    "Vlan30 is up CORE has no Vlan30 with an address.",
+    "Vlan50 is up CORE has no Vlan50 with an address.",
+    "The core\u2013SW2 uplink is a trunk carrying the user VLANs The link between CORE and SW2 is not a working trunk at both ends.",
+    "B is in VLAN 30 B is cabled to SW1 Port2, which is an access port in VLAN 1.",
+    "A can ping D CORE received a packet for 192.168.30.14, which is not its address; IP routing is disabled, so it does not forward between networks.",
+    "B can ping C B could not resolve 192.168.30.1: no interface in this topology has the address 192.168.30.1.",
+    "A can reach the server CORE received a packet for 192.168.50.20, which is not its address; IP routing is disabled, so it does not forward between networks.",
+    "D can reach the server D could not resolve 192.168.30.1: no interface in this topology has the address 192.168.30.1.",
+    "A reaches the server with any one inter-switch link removed With a CORE\u2013SW1 cable removed it fails: A could not resolve 192.168.10.1: 192.168.10.1 belongs to CORE, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers)."
+   ]
+  },
+  "wrong_result": [
+   "The core\u2013SW2 uplink is a trunk carrying the user VLANs The link between CORE and SW2 is not a working trunk at both ends.",
+   "A can ping D CORE could not resolve 192.168.30.14: 192.168.30.14 belongs to D, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers). On the way: SW2 Port23 is an access port and discards a frame tagged for VLAN 30; SW2 Port24 is blocking (spanning tree).",
+   "B can ping C CORE could not resolve 192.168.10.13: 192.168.10.13 belongs to C, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers). On the way: SW2 Port23 is an access port and discards a frame tagged for VLAN 10; SW2 Port24 is blocking (spanning tree).",
+   "D can reach the server D could not resolve 192.168.30.1: 192.168.30.1 belongs to CORE, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers). On the way: SW2 Port24 is blocking (spanning tree).",
+   "A reaches the server with any one inter-switch link removed With a CORE\u2013SW1 cable removed it fails: A could not resolve 192.168.10.1: 192.168.10.1 belongs to CORE, which is not in the same broadcast domain (there is no working layer 2 path, and ARP does not cross routers)."
+  ],
+  "actual": "Start state and incorrect attempt rejected; both solutions accepted",
+  "passed": true,
+  "actions": [
+   "check my network: 11 not met",
+   "CORE: bridge priority 0",
+   "CORE: add interface Vlan30 192.168.30.1/24",
+   "CORE: add interface Vlan50 192.168.50.1/24",
+   "CORE: IP routing on",
+   "SW1 Port2: mode access, VLAN 30",
+   "let Spanning Tree converge",
+   "check my network: 5 not met",
+   "CORE: bridge priority 4096",
+   "SW1: bridge priority 32768",
+   "CORE: IP routing on",
+   "SW2 Port23: mode trunk",
+   "SW1 Port2: mode access, VLAN 30",
+   "let Spanning Tree converge",
+   "check my network: all met",
+   "--- new randomised instance ---",
+   "check my network: 11 not met",
+   "CORE: bridge priority 0",
+   "CORE: add interface Vlan20 192.168.20.1/24",
+   "CORE: add interface Vlan50 192.168.50.1/24",
+   "CORE: IP routing on",
+   "SW2 Port23: mode trunk",
+   "SW1 Port2: mode access, VLAN 20",
+   "let Spanning Tree converge",
+   "check my network: all met"
+  ],
+  "duration_s": 12.9
+ }
+]

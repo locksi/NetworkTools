@@ -321,7 +321,7 @@ def allowed_list(seed):
         start, solve, f"Policy: the trunk may carry VLANs {va} and {vb} only. VLAN {vc} must not cross it.",
         ["Open the Trunks tab on each switch.", "Set the allowed list at both ends.", "Verify all three VLANs."],
         ["Write the list with commas.", "Both ends should agree."],
-        [trunked("sw1", "sw2", f"The trunk carries {va} and {vb} but not {vc}", carries=(va, vb), excludes=(vc,)),
+        [trunked("sw1", "sw2", f"The trunk carries {va} and {vb} but not {vc}, at both ends", carries=(va, vb), excludes=(vc,)),
          reaches("a", "c", "A can ping C"), reaches("b", "d", "B can ping D"), isolated("e", "f", "E cannot reach F")],
         ["An allowed list filters in both directions."], [f"VLANs {va}, {vb}, {vc}: 192.168.<VLAN>.0/24"])
 
