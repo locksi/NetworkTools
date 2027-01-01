@@ -305,3 +305,18 @@ class Configurations(Base):
         self.post("config", 400, action="show", device="p1")
         self.post("config", 400, action="explode", device="s1")
         self.post("config", 400, action="restore", device="s2")
+
+
+class LabStart(Base):
+    def test_a_lab_is_handed_out_saved_and_reset_forgets_terminals(self):
+        self.client.post(reverse("lab_start", args=["sw-vlan"]), {"mode": "assisted"})
+        row = LearnerProfile.local().lab_attempts.get(slug="sw-vlan").topology
+        self.assertTrue(all("startup" in d for d in store.load(row).get("devices") if d["type"] == "switch"))
+        self.row = row
+        self.document = store.load(row)
+        switch_id = next(d["id"] for d in self.document["devices"] if d["type"] == "switch")
+        token = self.open(switch_id)
+        self.post("lab", action="reset")
+        self.row.refresh_from_db()
+        self.assertFalse(self.row.cli_sessions.exists())
+        self.post("cli", 410, action="run", session=token, lines=["enable"])

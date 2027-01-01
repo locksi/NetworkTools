@@ -171,7 +171,7 @@ def _exercise(row):
     if fault:
         return fault.open
     attempt = getattr(row, "lab_attempt", None)
-    return bool(attempt and attempt.mode == "independent" and not attempt.completed_at)
+    return bool(attempt and attempt.mode in ("independent", "timed") and not attempt.completed_at)
 
 
 def _state(row, document, runtime_state):
