@@ -444,5 +444,8 @@ A second, independent suite completes all 28 labs, the 198 module questions and 
 troubleshooting fault types without importing the application: see
 [e2e/independent/README.md](e2e/independent/README.md).
 
+The simulator workspace (arranging, panels, zoom, full screen) has its own checks:
+`python e2e/workspace_checks.py`.
+
 Before hosting this anywhere public, add authentication and set `DJANGO_SECRET_KEY`,
 `DJANGO_DEBUG=0` and `DJANGO_ALLOWED_HOSTS`, with a proper static file server.

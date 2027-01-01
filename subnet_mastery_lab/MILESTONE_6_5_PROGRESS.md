@@ -38,3 +38,32 @@ launch against `/opt/pw-browsers` fails here; set `CHROMIUM_PATH` or `PLAYWRIGHT
 - One test updated: the menu entry "Progress and Analytics" is now "Analytics > Progress".
 - Results: 385 tests pass; 32-step browser workflow (desktop) passes; 28 of 28 independent labs pass.
 - Still to do in Stage 5: the simulator toolbar still uses solid buttons throughout.
+
+Commits: stage 1 `cd5c465`, stages 2-3 `b9d00b5`.
+
+## Stage 4: dashboard — complete (`af846a7`)
+
+- First screen: Continue learning, Recommended today, mastery, reviews due, labs passed, modules, streak.
+- Charts drawn on the server from stored records: study activity (28 days), share of answers correct per
+  day, mastery by domain, lab completion, retention. Each has a table or direct values. A line needs two
+  study days; a single day is said in words.
+- Detailed tables moved to Performance. New learners get a welcome card with three starting actions.
+- Weekly study-day goal (migration `learning/0008`), set on Settings.
+- The acceptance script's last step now opens Performance for the module table.
+- Results: 389 tests; 32-step workflow (desktop) passes.
+
+## Stage 5: simulator workspace — complete
+
+- Top bar with name, save status and grouped tools (File, Edit, Connection, View, Simulation, Panels);
+  device library or lab instructions on the left, canvas, tabbed inspector (Properties, Status,
+  Shortcuts) on the right, events dock below. The three panel sizes are draggable, keyboard-adjustable
+  and remembered.
+- Align, distribute, optional auto-arrange (asks first, undoable), minimap, full screen, pinch and wheel
+  zoom about the pointer, redrawn device icons, port names inset from devices.
+- The engine is unchanged.
+- Decision: there is no separate "Analysis" toolbar group; the overlay checkboxes under the canvas and
+  the Status tab hold those functions.
+- Fixed: the lab panel printed the word "null" when a lab had no difficulty.
+- Results: 389 tests; 32-step workflow passes on desktop, tablet and mobile; independent labs 28/28,
+  academy 59/59, faults 14/14; `e2e/workspace_checks.py` 19/19.
+- Limitation: labels can still meet when devices are placed very close together.

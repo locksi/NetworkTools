@@ -12,7 +12,7 @@ const Sim = (() => {
   const NS = "http://www.w3.org/2000/svg";
   const copy = (value) => JSON.parse(JSON.stringify(value));
   const newId = () => "d" + Math.random().toString(36).slice(2, 10);
-  const listeners = { changed: [], network: [], render: [] };
+  const listeners = { changed: [], network: [], render: [], view: [] };
   const hooks = {};   // filled in by the switch, inspector and playback scripts
 
   const s = {
@@ -265,6 +265,7 @@ const Sim = (() => {
     s.view.y = py - (py - s.view.y) * (k / s.view.k);
     s.view.k = k;
     applyView();
+    listeners.view.forEach((fn) => fn());
   }
 
   function fit() {
@@ -278,6 +279,7 @@ const Sim = (() => {
     s.view.x = box.width / 2 - ((Math.max(...xs) + Math.min(...xs)) / 2) * s.view.k;
     s.view.y = box.height / 2 - ((Math.max(...ys) + Math.min(...ys)) / 2) * s.view.k;
     applyView();
+    listeners.view.forEach((fn) => fn());
   }
 
   // --- drawing ----------------------------------------------------------------
@@ -304,9 +306,11 @@ const Sim = (() => {
       group.append(svg("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: "wide-hit" }),
         svg("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: "wire" }));
       const along = (t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-      [[link.a[1], 0.27], [link.b[1], 0.73]].forEach(([port, t]) => {
+      const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const inset = Math.min(0.36, 74 / length);
+      [[link.a[1], inset], [link.b[1], 1 - inset]].forEach(([port, t]) => {
         const p = along(t);
-        group.append(svg("text", { x: p.x, y: p.y - 4, class: "port-label" }, port));
+        group.append(svg("text", { x: p.x, y: p.y + 3, class: "port-label" }, port));
       });
       if (status !== "up") {
         const mid = along(0.5);
@@ -440,28 +444,6 @@ const Sim = (() => {
     });
     return el("span", { class: "help-wrap" }, mark, tip);
   }
-
-  // The properties panel can be widened by dragging its edge or with the arrow keys.
-  const sizer = document.getElementById("sizer");
-  let width = Number(localStorage.getItem("props-width")) || 0;
-  const resize = (next) => {
-    width = Math.max(260, Math.min(640, next));
-    root.style.setProperty("--props-width", `${width}px`);
-    localStorage.setItem("props-width", width);
-    sizer.setAttribute("aria-valuenow", String(width));
-  };
-  if (width) resize(width);
-  sizer.addEventListener("pointerdown", (event) => {
-    sizer.setPointerCapture(event.pointerId);
-    const right = panel.getBoundingClientRect().right;
-    const move_ = (e) => resize(right - e.clientX);
-    sizer.addEventListener("pointermove", move_);
-    sizer.addEventListener("pointerup", () => sizer.removeEventListener("pointermove", move_), { once: true });
-  });
-  sizer.addEventListener("keydown", (event) => {
-    const step = { ArrowLeft: 30, ArrowRight: -30 }[event.key];
-    if (step) { event.preventDefault(); resize((width || panel.offsetWidth) + step); }
-  });
 
   let form = null;
   let formDirty = false;
@@ -665,7 +647,8 @@ const Sim = (() => {
     if (!drag) return;
     if (drag.kind === "pinch" && pointers.size === 2) {
       const next = gap();
-      zoom(next / drag.gap);
+      const [p, q] = [...pointers.values()];
+      zoom(next / drag.gap, { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
       drag.gap = next;
       return;
     }
@@ -687,6 +670,7 @@ const Sim = (() => {
       s.view.x = drag.origin.x + dx;
       s.view.y = drag.origin.y + dy;
       applyView();
+      listeners.view.forEach((fn) => fn());
     } else if (drag.kind === "band") {
       const to = toWorld(event.clientX, event.clientY);
       drag.box = { x: Math.min(to.x, drag.from.x), y: Math.min(to.y, drag.from.y),
@@ -847,24 +831,24 @@ const Sim = (() => {
 
   const phone = window.matchMedia("(max-width: 900px)");
   function showPanel(name, open) {
-    // On small screens devices, properties and lab are sheets: one at a time.
-    const sheets = ["devices", "props", "lab"];
-    const names = phone.matches && open ? (name === "events" ? [...sheets, name] : [...sheets]) : [name];
+    // Instructions and the device library share a column. On small screens they are sheets, as is
+    // the properties panel: one at a time.
+    const shared = phone.matches ? ["devices", "props", "lab"] : ["devices", "lab"];
+    const names = open && shared.includes(name) ? shared : [name];
     names.forEach((n) => {
-      if (phone.matches && n === "events" && name !== "events") return;
-      const on = n === name ? open : false;
+      const on = n === name && open;
       root.querySelector(`[data-panel="${n}"]`)?.setAttribute("aria-pressed", String(on));
       root.classList.toggle(`hide-${n}`, !on);
     });
   }
 
   if (phone.matches) ["devices", "props", "events", "lab"].forEach((n) => showPanel(n, false));
-  if (phone.matches && config.lab) showPanel("lab", true);
+  showPanel(config.lab ? "lab" : "devices", !phone.matches || Boolean(config.lab));
   window.addEventListener("DOMContentLoaded", () => refresh().then(fit));
 
   return {
     s, config, commands, listeners, post, queue, apply, flush, save, message, device, types, el, button, table,
     setState, markSaved, render, showPanel, phone, svg, fit, dirty, hooks, searchable, help, stateOf, stateDot,
-    peerOf, remove, duplicate,
+    peerOf, remove, duplicate, select, applyView, canvas,
   };
 })();

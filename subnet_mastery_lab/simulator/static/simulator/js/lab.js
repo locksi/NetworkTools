@@ -93,7 +93,7 @@
       parts.push(again);
     }
     if (lab.worked.length) parts.push(el("h3", { text: "Worked explanation" }), ...lab.worked.map((t) => el("p", { text: t })));
-    panel.replaceChildren(...parts);
+    panel.replaceChildren(...parts.filter(Boolean));
   }
   draw(false);
 })();

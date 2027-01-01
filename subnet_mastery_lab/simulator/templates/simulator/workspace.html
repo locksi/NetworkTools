@@ -1,5 +1,5 @@
 {% extends "learning/base.html" %}
-{% load static %}
+{% load static shell %}
 {% block title %}{{ topology.name }} · Network Mastery Lab{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'simulator/css/sim.css' %}">{% endblock %}
 {% block body_class %}wide{% endblock %}
@@ -7,98 +7,146 @@
 {% block content %}
 {% csrf_token %}
 <svg width="0" height="0" class="icon-defs" aria-hidden="true">
-  <symbol id="icon-pc" viewBox="0 0 48 48"><rect x="6" y="8" width="36" height="24" rx="3"/><path d="M18 40h12M24 32v8" fill="none"/></symbol>
-  <symbol id="icon-laptop" viewBox="0 0 48 48"><rect x="11" y="10" width="26" height="20" rx="2"/><path d="M5 37h38l-4-6H9z"/></symbol>
-  <symbol id="icon-server" viewBox="0 0 48 48"><rect x="11" y="5" width="26" height="38" rx="3"/><path d="M16 13h16M16 21h16" fill="none"/><circle cx="18" cy="34" r="2"/></symbol>
-  <symbol id="icon-switch" viewBox="0 0 48 48"><rect x="3" y="15" width="42" height="18" rx="4"/><path d="M11 21h14m-4-3 4 3-4 3M37 28H23m4-3-4 3 4 3" fill="none"/></symbol>
-  <symbol id="icon-l3switch" viewBox="0 0 48 48"><rect x="4" y="8" width="40" height="32" rx="4"/><path d="M12 17h14m-4-3 4 3-4 3M36 31H22m4-3-4 3 4 3" fill="none"/><path d="M30 13v10h8M18 35V25h-8" fill="none"/></symbol>
-  <symbol id="icon-router" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="M24 9v11m-4-4 4 4 4-4M24 39V28m-4 4 4-4 4 4M9 24h11m-4-4-4 4M39 24H28m4-4 4 4-4 4" fill="none"/></symbol>
+  <symbol id="icon-pc" viewBox="0 0 48 48"><rect x="6" y="7" width="36" height="26" rx="3"/><path class="detail" d="M10 11h28v18H10z"/><path class="line" d="M19 41h10M24 33v8M15 41h18"/></symbol>
+  <symbol id="icon-laptop" viewBox="0 0 48 48"><rect x="10" y="9" width="28" height="21" rx="2.5"/><path class="detail" d="M13.5 12.500h21v14h-21z"/><path d="M4 35h40l-2.500 4.500h-35z"/><path class="line" d="M20 35h8"/></symbol>
+  <symbol id="icon-server" viewBox="0 0 48 48"><rect x="11" y="5" width="26" height="38" rx="3"/><path class="line" d="M11 17.500h26M11 30h26M16 11h10M16 23.500h10M16 36h10"/><circle class="dotmark" cx="31.500" cy="11" r="1.800"/><circle class="dotmark" cx="31.500" cy="23.500" r="1.800"/><circle class="dotmark" cx="31.500" cy="36" r="1.800"/></symbol>
+  <symbol id="icon-switch" viewBox="0 0 48 48"><rect x="3" y="13" width="42" height="22" rx="4"/><path class="line" d="M10 20.500h17m-4.500-4 4.500 4-4.500 4M38 28H21m4.500-4-4.500 4 4.500 4"/></symbol>
+  <symbol id="icon-l3switch" viewBox="0 0 48 48"><rect x="4" y="6" width="40" height="36" rx="5"/><path class="line" d="M11 17h15m-4-4 4 4-4 4M37 31H22m4-4-4 4 4 4M31 12v9h7m-3-3 3 3-3 3M17 36v-9h-7m3-3-3 3 3 3"/></symbol>
+  <symbol id="icon-router" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><path class="line" d="M24 8.500v11.500m-4.500-4.500L24 20l4.500-4.500M24 39.500V28m-4.500 4.500L24 28l4.500 4.500M8.500 24H20m-11.500 0 4.500-4.500M8.500 24l4.500 4.500M28 24h11.500m-11.500 0 4.500-4.500M28 24l4.500 4.500"/></symbol>
 </svg>
-<div class="sim" id="sim">
-  <div class="sim-title">
-    <h1>{{ topology.name }}</h1>
-    <span id="save-state" role="status">Saved</span>
+<div class="sim{% if panel %} has-lab{% endif %}" id="sim">
+  <div class="sim-bar">
+    <div class="sim-title">
+      <h1>{{ topology.name }}</h1>
+      <span id="save-state" role="status">Saved</span>
+    </div>
+    <div class="toolbar" role="toolbar" aria-label="Topology and simulation">
+      <div class="tools" role="group" aria-label="File">
+        <a class="tool" href="{% url 'simulator' %}" title="New network">{% icon "file-plus" %}<span class="label">New</span></a>
+        <a class="tool" href="{% url 'simulator' %}" title="Open a saved network">{% icon "folder-open" %}<span class="label">Open</span></a>
+        <button type="button" class="tool" data-cmd="save" title="Save (Ctrl+S)">{% icon "save" %}<span class="label">Save</span></button>
+        <button type="button" class="tool" data-cmd="saveas" title="Save a copy under a new name">{% icon "save-all" %}<span class="label">Save as</span></button>
+      </div>
+      <div class="tools" role="group" aria-label="Edit">
+        <button type="button" class="tool" data-cmd="undo" title="Undo (Ctrl+Z)">{% icon "undo-2" %}<span class="label">Undo</span></button>
+        <button type="button" class="tool" data-cmd="redo" title="Redo (Ctrl+Y)">{% icon "redo-2" %}<span class="label">Redo</span></button>
+        <button type="button" class="tool" data-cmd="multi" aria-pressed="false" title="Select several devices; drag on empty canvas to box-select">{% icon "square-dashed-mouse-pointer" %}<span class="label">Multi-select</span></button>
+        <details class="menu"><summary class="tool" title="Align, distribute or arrange devices">{% icon "layers" %}<span class="label">Arrange</span></summary>
+          <div class="menu-items">
+            <button type="button" data-cmd="align-left" data-needs="2">{% icon "align-start-vertical" %}Align left</button>
+            <button type="button" data-cmd="align-centre" data-needs="2">{% icon "align-center-vertical" %}Align centres</button>
+            <button type="button" data-cmd="align-top" data-needs="2">{% icon "align-start-horizontal" %}Align top</button>
+            <button type="button" data-cmd="align-middle" data-needs="2">{% icon "align-center-horizontal" %}Align middles</button>
+            <button type="button" data-cmd="spread-x" data-needs="3">{% icon "align-horizontal-distribute-center" %}Space evenly across</button>
+            <button type="button" data-cmd="spread-y" data-needs="3">{% icon "align-vertical-distribute-center" %}Space evenly down</button>
+            <button type="button" data-cmd="arrange">{% icon "wand-sparkles" %}Auto-arrange all</button>
+          </div>
+        </details>
+      </div>
+      <div class="tools" role="group" aria-label="Connection">
+        <button type="button" class="tool" data-cmd="connect" aria-pressed="false" title="Cable two devices (C with a device focused)">{% icon "cable" %}<span class="label">Connect</span></button>
+      </div>
+      <div class="tools" role="group" aria-label="View">
+        <button type="button" class="tool" data-cmd="zoomin" aria-label="Zoom in" title="Zoom in">{% icon "zoom-in" %}</button>
+        <button type="button" class="tool" data-cmd="zoomout" aria-label="Zoom out" title="Zoom out">{% icon "zoom-out" %}</button>
+        <button type="button" class="tool" data-cmd="fit" title="Fit the network to the screen">{% icon "maximize" %}<span class="label">Fit</span></button>
+        <button type="button" class="tool" data-cmd="grid" aria-pressed="true" title="Snap to grid">{% icon "grid-3x3" %}<span class="label">Grid snap</span></button>
+        <button type="button" class="tool" data-cmd="minimap" aria-pressed="false" title="Overview map">{% icon "map" %}<span class="label">Minimap</span></button>
+        <button type="button" class="tool" data-cmd="fullscreen" aria-pressed="false" title="Full screen">{% icon "maximize-2" %}<span class="label">Full screen</span></button>
+      </div>
+      <div class="tools" role="group" aria-label="Simulation">
+        <button type="button" class="tool" data-cmd="start" title="Run the ping set up below">{% icon "play" %}<span class="label">Start</span></button>
+        <button type="button" class="tool" data-cmd="step" title="One event forward">{% icon "step-forward" %}<span class="label">Step</span></button>
+        <button type="button" class="tool" data-cmd="pause" title="Pause or resume playback">{% icon "pause" %}<span class="label">Pause</span></button>
+        <button type="button" class="tool" data-cmd="resetsim" title="Clear learned tables and events">{% icon "rotate-ccw" %}<span class="label">Reset simulation</span></button>
+        <button type="button" class="tool" data-cmd="converge" title="Let 30 simulated seconds pass so Spanning Tree can finish">{% icon "clock" %}<span class="label">Converge STP</span></button>
+        <button type="button" class="tool" data-cmd="bpdus" title="Watch the Spanning Tree messages">{% icon "radio" %}<span class="label">BPDUs</span></button>
+      </div>
+      <div class="tools" role="group" aria-label="Panels">
+        {% if panel %}<button type="button" class="tool" data-panel="lab" aria-pressed="true" title="Show or hide the instructions">{% icon "book-open" %}<span class="label">Lab</span></button>{% endif %}
+        <button type="button" class="tool" data-panel="devices" aria-pressed="true" title="Show or hide the device library">{% icon "monitor" %}<span class="label">Devices</span></button>
+        <button type="button" class="tool" data-panel="props" aria-pressed="true" title="Show or hide the properties panel">{% icon "panel-right" %}<span class="label">Properties</span></button>
+        <button type="button" class="tool" data-panel="events" aria-pressed="true" title="Show or hide the events panel">{% icon "panel-bottom" %}<span class="label">Events</span></button>
+      </div>
+    </div>
   </div>
-  <div class="toolbar" role="toolbar" aria-label="Topology and simulation">
-    <a class="tool" href="{% url 'simulator' %}">New</a>
-    <a class="tool" href="{% url 'simulator' %}">Open</a>
-    <button type="button" data-cmd="save">Save</button>
-    <button type="button" data-cmd="saveas">Save as</button>
-    <span class="sep"></span>
-    <button type="button" data-cmd="undo">Undo</button>
-    <button type="button" data-cmd="redo">Redo</button>
-    <button type="button" data-cmd="connect" aria-pressed="false">Connect</button>
-    <button type="button" data-cmd="multi" aria-pressed="false">Multi-select</button>
-    <span class="sep"></span>
-    <button type="button" data-cmd="zoomin" aria-label="Zoom in">＋</button>
-    <button type="button" data-cmd="zoomout" aria-label="Zoom out">－</button>
-    <button type="button" data-cmd="fit">Fit</button>
-    <button type="button" data-cmd="grid" aria-pressed="true">Grid snap</button>
-    <span class="sep"></span>
-    <button type="button" data-cmd="start">Start</button>
-    <button type="button" data-cmd="step">Step</button>
-    <button type="button" data-cmd="pause">Pause</button>
-    <button type="button" data-cmd="resetsim">Reset simulation</button>
-    <button type="button" data-cmd="converge" title="Let 30 simulated seconds pass so Spanning Tree can finish">Converge STP</button>
-    <button type="button" data-cmd="bpdus">BPDUs</button>
-    <span class="sep"></span>
-    <button type="button" data-panel="devices" aria-pressed="true">Devices</button>
-    <button type="button" data-panel="props" aria-pressed="true">Properties</button>
-    <button type="button" data-panel="events" aria-pressed="true">Events</button>
-    {% if panel %}<button type="button" data-panel="lab" aria-pressed="true">Lab</button>{% endif %}
-  </div>
-  <div class="overlaybar"><fieldset id="overlays"><legend class="sr">Visualisation overlays</legend></fieldset><ul id="overlay-key" aria-label="Overlay key"></ul></div>
   <p id="sim-message" class="notice" role="alert" hidden></p>
-  {% if panel %}<section class="panel lab" data-area="lab" aria-label="Lab"></section>{% endif %}
-  <aside class="panel devices" data-area="devices" aria-label="Device palette">
-    <h2>Devices</h2>
-    <label class="search">Search <input type="search" id="search" autocomplete="off"></label>
-    {% regroup device_types by category as groups %}
-    {% for group in groups %}<div class="group"><h3>{{ group.grouper }}</h3>
-      {% for d in group.list %}<button type="button" class="palette" data-type="{{ d.code }}"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#icon-{{ d.code }}"/></svg>{{ d.label }}</button>{% endfor %}
-    </div>{% endfor %}
-    <p class="muted">Drag onto the canvas, or choose a device and then tap the canvas. With the keyboard, Enter adds it.</p>
-  </aside>
-  <div class="canvas-wrap">
-    <svg id="canvas" tabindex="0" aria-label="Network topology canvas">
-      <defs><pattern id="gridpattern" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" class="gridline"/></pattern></defs>
-      <g id="view"><rect id="grid" x="-6000" y="-6000" width="12000" height="12000" fill="url(#gridpattern)"/><g id="links"></g><g id="nodes"></g><g id="packets"></g><rect id="band" class="band" hidden/></g>
-    </svg>
-    <p class="legend"><span class="key up">● up</span> <span class="key down">✕ down</span> <span class="key none">◌ no cable</span> <span class="key warning">! warning</span></p>
-    <p id="hint-line" class="muted" role="status"></p>
+  <div class="sim-main">
+    <div class="side left">
+      {% if panel %}<section class="panel lab" data-area="lab" aria-label="Lab"></section>{% endif %}
+      <aside class="panel devices" data-area="devices" aria-label="Device palette">
+        <h2>Devices</h2>
+        <label class="search">Search <input type="search" id="search" autocomplete="off"></label>
+        {% regroup device_types by category as groups %}
+        {% for group in groups %}<details class="group" open><summary><h3>{{ group.grouper }}</h3></summary>
+          {% for d in group.list %}<button type="button" class="palette" data-type="{{ d.code }}"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#icon-{{ d.code }}"/></svg>{{ d.label }}</button>{% endfor %}
+        </details>{% endfor %}
+        <p class="muted">Drag onto the canvas, or choose a device and then tap the canvas. With the keyboard, Enter adds it. To cable devices, use Connect in the toolbar.</p>
+      </aside>
+    </div>
+    <div class="splitter" data-resize="left" role="separator" aria-orientation="vertical" aria-label="Resize the left panel" tabindex="0"></div>
+    <div class="stage">
+      <div class="canvas-wrap">
+        <svg id="canvas" tabindex="0" aria-label="Network topology canvas">
+          <defs><pattern id="gridpattern" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" class="gridline"/></pattern></defs>
+          <g id="view"><rect id="grid" x="-6000" y="-6000" width="12000" height="12000" fill="url(#gridpattern)"/><g id="links"></g><g id="nodes"></g><g id="packets"></g><rect id="band" class="band" hidden/></g>
+        </svg>
+        <p id="hint-line" class="muted" role="status"></p>
+        <svg id="minimap" aria-label="Overview map: click to centre the view there" role="img" hidden></svg>
+      </div>
+      <div class="overlaybar"><fieldset id="overlays"><legend class="sr">Visualisation overlays</legend></fieldset><ul id="overlay-key" aria-label="Overlay key"></ul>
+        <p class="legend"><span class="key up">● up</span> <span class="key down">✕ down</span> <span class="key none">◌ no cable</span> <span class="key warning">! warning</span></p></div>
+    </div>
+    <div class="splitter" id="sizer" data-resize="props" role="separator" aria-orientation="vertical" aria-label="Resize the properties panel" tabindex="0"></div>
+    <div class="side right propwrap">
+      <div class="side-tabs" role="tablist" aria-label="Inspector">
+        <button type="button" role="tab" id="tab-props" aria-selected="true" data-side="props">Properties</button>
+        <button type="button" role="tab" id="tab-status" aria-selected="false" data-side="status" tabindex="-1">Status</button>
+        <button type="button" role="tab" id="tab-help" aria-selected="false" data-side="help" tabindex="-1">Shortcuts</button>
+      </div>
+      <aside class="panel props" data-area="props" aria-label="Properties"></aside>
+      <section class="panel" id="side-status" aria-label="Network status" hidden></section>
+      <section class="panel" id="side-help" aria-label="Shortcuts" hidden>
+        <h2>Shortcuts</h2>
+        <table><tbody>{% include "learning/_simulator_keys.html" %}</tbody></table>
+        <p class="muted">Mouse wheel or pinch zooms at the pointer; drag empty canvas to pan; <kbd>Shift</kbd>+drag selects a box.</p>
+        <p><a href="{% url 'help' %}">All help</a></p>
+      </section>
+    </div>
   </div>
-  <div class="propwrap"><div id="sizer" role="separator" aria-orientation="vertical" aria-label="Resize the properties panel" aria-valuemin="260" aria-valuemax="640" aria-valuenow="368" tabindex="0"></div>
-  <aside class="panel props" data-area="props" aria-label="Properties"></aside></div>
+  <div class="splitter row-splitter" data-resize="dock" role="separator" aria-orientation="horizontal" aria-label="Resize the events panel" tabindex="0"></div>
   <section class="panel events" data-area="events" aria-label="Simulation">
-    <form id="ping-form" class="row" autocomplete="off">
-      <label>Source <select id="ping-source"></select></label>
-      <label>Interface <select id="ping-iface"></select></label>
-      <label>Destination IPv4 <input type="text" id="ping-destination" list="addresses" spellcheck="false" maxlength="15"></label><datalist id="addresses"></datalist>
-      <label>Requests <select id="ping-count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
-      <button type="submit">Run ping</button>
-      <button type="button" data-cmd="stepping" class="ghost">Step through ping</button>
-    </form>
-    <div class="row playback">
-      <button type="button" data-cmd="restart" class="ghost">Restart</button>
-      <button type="button" data-cmd="back" class="ghost">Back</button>
-      <button type="button" data-cmd="step" class="ghost">Step forward</button>
-      <button type="button" data-cmd="pause" class="ghost" id="pause">Pause</button>
-      <label>Speed <input type="range" id="speed" min="1" max="5" value="2"></label>
-      <button type="button" data-cmd="tick" class="ghost">Advance clock 5 min</button>
-      <label>Jump to event <input type="number" id="jump" min="0" max="0" value="0"></label>
-      <span id="counter" role="status"></span>
+    <div class="sim-controls">
+      <form id="ping-form" class="row" autocomplete="off">
+        <label>Source <select id="ping-source"></select></label>
+        <label>Interface <select id="ping-iface"></select></label>
+        <label>Destination IPv4 <input type="text" id="ping-destination" list="addresses" spellcheck="false" maxlength="15"></label><datalist id="addresses"></datalist>
+        <label>Requests <select id="ping-count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+        <button type="submit">Run ping</button>
+        <button type="button" data-cmd="stepping" class="ghost">Step through ping</button>
+      </form>
+      <div class="row playback">
+        <button type="button" data-cmd="restart" class="ghost">{% icon "skip-back" %}Restart</button>
+        <button type="button" data-cmd="back" class="ghost">{% icon "step-back" %}Back</button>
+        <button type="button" data-cmd="step" class="ghost">{% icon "step-forward" %}Step forward</button>
+        <button type="button" data-cmd="pause" class="ghost" id="pause">Pause</button>
+        <label>Speed <input type="range" id="speed" min="1" max="5" value="2"></label>
+        <button type="button" data-cmd="tick" class="ghost">Advance clock 5 min</button>
+        <label>Jump to event <input type="number" id="jump" min="0" max="0" value="0"></label>
+        <span id="counter" role="status"></span>
+      </div>
     </div>
     <div id="results" aria-live="polite"></div>
     <div class="trace"><ol id="log" aria-label="Simulation events"></ol><div id="detail" aria-live="polite"></div></div>
   </section>
+  <dialog id="port-dialog" aria-labelledby="port-title">
+    <form method="dialog">
+      <h2 id="port-title">Choose an interface</h2>
+      <label>Interface <select id="port-select"></select></label>
+      <div class="row"><button value="ok">Use this interface</button><button value="cancel" class="ghost">Cancel</button></div>
+    </form>
+  </dialog>
 </div>
-<dialog id="port-dialog" aria-labelledby="port-title">
-  <form method="dialog">
-    <h2 id="port-title">Choose an interface</h2>
-    <label>Interface <select id="port-select"></select></label>
-    <div class="row"><button value="ok">Use this interface</button><button value="cancel" class="ghost">Cancel</button></div>
-  </form>
-</dialog>
 {{ config|json_script:"sim-config" }}
 <script src="{% static 'simulator/js/sim.js' %}"></script>
 <script src="{% static 'simulator/js/switch.js' %}"></script>
@@ -106,4 +154,5 @@
 <script src="{% static 'simulator/js/inspector.js' %}"></script>
 <script src="{% static 'simulator/js/play.js' %}"></script>
 <script src="{% static 'simulator/js/lab.js' %}"></script>
+<script src="{% static 'simulator/js/workbench.js' %}"></script>
 {% endblock %}

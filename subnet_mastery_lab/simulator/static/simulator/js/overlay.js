@@ -46,7 +46,9 @@
         [link.a, link.b].forEach(([id, port], end) => {
           const p = state.stp[id]?.ports[port];
           if (!p || p.role === "edge") return;
-          const t = end ? 0.82 : 0.18;
+          const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+          const inset = Math.min(0.2, 40 / length);
+          const t = end ? 1 - inset : inset;
           const short = p.state === "forwarding" || p.role === "blocked"
             ? { root: "R", designated: "D", blocked: "B" }[p.role] : p.state === "listening" ? "LIS" : p.state === "learning" ? "LRN" : "BLK";
           const x = a.x + (b.x - a.x) * t;
