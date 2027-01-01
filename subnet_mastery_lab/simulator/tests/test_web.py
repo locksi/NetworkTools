@@ -8,9 +8,10 @@ from django.urls import reverse
 
 from learning.models import ConceptReviewSchedule, LearnerProfile, QuestionAttempt
 from learning.services import progress_tracker as tracker
+from simulator import views
 from simulator.models import (NetworkDevice, NetworkLabAttempt, NetworkLink, NetworkTopology, SimulationRun,
                               StaticRoute)
-from simulator.services import lab_runs, labs, store, topology
+from simulator.services import catalogue, lab_runs, labs, store, topology
 
 from .builders import build, find, host, interface, switch, two_routers
 from learning.tests.schema import restore_latest
@@ -136,7 +137,8 @@ class Simulation(Base):
             self.assertEqual(self.client.post(url, body, content_type="application/json").status_code, 400)
         self.assertEqual(post(self.client, "ping", row, {"document": "x"}).status_code, 400)
         self.assertEqual(post(self.client, "analyse", row, {"document": {"devices": [{"id": "a"}]}}).status_code, 400)
-        self.assertEqual(self.client.post(url, "x" * 800_000, content_type="application/json").status_code, 413)
+        self.assertEqual(self.client.post(url, "x" * (views.MAX_BODY + 1), content_type="application/json")
+                         .status_code, 413)
         self.assertEqual(self.client.get(url).status_code, 405)
         self.assertEqual(Client(enforce_csrf_checks=True).post(url, "{}", content_type="application/json")
                          .status_code, 403)
@@ -245,7 +247,7 @@ class Labs(Base):
         self.call(attempt, "hint")
         store.save(attempt.topology, document)
         reply = self.call(attempt, "reset")
-        self.assertEqual(reply["document"], lab_runs.built(attempt)["start"])
+        self.assertEqual(reply["document"], lab_runs.handed_out(catalogue.ALL_LABS[attempt.slug], attempt.seed))
         self.assertEqual(reply["lab"]["hints"][:1], lab_runs.built(attempt)["hints"][:1])
         self.call(attempt, "check", document=document, answers=answers)
         fresh = self.start("static")

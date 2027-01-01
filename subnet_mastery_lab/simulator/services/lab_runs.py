@@ -11,7 +11,7 @@ from learning.services import kinds
 from learning.services import spaced_repetition as spacing
 
 from ..models import NetworkLabAttempt, NetworkLabSubmission, NetworkTopology
-from . import catalogue, grading, store, topology
+from . import catalogue, configuration, grading, store, topology
 from .devices import DEVICE_TYPES
 
 Mode = NetworkLabAttempt.Mode
@@ -19,6 +19,12 @@ Mode = NetworkLabAttempt.Mode
 
 def built(attempt):
     return catalogue.ALL_LABS[attempt.slug].build(attempt.seed)
+
+
+def handed_out(lab, seed):
+    """The starting network, with the configuration on each router and switch already saved, so that a
+    reload returns to where the exercise began."""
+    return configuration.saved_everywhere(lab.build(seed)["start"])
 
 
 def open_attempt(learner, slug):
@@ -36,7 +42,7 @@ def start(learner, slug, mode, seed=None):
         while seed in used:
             seed = random.randrange(1, 100_000)
     lab = catalogue.ALL_LABS[slug]
-    row = store.create(learner, lab.title, lab.build(seed)["start"], lab.summary, NetworkTopology.Kind.LAB)
+    row = store.create(learner, lab.title, handed_out(lab, seed), lab.summary, NetworkTopology.Kind.LAB)
     return NetworkLabAttempt.objects.create(
         learner=learner, slug=slug, seed=seed, topology=row,
         mode=mode if mode in Mode.values else Mode.GUIDED)
@@ -102,8 +108,10 @@ def explain(attempt, text):
 
 @transaction.atomic
 def reset(attempt):
-    store.save(attempt.topology, built(attempt)["start"])
+    store.save(attempt.topology, handed_out(catalogue.ALL_LABS[attempt.slug], attempt.seed))
     attempt.topology.runs.all().delete()
+    attempt.topology.cli_sessions.all().delete()
+    attempt.topology.archives.all().delete()
     NetworkTopology.objects.filter(pk=attempt.topology_id).update(runtime={})
 
 
@@ -112,8 +120,8 @@ def preview(attempt, document):
 
     Nothing is recorded as a check, questions are left out and no reasons are given.
     """
-    if attempt.mode != Mode.GUIDED or attempt.completed_at:
-        raise topology.TopologyError("The live checklist is for guided labs that are not yet passed.")
+    if attempt.mode not in (Mode.GUIDED, Mode.ASSISTED) or attempt.completed_at:
+        raise topology.TopologyError("The live checklist is for guided and assisted labs that are not yet passed.")
     if not attempt.live_checked:
         attempt.live_checked = True
         attempt.save(update_fields=["live_checked"])
@@ -175,7 +183,8 @@ def state(attempt):
         "minutes": minutes(content),
         "devices": [{"name": d["name"], "type": DEVICE_TYPES[d["type"]].label} for d in content["start"]["devices"]],
         "cables": len(content["start"]["links"]),
-        "live_allowed": guided and not attempt.completed_at, "live_used": attempt.live_checked,
+        "live_allowed": attempt.mode in (Mode.GUIDED, Mode.ASSISTED) and not attempt.completed_at,
+        "live_used": attempt.live_checked,
         "summary": summary(attempt) if attempt.completed_at else None,
         "can_reveal": guided and not attempt.completed_at and not attempt.solution_viewed,
         "worked": content["explanation"] if released else [],

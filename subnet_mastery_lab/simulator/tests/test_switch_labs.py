@@ -98,7 +98,7 @@ class Runs(TestCase):
     def test_a_switching_lab_is_stored_graded_and_schedules_review(self):
         attempt = lab_runs.start(self.learner, "sw-trunk", "independent", seed=4)
         content = lab_runs.built(attempt)
-        self.assertEqual(store.load(attempt.topology), content["start"])
+        self.assertEqual(store.load(attempt.topology), lab_runs.handed_out(ALL_LABS[attempt.slug], attempt.seed))
         submission, _ = lab_runs.verify(attempt, content["solution"], {})
         self.assertTrue(submission.passed)
         attempt.refresh_from_db()
@@ -110,7 +110,7 @@ class Runs(TestCase):
         content = lab_runs.built(attempt)
         store.save(attempt.topology, content["solution"])
         lab_runs.reset(attempt)
-        self.assertEqual(store.load(attempt.topology), content["start"])
+        self.assertEqual(store.load(attempt.topology), lab_runs.handed_out(ALL_LABS[attempt.slug], attempt.seed))
 
     def test_lab_page_lists_all_and_starts_one(self):
         page = self.client.get("/simulator/labs/")

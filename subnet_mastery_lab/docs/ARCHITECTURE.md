@@ -170,3 +170,52 @@ command-line-only exercise the server works from the **stored** document: it acc
 browser, and cabling where the exercise includes it, and refuses any other difference with `403`. Commands
 change and store the document on the server, one revision at a time. Explanations are withheld in independent
 and timed work.
+
+## 5. Command lines: `simulator/cli/`
+
+| Module | Does |
+|---|---|
+| `registry.py` | profiles, modes and the `Command` records; `@command(...)` registers a handler |
+| `grammar.py` | matches a line against the registered patterns; `?` and Tab |
+| `args.py` | argument types (`address`, `mask`, `vlan_id`, `interface`, `interface_range`, ...) that say why a value is wrong |
+| `names.py` | interface names and hostnames per profile |
+| `session.py` | what one terminal remembers |
+| `executor.py` | runs lines; `Context` is all a handler can use; `Refused` is how it declines |
+| `outcomes.py` | classifies mistakes: slips, recall, concepts |
+| `consoles.py` | stored sessions, command records, configuration archive (the only part that uses the database) |
+| `ios/`, `windows.py`, `linux.py` | the profiles: commands, wording, prompts |
+| `ios/render.py` | the running configuration as text, and comparison of two configurations |
+
+A command is declared with everything known about it, and the reference, the lessons and the questions use that:
+
+```python
+@ios("switchport.access.vlan", "switchport access vlan <vlan>", no="switchport access vlan", modes=(IF, RANGE),
+     devices=SWITCHES, group="Switching", args={"vlan": args.vlan_id("VLAN ID of the VLAN when this port is in access mode")},
+     words={"switchport": "Set switching mode characteristics", "access": "Set access mode characteristics"},
+     summary="Put the port in a VLAN", details="…", objective="…",
+     examples=[("switchport access vlan 10", "…")], mistakes=[("…", "…")],
+     verify=["show vlan brief"], topics=("cli09",), lab="cli-access-ports", explain=describe_ports)
+def access_vlan(ctx, a):
+    for name in ctx.session.targets:
+        ctx.port(name)["vlan"] = 1 if a.negated else a["vlan"]
+    ctx.change(links=True)
+```
+
+- Patterns: words are keywords, `<name>` an argument, `[...]` optional, `{a|b}` a choice. `a["vlan"]`, `a.get("vlan")`,
+  `a.has("brief")` (a keyword was typed) and `a.negated` (the `no` form) read the match. Two commands may not claim the
+  same line in the same mode; the registry refuses to start if they do, or if a pattern has no argument type.
+- A handler changes `ctx.device` (one device of the document) and calls `ctx.change()`, with `links=True` when an
+  interface may go up or down. The executor validates the result with `topology.revise` and undoes the line completely
+  when the handler raises `Refused` or the result is invalid. Handlers never touch another device.
+- It reads the network through `ctx.net` (a `Network`) and `ctx.state` (learned tables), and prints with
+  `ctx.print(...)`; `ctx.log(...)` is an asynchronous console message, `ctx.note(...)` the simulator speaking.
+- Traffic: `result, ctx.state = simulation.ping(ctx.document, ctx.state, ctx.device["id"], destination, …)`, then
+  `ctx.play(title, destination, result)` hands the packets to the event list and the animation.
+- A `show` command prints what the engine says now. It never assumes, estimates or remembers a result.
+- `kind` is `config`, `show`, `exec` or `session`; `checks=True` marks commands that verify work.
+- `explain` is an optional `(ctx, match) -> [sentence]` about this device after the command ran.
+- `topics` are learning module codes (`cli01`..`cli22`), `lab` is the slug of a practical laboratory.
+
+**A new vendor** is a new module that calls `registry.add_profile`, registers commands with `profile="…"`, and puts an
+`executor.Shell` subclass for its prompts, error messages and extras in `executor.SHELLS`. A device type says which
+profile it has (`DeviceType.shell`). The engine, the document, sessions, reference and grading stay as they are.
