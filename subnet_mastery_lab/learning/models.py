@@ -15,6 +15,7 @@ class LearnerProfile(models.Model):
 
     name = models.CharField(max_length=80, default="Learner")
     track = models.CharField(max_length=12, choices=Track.choices, default=Track.COMBINED)
+    weekly_goal = models.PositiveSmallIntegerField(default=3)   # study days a week the learner aims for
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE
     )

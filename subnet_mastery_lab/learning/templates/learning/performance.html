@@ -2,4 +2,128 @@
 {% block title %}Performance · Network Mastery Lab{% endblock %}
 {% block content %}
 <h1>Performance</h1>
+<p class="muted">The detailed records behind the dashboard. Nothing here is estimated.</p>
+<div class="stats">
+  <div class="stat"><span>Current level</span><strong>{{ level }}</strong></div>
+  <div class="stat"><span>Diagnostic score</span><strong>{% if diagnostic %}{{ diagnostic.score }} / {{ diagnostic.total }}{% else %}—{% endif %}</strong>
+    {% if first_diagnostic %}<small>first attempt: {{ first_diagnostic.score }} / {{ first_diagnostic.total }}</small>{% endif %}</div>
+  <div class="stat"><span>Questions attempted</span><strong>{{ overall.attempted }}</strong><small>all scored answers</small></div>
+  <div class="stat"><span>Correct / incorrect</span><strong>{{ overall.correct }} / {{ overall.incorrect }}</strong></div>
+  <div class="stat"><span>Practice accuracy</span><strong>{% if overall.attempted %}{{ overall.accuracy }}%{% else %}—{% endif %}</strong>
+    <small>{% if overall.attempted %}independent: {{ overall.independent_accuracy }}%{% endif %}</small></div>
+  <div class="stat"><span>Independent / assisted</span><strong>{{ overall.unassisted }} / {{ overall.assisted }}</strong>
+    <small>correct: {{ overall.independent }} independent, {{ overall.assisted_correct }} assisted</small></div>
+  <div class="stat"><span>Average solving time</span><strong>{% if average_seconds is not None %}{{ average_seconds }} s{% else %}—{% endif %}</strong></div>
+  <div class="stat"><span>Time on questions</span><strong>{{ study_minutes }} min</strong></div>
+  <div class="stat"><span>Learning streak</span><strong>{{ streak }} day{{ streak|pluralize }}</strong></div>
+  <div class="stat"><span>Topics mastered</span><strong>{{ mastered }} / {{ topic_count }}</strong><small>mastery readiness</small></div>
+  <div class="stat"><span>Marked unsure</span><strong>{{ unsure }}</strong><small>includes “I don't know”</small></div>
+  <div class="stat"><span>Reviews due</span><strong>{{ reviews.count }}</strong><small>{{ reviews.overdue }} overdue</small></div>
+</div>
+
+<section class="card" id="module-progress">
+  <h2>Progress by module</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Module</th><th>Mastery</th><th>Unaided accuracy</th><th>Avg time</th><th>In a row</th><th>Hints</th><th>Practical</th><th>Retention</th><th>Review due</th></tr></thead>
+      <tbody>{% for m in network.modules %}<tr>
+        <th scope="row"><a href="{% url 'module' m.code %}">{{ m.number }}. {{ m.title }}</a></th>
+        <td>{{ m.label }}{% if m.recurring %}<br><small class="muted">recurring: {{ m.recurring.0.0 }}</small>{% endif %}</td>
+        <td>{% if m.attempted %}{{ m.accuracy }}%{% else %}—{% endif %}</td>
+        <td>{% if m.seconds != None %}{{ m.seconds }} s{% else %}—{% endif %}</td>
+        <td>{{ m.streak }}</td><td>{{ m.hints }}</td>
+        <td>{% if m.practical.total %}{{ m.practical.passed }}/{{ m.practical.total }} ({{ m.practical.independent }} unaided){% else %}—{% endif %}</td>
+        <td>{{ m.retention }}</td>
+        <td>{% if m.due_at %}{{ m.due_at|date:"j M" }}{% else %}—{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+</section>
+<section class="card">
+  <h2>Current proficiency</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Topic</th><th>Proficiency</th><th>Retention</th><th>Independent, last 10</th><th>All answers</th><th>Diagnostic</th><th>Difficulty</th></tr></thead>
+    <tbody>
+    {% for t in topics %}
+      <tr>
+        <th scope="row">{{ t.title }}</th>
+        <td>{{ t.status }}</td>
+        <td>{{ t.retention }}</td>
+        <td>{% if t.rolling is not None %}<span class="meter" aria-hidden="true"><span style="width: {{ t.rolling }}%"></span></span> {{ t.rolling }}%{% else %}—{% endif %}</td>
+        <td>{% if t.attempted %}{{ t.correct }} of {{ t.attempted }} ({{ t.accuracy }}%){% else %}—{% endif %}</td>
+        <td>{% if t.diagnostic is not None %}{{ t.diagnostic }}%{% else %}—{% endif %}</td>
+        <td>{{ t.difficulty }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="muted"><b>Mastered</b> needs at least 10 answers, 90% of the last 10 independently correct, two different days, and two successful scheduled reviews including one 3 or more days after you began. Retention labels describe the evidence so far; they are not a probability of remembering.</p>
+</section>
+
+<section class="card">
+  <h2>Retention progress</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Topic</th><th>Initial understanding</th><th>Independent proficiency</th><th>Retained proficiency</th><th>Reviews passed</th><th>Still needed for mastery</th></tr></thead>
+    <tbody>
+    {% for t in topics %}{% if t.attempted %}
+      <tr>
+        <th scope="row">{{ t.title }}</th>
+        <td>{% if t.initial %}<span class="ok">✓ shown</span>{% else %}not yet{% endif %}</td>
+        <td>{% if t.independent_ok %}<span class="ok">✓ shown</span>{% else %}not yet{% endif %}</td>
+        <td>{% if t.retained %}<span class="ok">✓ shown</span>{% else %}not yet{% endif %}</td>
+        <td>{{ t.schedule.successes|default:0 }}</td>
+        <td class="muted">{{ t.missing|join:"; "|default:"nothing" }}</td>
+      </tr>
+    {% endif %}{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if not overall.attempted %}<p class="muted">No scored answers yet.</p>{% endif %}
+</section>
+
+  <section class="card" id="advanced-card">
+    <h2>Advanced subnetting</h2>
+    <ul class="plain">{% for t in advanced.topics %}<li><span>{{ t.title }}<br><small class="muted">{{ t.status }}</small></span><b>{% if t.attempted %}{{ t.accuracy }}% ({{ t.correct }} of {{ t.attempted }}){% else %}not attempted{% endif %}</b></li>{% endfor %}
+      <li><span>Module 6 lessons completed</span><b>{{ advanced.module.completed }} of {{ advanced.module.total }}</b></li>
+      <li><span>Design Lab plans valid</span><b>{{ advanced.valid_designs }} of {{ advanced.designs }} submitted</b></li></ul>
+    <p class="muted">Design Lab and challenge results are not mastery evidence.</p>
+  </section>
+<div class="columns">
+  <section class="card">
+    <h2>Common mistakes</h2>
+    {% if mistakes %}
+      <ul class="plain">{% for label, count in mistakes %}<li><span>{{ label }}</span> <b>{{ count }}</b></li>{% endfor %}</ul>
+      <a href="{% url 'mistakes' %}">Review them</a>
+    {% else %}<p class="muted">None recorded yet.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Recent sessions</h2>
+    {% if sessions %}
+      <ul class="plain">{% for s in sessions %}
+        <li><span>{{ s.session.get_mode_display }}{% if s.session.difficulty %}, {{ s.session.difficulty }}{% endif %}<br><small class="muted">{{ s.session.started_at|date:"j M Y, H:i" }}</small></span>
+            <b>{{ s.correct }} / {{ s.attempted }}</b></li>
+      {% endfor %}</ul>
+    {% else %}<p class="muted">No sessions yet.</p>{% endif %}
+  </section>
+</div>
+
+<div class="columns">
+  <section class="card">
+    <h2>Recent challenges</h2>
+    {% if challenge_results %}<ul class="plain">{% for row in challenge_results %}<li><a href="{% url 'challenge_play' row.result.session_id %}">{{ row.title }}</a><b>{{ row.result.score }} / {{ row.result.total }}</b></li>{% endfor %}</ul>
+    {% else %}<p class="muted">None yet. <a href="{% url 'challenge' %}">Try one</a>.</p>{% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>Curriculum progress</h2>
+  {% for module in curriculum.modules %}
+    <details {% if module.number == curriculum.recommended.lesson.module %}open{% endif %}>
+      <summary><b>{{ module.number }}. {{ module.title }}</b> {% if module.outline %}<span class="tag">upcoming</span>{% else %}· {{ module.completed }} of {{ module.total }}{% endif %}</summary>
+      <ul class="plain">{% for item in module.lessons %}<li><a href="{% url 'lesson' item.lesson.slug %}">{{ item.lesson.title }}</a><span class="tag">{{ item.status }}</span></li>{% endfor %}
+      {% for topic in module.outline %}<li>{{ topic }}</li>{% endfor %}</ul>
+    </details>
+  {% endfor %}
+</section>
 {% endblock %}

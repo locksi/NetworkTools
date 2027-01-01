@@ -473,7 +473,7 @@ with sync_playwright() as p:
     pg.goto(BASE + "/"); body = pg.locator("main").inner_text()
     assert "Create a VLAN" in body and "Intermediate troubleshooting" in body
     shot(pg, "32-dashboard", True)
-    pg.locator("#practical summary").click(); shot(pg, "32-module-progress", True)
+    pg.goto(BASE + "/performance/"); shot(pg, "32-module-progress", True)
     pg.goto(BASE + "/map/"); pg.wait_for_timeout(500); shot(pg, "32-knowledge-map", True)
     pg.goto(BASE + "/review/"); shot(pg, "32-reviews", True)
     pg.goto(BASE + "/progress/"); shot(pg, "32-progress", True)

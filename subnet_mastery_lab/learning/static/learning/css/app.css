@@ -323,3 +323,26 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; }
 .map-status.completed { border-color: var(--ok); }
 .map-status.available { border-color: var(--accent); }
 .map-status.locked, .map-status.future { border-style: dashed; }
+
+/* --- dashboard --- */
+.dash-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 0 var(--s4); }
+.lead { font-size: 1.25rem; font-weight: 600; margin: .25rem 0; }
+.tiles { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
+.tiles .meter { width: 100%; } .tiles .button { margin-top: var(--s2); align-self: flex-start; min-height: 2rem; }
+.columns-chart { display: flex; align-items: flex-end; gap: 2px; height: 7rem; border-bottom: 1px solid var(--line-strong); }
+.col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.col > span { display: block; width: 100%; max-width: 24px; background: var(--accent); border-radius: 4px 4px 0 0; }
+.col:hover, .col:focus-visible { background: var(--surface-2); }
+.col:hover::after, .col:focus-visible::after { content: attr(data-tip); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; background: var(--text); color: var(--bg); font-size: .75rem; padding: .15rem .45rem; border-radius: var(--r1); z-index: 5; pointer-events: none; }
+.col:nth-child(-n+3):hover::after, .col:nth-child(-n+3):focus-visible::after { left: 0; transform: none; }
+.col:nth-last-child(-n+3):hover::after, .col:nth-last-child(-n+3):focus-visible::after { left: auto; right: 0; transform: none; }
+.axis { display: flex; justify-content: space-between; margin: .25rem 0; font-size: .75rem; }
+.trend { display: block; width: 100%; height: auto; overflow: visible; }
+.trend .gridline { stroke: var(--line); stroke-width: 1; }
+.trend text { fill: var(--muted); font-size: 11px; }
+.trend polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.trend circle { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.bars { list-style: none; padding: 0; margin: 0; }
+.bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem var(--s2); margin: .6rem 0; align-items: center; }
+.bars .meter, .bars progress { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+.bars b { grid-column: 2; grid-row: 1; font-size: .9rem; }

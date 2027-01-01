@@ -6,6 +6,7 @@ urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("map/", views.knowledge_map, name="knowledge_map"),
     path("track/", views_platform.set_track, name="set_track"),
+    path("goal/", views_platform.set_goal, name="set_goal"),
     path("academy/", views_platform.academy_page, name="academy"),
     path("academy/assessment/<int:pk>/", views_networking.assessment, name="assessment"),
     path("academy/<slug:code>/", views_networking.module, name="module"),

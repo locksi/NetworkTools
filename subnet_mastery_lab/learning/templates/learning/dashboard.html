@@ -1,227 +1,144 @@
 {% extends "learning/base.html" %}
+{% load shell %}
 {% block content %}
 <h1>Dashboard</h1>
 
-{% if not diagnostic %}
-<section class="card callout">
-  <h2>Start with a 12-question diagnostic</h2>
-  <p>No hints, and “I don't know” is a perfectly good answer. It sets your baseline by topic.</p>
-  <a class="button" href="{% url 'diagnostic' %}">Start the diagnostic</a>
+{% if fresh %}
+<section class="card callout" id="welcome">
+  <h2>Welcome. Three good places to start</h2>
+  <p>Nothing has been recorded yet, so the figures below are empty. They fill in as you answer questions and build labs.</p>
+  <div class="row">
+    <a class="button" href="{% url 'diagnostic' %}">Start the diagnostic</a>
+    {% if network.next_module %}<a class="button ghost" href="{% url 'module' network.next_module.code %}">First module: {{ network.next_module.title }}</a>{% endif %}
+    <a class="button ghost" href="{% url 'labs' %}">First lab</a>
+  </div>
 </section>
 {% endif %}
-<section class="card" id="mastery-overview">
-  <h2>Networking mastery</h2>
-  <p><strong class="big">{{ network.overall }}%</strong> across everything built so far · <a href="{% url 'knowledge_map' %}">Knowledge map</a></p>
-  <div class="stats domains">
-    {% for name, value in network.domains %}<div class="stat"><span>{{ name }} mastery</span><strong>{{ value }}%</strong><span class="meter" aria-hidden="true"><span style="width: {{ value }}%"></span></span></div>{% endfor %}
-    <div class="stat"><span>Modules completed</span><strong>{{ network.modules_completed }} / 18</strong></div>
-    <div class="stat"><span>Lab completion</span><strong>{{ network.labs_passed }} / {{ network.labs_total }}</strong></div>
-    <div class="stat"><span>Troubleshooting</span><strong>{{ network.troubleshooting.solved }} solved</strong><small>{% if network.troubleshooting.accuracy != None %}{{ network.troubleshooting.accuracy }}% of finished exercises{% else %}not started{% endif %}</small></div>
-    <div class="stat"><span>Activity streak</span><strong>{{ network.streak }} day{{ network.streak|pluralize }}</strong></div>
-  </div>
-  <p class="muted">Credit grows with lasting evidence: proficiency is half, mastery (delayed reviews and an unaided lab) is full. Unbuilt topics are not counted.</p>
-</section>
-<div class="columns">
-  <section class="card callout" id="today">
+
+<div class="dash-top">
+  <section class="card callout" id="continue-card">
+    <h2>Continue learning</h2>
+    {% if network.next_module %}<p class="lead">{{ network.next_module.number }}. {{ network.next_module.title }}</p>
+      <p class="muted">The next module in order.</p>
+      <a class="button" href="{% url 'module' network.next_module.code %}">{% icon "circle-play" %}Open module</a>
+    {% else %}<p class="lead">All 18 modules are complete.</p><a class="button" href="{% url 'continue' %}">{% icon "circle-play" %}Continue subnetting lessons</a>{% endif %}
+    {% if curriculum.recommended %}<p class="muted">Subnetting: <a href="{% url 'continue' %}">{{ curriculum.recommended.lesson.title }}</a></p>{% endif %}
+    {% if not diagnostic and not fresh %}<p class="muted">Not yet taken: <a href="{% url 'diagnostic' %}">12-question diagnostic</a>.</p>{% endif %}
+  </section>
+  <section class="card" id="today">
     <h2>Recommended today</h2>
     <ol>{% for item in network.daily %}<li>{% if item.arg %}<a href="{% url item.url item.arg %}">{{ item.text }}</a>{% else %}<a href="{% url item.url %}">{{ item.text }}</a>{% endif %}</li>{% endfor %}</ol>
-    {% if network.next_module %}<p>Next lesson: <a href="{% url 'module' network.next_module.code %}">{{ network.next_module.number }}. {{ network.next_module.title }}</a></p>{% endif %}
   </section>
+</div>
+
+<section aria-labelledby="mastery-heading" id="mastery-overview">
+  <h2 id="mastery-heading" class="visually-hidden">Networking mastery</h2>
+  <div class="stats tiles">
+    <div class="stat"><span>Networking mastery</span><strong>{{ network.overall }}%</strong><span class="meter" aria-hidden="true"><span style="width: {{ network.overall }}%"></span></span><small><a href="{% url 'knowledge_map' %}">Knowledge map</a></small></div>
+    <div class="stat" id="reviews-due"><span>Reviews due</span><strong>{{ reviews.count }}</strong><small>{{ reviews.overdue }} overdue{% if reviews.next %} · next {{ reviews.next.due_at|date:"D j M" }}{% endif %}</small>{% if reviews.due %}<a class="button ghost" href="{% url 'review' %}">Start Review</a>{% endif %}</div>
+    <div class="stat"><span>Labs passed</span><strong>{{ network.labs_passed }} of {{ network.labs_total }}</strong><small><a href="{% url 'labs' %}">{% if next_lab %}Next: {{ next_lab.title }}{% else %}Practical Labs{% endif %}</a></small></div>
+    <div class="stat"><span>Modules completed</span><strong>{{ network.modules_completed }} of 18</strong><small><a href="{% url 'academy' %}">Learning Academy</a></small></div>
+    <div class="stat"><span>Streak</span><strong>{{ network.streak }} day{{ network.streak|pluralize }}</strong><small>consecutive days with activity</small></div>
+  </div>
+</section>
+
+<div class="columns">
+  <section class="card" id="weekly">
+    <h2>Study activity</h2>
+    <p><strong>{{ week.days }}</strong> of {{ learner.weekly_goal }} goal days in the last 7 · {{ week.questions }} question{{ week.questions|pluralize }}, {{ week.checks }} lab check{{ week.checks|pluralize }}</p>
+    <div class="columns-chart" role="group" aria-label="Questions answered and lab checks per day, last 28 days">
+      {% for d in activity %}<span class="col" tabindex="0" data-tip="{{ d.date|date:'j M' }}: {{ d.total }}" aria-label="{{ d.date|date:'j M' }}: {{ d.questions }} questions, {{ d.checks }} lab checks"><span style="height: {{ d.height }}%"></span></span>{% endfor %}
+    </div>
+    <p class="axis muted"><span>{{ activity.0.date|date:"j M" }}</span><span>Today</span></p>
+    <details><summary>Table</summary><div class="scroll"><table><thead><tr><th>Day</th><th>Questions</th><th>Lab checks</th></tr></thead><tbody>
+      {% for d in activity %}{% if d.total %}<tr><th scope="row">{{ d.date|date:"j M" }}</th><td>{{ d.questions }}</td><td>{{ d.checks }}</td></tr>{% endif %}{% empty %}{% endfor %}
+    </tbody></table></div></details>
+  </section>
+  <section class="card" id="accuracy">
+    <h2>Answers correct, by day</h2>
+    {% if trend %}
+    <svg class="trend" viewBox="0 0 {{ trend.width }} {{ trend.height }}" role="img" aria-label="Percentage of answers correct on each study day in the last 28 days">
+      {% for g in trend.grid %}<line x1="0" x2="{{ trend.width }}" y1="{{ g.y }}" y2="{{ g.y }}" class="gridline"/><text x="{{ trend.width }}" y="{{ g.y|add:'-2' }}" text-anchor="end">{{ g.value }}%</text>{% endfor %}
+      {% if trend.line %}<polyline points="{{ trend.line }}"/>{% endif %}
+      {% for p in trend.points %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="4.5"><title>{{ p.date|date:"j M" }}: {{ p.value }}% of {{ p.answers }}</title></circle>{% endfor %}
+    </svg>
+    {% if not trend.line %}<p class="muted">One study day so far: {{ trend.points.0.value }}% of {{ trend.points.0.answers }} answers. A line appears from the second day.</p>{% endif %}
+    <p class="axis muted"><span>{{ activity.0.date|date:"j M" }}</span><span>Today</span></p>
+    <details><summary>Table</summary><div class="scroll"><table><thead><tr><th>Day</th><th>Correct</th><th>Answers</th></tr></thead><tbody>
+      {% for p in trend.points %}<tr><th scope="row">{{ p.date|date:"j M" }}</th><td>{{ p.value }}%</td><td>{{ p.answers }}</td></tr>{% endfor %}
+    </tbody></table></div></details>
+    {% else %}<div class="empty">{% icon "chart-column" %}<p>Answer some questions to see your accuracy over time.</p></div>{% endif %}
+  </section>
+</div>
+
+<div class="columns">
+  <section class="card" id="domains">
+    <h2>Mastery by domain</h2>
+    <ul class="bars">{% for name, value in network.domains %}<li><span>{{ name }}</span><span class="meter" aria-hidden="true"><span style="width: {{ value }}%"></span></span><b>{{ value }}%</b></li>{% endfor %}</ul>
+    <p class="muted">Credit grows with lasting evidence: proficiency counts half, mastery in full.</p>
+  </section>
+  <section class="card" id="lab-completion">
+    <h2>Lab completion</h2>
+    <ul class="bars">{% for g in completion %}<li><span>{{ g.name }}</span><span class="meter" aria-hidden="true"><span style="width: {{ g.percent }}%"></span></span><b>{{ g.passed }} of {{ g.total }}</b></li>{% endfor %}</ul>
+    <p class="muted">{{ labs.independent }} passed independently, {{ labs.assisted }} with help or retries.</p>
+  </section>
+  <section class="card" id="retention">
+    <h2>Retention</h2>
+    {% if network.retention %}<ul class="plain">{% for label, count in network.retention %}<li><span>{{ label }}</span><b>{{ count }} topic{{ count|pluralize }}</b></li>{% endfor %}</ul>
+    <p class="muted">What the evidence shows so far; not a probability of remembering.</p>
+    {% else %}<div class="empty">{% icon "calendar-clock" %}<p>Retention is measured once you have answered questions and returned on a later day.</p></div>{% endif %}
+  </section>
+</div>
+
+<div class="columns">
   <section class="card" id="revision">
-    <h2>Needs revision</h2>
-    {% if network.revision %}<ul>{% for item in network.revision %}<li><b>{{ item.title }}</b><br><span class="muted">{{ item.why }}</span></li>{% endfor %}</ul>
-    {% else %}<p class="muted">Nothing is flagged.</p>{% endif %}
-    {% if network.retention %}<p class="muted">Retention: {% for label, count in network.retention %}{{ label }} {{ count }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
-  </section>
-</div>
-<section class="card" id="practical">
-  <h2>Recent practical activity</h2>
-  {% if network.recent %}<ul class="plain">{% for item in network.recent %}<li><span>{{ item.title }}<br><small class="muted">{{ item.when|date:"j M Y, H:i" }}</small></span><b>{{ item.outcome }}</b></li>{% endfor %}</ul>
-  {% else %}<p class="muted">No labs or troubleshooting yet.</p>{% endif %}
-  <details>
-    <summary>Progress by module</summary>
-    <div class="scroll"><table>
-      <thead><tr><th>Module</th><th>Mastery</th><th>Unaided accuracy</th><th>Avg time</th><th>In a row</th><th>Hints</th><th>Practical</th><th>Retention</th><th>Review due</th></tr></thead>
-      <tbody>{% for m in network.modules %}<tr>
-        <th scope="row"><a href="{% url 'module' m.code %}">{{ m.number }}. {{ m.title }}</a></th>
-        <td>{{ m.label }}{% if m.recurring %}<br><small class="muted">recurring: {{ m.recurring.0.0 }}</small>{% endif %}</td>
-        <td>{% if m.attempted %}{{ m.accuracy }}%{% else %}—{% endif %}</td>
-        <td>{% if m.seconds != None %}{{ m.seconds }} s{% else %}—{% endif %}</td>
-        <td>{{ m.streak }}</td><td>{{ m.hints }}</td>
-        <td>{% if m.practical.total %}{{ m.practical.passed }}/{{ m.practical.total }} ({{ m.practical.independent }} unaided){% else %}—{% endif %}</td>
-        <td>{{ m.retention }}</td>
-        <td>{% if m.due_at %}{{ m.due_at|date:"j M" }}{% else %}—{% endif %}</td>
-      </tr>{% endfor %}</tbody>
-    </table></div>
-  </details>
-</section>
-<div class="columns">
-  <section class="card" id="track-card">
-    <h2>Learning track</h2>
-    <form method="post" action="{% url 'set_track' %}" class="row">{% csrf_token %}
-      <select name="track" aria-label="Learning track">{% for code, label in tracks %}<option value="{{ code }}" {% if code == learner.track %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-      <button class="ghost">Save</button>
-    </form>
-    <p><a href="{% url 'academy' %}">What is covered so far</a></p>
-  </section>
-  <section class="card callout" id="simulator-card">
-    <h2>Network Simulator and labs</h2>
-    <p>Labs passed: <b>{{ labs.passed }} of {{ labs.total }}</b> ({{ labs.independent }} independent, {{ labs.assisted }} assisted).</p>
-    {% if next_lab %}<p>Suggested next: {{ next_lab.title }}.</p>{% endif %}
-    <div class="row"><a class="button" href="{% url 'labs' %}">Practical Labs</a> <a class="button secondary" href="{% url 'simulator' %}">Network Simulator</a></div>
-  </section>
-</div>
-
-<div class="columns">
-  <section class="card callout" id="intensive-card">
-    <h2>Intensive Study</h2>
-    {% if intensive.current %}<p>A session is under way: stage {{ intensive.current.current }}{% if intensive.current.paused %} (paused){% endif %}.</p>
-      <a class="button" href="{% url 'intensive_play' intensive.current.pk %}">Resume session</a>
-    {% else %}<p class="muted">About three guided hours, adapted to your records.</p>
-      <a class="button" href="{% url 'intensive' %}">Open Intensive Study</a>{% endif %}
-    <p class="muted">Sessions completed: {{ intensive.completed }}.</p>
-  </section>
-  <section class="card" id="advanced-card">
-    <h2>Advanced subnetting</h2>
-    <ul class="plain">{% for t in advanced.topics %}<li><span>{{ t.title }}<br><small class="muted">{{ t.status }}</small></span><b>{% if t.attempted %}{{ t.accuracy }}% ({{ t.correct }} of {{ t.attempted }}){% else %}not attempted{% endif %}</b></li>{% endfor %}
-      <li><span>Module 6 lessons completed</span><b>{{ advanced.module.completed }} of {{ advanced.module.total }}</b></li>
-      <li><span>Design Lab plans valid</span><b>{{ advanced.valid_designs }} of {{ advanced.designs }} submitted</b></li></ul>
-    <p class="muted">Design Lab and challenge results are not mastery evidence.</p>
-  </section>
-</div>
-
-<section class="card callout">
-  <h2>Smart Study</h2>
-  <p class="muted">A session built from your own records.</p>
-  <form method="post" action="{% url 'study' %}" class="row">{% csrf_token %}
-    <button name="length" value="standard">Start Smart Study</button>
-    <button name="length" value="quick" class="ghost">Quick (5 min)</button>
-    <button name="length" value="focused" class="ghost">Focused (20 min)</button>
-  </form>
-</section>
-
-<div class="columns">
-  <section class="card" id="reviews-due">
-    <h2>Reviews Due</h2>
-    <p><strong class="big">{{ reviews.count }}</strong> due now, {{ reviews.overdue }} overdue</p>
-    {% if reviews.due %}<p>{% for d in reviews.due %}{{ d.title }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
-      <a class="button" href="{% url 'review' %}">Start Review</a>{% endif %}
-    <p class="muted">{% if reviews.next %}Next: {{ reviews.next.title }}, {{ reviews.next.due_at|date:"D j M, H:i" }}.{% else %}No later review scheduled yet.{% endif %}</p>
-  </section>
-  <section class="card">
-    <h2>Learning Priorities</h2>
+    <h2>Weakest topics</h2>
     {% if priorities %}<ol>{% for p in priorities %}<li><b>{{ p.title }}</b><br><span class="muted">{{ p.reason }}</span></li>{% endfor %}</ol>
     {% else %}<p class="muted">Take the diagnostic or answer a few questions first.</p>{% endif %}
+    {% if network.revision %}<h3>Needs revision</h3><ul>{% for item in network.revision %}<li><b>{{ item.title }}</b><br><span class="muted">{{ item.why }}</span></li>{% endfor %}</ul>{% endif %}
+    <p><a href="{% url 'performance' %}">Full performance records</a></p>
   </section>
-</div>
-
-<p class="row">
-  <a class="button" href="{% url 'continue' %}">Continue Learning</a>
-  <a class="button secondary" href="{% url 'binary' %}">Binary training</a>
-  <a class="button secondary" href="{% url 'puzzles' %}">Puzzles</a>
-  <a class="button secondary" href="{% url 'challenge' %}">Challenge Mode</a>
-  <a class="button secondary" href="{% url 'recall' %}">Test recall</a>
-</p>
-{% if curriculum.recommended %}<p class="muted">Next lesson: {{ curriculum.recommended.lesson.title }}.</p>{% endif %}
-
-<div class="stats">
-  <div class="stat"><span>Current level</span><strong>{{ level }}</strong></div>
-  <div class="stat"><span>Diagnostic score</span><strong>{% if diagnostic %}{{ diagnostic.score }} / {{ diagnostic.total }}{% else %}—{% endif %}</strong>
-    {% if first_diagnostic %}<small>first attempt: {{ first_diagnostic.score }} / {{ first_diagnostic.total }}</small>{% endif %}</div>
-  <div class="stat"><span>Questions attempted</span><strong>{{ overall.attempted }}</strong><small>all scored answers</small></div>
-  <div class="stat"><span>Correct / incorrect</span><strong>{{ overall.correct }} / {{ overall.incorrect }}</strong></div>
-  <div class="stat"><span>Practice accuracy</span><strong>{% if overall.attempted %}{{ overall.accuracy }}%{% else %}—{% endif %}</strong>
-    <small>{% if overall.attempted %}independent: {{ overall.independent_accuracy }}%{% endif %}</small></div>
-  <div class="stat"><span>Independent / assisted</span><strong>{{ overall.unassisted }} / {{ overall.assisted }}</strong>
-    <small>correct: {{ overall.independent }} independent, {{ overall.assisted_correct }} assisted</small></div>
-  <div class="stat"><span>Average solving time</span><strong>{% if average_seconds is not None %}{{ average_seconds }} s{% else %}—{% endif %}</strong></div>
-  <div class="stat"><span>Time on questions</span><strong>{{ study_minutes }} min</strong></div>
-  <div class="stat"><span>Learning streak</span><strong>{{ streak }} day{{ streak|pluralize }}</strong></div>
-  <div class="stat"><span>Topics mastered</span><strong>{{ mastered }} / {{ topic_count }}</strong><small>mastery readiness</small></div>
-  <div class="stat"><span>Marked unsure</span><strong>{{ unsure }}</strong><small>includes “I don't know”</small></div>
-  <div class="stat"><span>Reviews due</span><strong>{{ reviews.count }}</strong><small>{{ reviews.overdue }} overdue</small></div>
-</div>
-
-<section class="card">
-  <h2>Current proficiency</h2>
-  <div class="scroll">
-  <table>
-    <thead><tr><th>Topic</th><th>Proficiency</th><th>Retention</th><th>Independent, last 10</th><th>All answers</th><th>Diagnostic</th><th>Difficulty</th></tr></thead>
-    <tbody>
-    {% for t in topics %}
-      <tr>
-        <th scope="row">{{ t.title }}</th>
-        <td>{{ t.status }}</td>
-        <td>{{ t.retention }}</td>
-        <td>{% if t.rolling is not None %}<span class="meter" aria-hidden="true"><span style="width: {{ t.rolling }}%"></span></span> {{ t.rolling }}%{% else %}—{% endif %}</td>
-        <td>{% if t.attempted %}{{ t.correct }} of {{ t.attempted }} ({{ t.accuracy }}%){% else %}—{% endif %}</td>
-        <td>{% if t.diagnostic is not None %}{{ t.diagnostic }}%{% else %}—{% endif %}</td>
-        <td>{{ t.difficulty }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  </div>
-  <p class="muted"><b>Mastered</b> needs at least 10 answers, 90% of the last 10 independently correct, two different days, and two successful scheduled reviews including one 3 or more days after you began. Retention labels describe the evidence so far; they are not a probability of remembering.</p>
-</section>
-
-<section class="card">
-  <h2>Retention progress</h2>
-  <div class="scroll">
-  <table>
-    <thead><tr><th>Topic</th><th>Initial understanding</th><th>Independent proficiency</th><th>Retained proficiency</th><th>Reviews passed</th><th>Still needed for mastery</th></tr></thead>
-    <tbody>
-    {% for t in topics %}{% if t.attempted %}
-      <tr>
-        <th scope="row">{{ t.title }}</th>
-        <td>{% if t.initial %}<span class="ok">✓ shown</span>{% else %}not yet{% endif %}</td>
-        <td>{% if t.independent_ok %}<span class="ok">✓ shown</span>{% else %}not yet{% endif %}</td>
-        <td>{% if t.retained %}<span class="ok">✓ shown</span>{% else %}not yet{% endif %}</td>
-        <td>{{ t.schedule.successes|default:0 }}</td>
-        <td class="muted">{{ t.missing|join:"; "|default:"nothing" }}</td>
-      </tr>
-    {% endif %}{% endfor %}
-    </tbody>
-  </table>
-  </div>
-  {% if not overall.attempted %}<p class="muted">No scored answers yet.</p>{% endif %}
-</section>
-
-<div class="columns">
-  <section class="card">
-    <h2>Common mistakes</h2>
-    {% if mistakes %}
-      <ul class="plain">{% for label, count in mistakes %}<li><span>{{ label }}</span> <b>{{ count }}</b></li>{% endfor %}</ul>
-      <a href="{% url 'mistakes' %}">Review them</a>
-    {% else %}<p class="muted">None recorded yet.</p>{% endif %}
+  <section class="card" id="practical">
+    <h2>Recent practical activity</h2>
+    {% if network.recent %}<ul class="plain">{% for item in network.recent %}<li><span>{{ item.title }}<br><small class="muted">{{ item.when|date:"j M Y, H:i" }}</small></span><b>{{ item.outcome }}</b></li>{% endfor %}</ul>
+    {% else %}<div class="empty">{% icon "flask-conical" %}<p>No labs or troubleshooting yet.</p></div>{% endif %}
+    <h3>Recommended troubleshooting</h3>
+    <p><a href="{% url 'troubleshoot' %}">{{ trouble_pick.title }}</a><br><span class="muted">{{ trouble_pick.why }}</span></p>
   </section>
-  <section class="card">
-    <h2>Recent sessions</h2>
-    {% if sessions %}
-      <ul class="plain">{% for s in sessions %}
-        <li><span>{{ s.session.get_mode_display }}{% if s.session.difficulty %}, {{ s.session.difficulty }}{% endif %}<br><small class="muted">{{ s.session.started_at|date:"j M Y, H:i" }}</small></span>
-            <b>{{ s.correct }} / {{ s.attempted }}</b></li>
-      {% endfor %}</ul>
-    {% else %}<p class="muted">No sessions yet.</p>{% endif %}
+  <section class="card" id="goals">
+    <h2>Learning goals</h2>
+    <ul class="bars">
+      <li><span>Study days, last 7</span><progress max="{{ learner.weekly_goal }}" value="{{ week.days }}" aria-label="Study days towards your weekly goal"></progress><b>{{ week.days }} of {{ learner.weekly_goal }}</b></li>
+    </ul>
+    <p class="muted"><a href="{% url 'settings' %}">Change the weekly goal</a></p>
+    <form method="post" action="{% url 'set_track' %}" class="row" id="track-card">{% csrf_token %}
+      <label>Learning track <select name="track">{% for code, label in tracks %}<option value="{{ code }}" {% if code == learner.track %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <button class="ghost">Save</button>
+    </form>
   </section>
 </div>
 
 <div class="columns">
+  <section class="card" id="smart-card">
+    <h2>Smart Study</h2>
+    <p class="muted">A session built from your own records.</p>
+    <form method="post" action="{% url 'study' %}" class="row">{% csrf_token %}
+      <button name="length" value="standard">Start Smart Study</button>
+      <button name="length" value="quick" class="ghost">Quick (5 min)</button>
+      <button name="length" value="focused" class="ghost">Focused (20 min)</button>
+    </form>
+  </section>
+  <section class="card" id="intensive-card">
+    <h2>Intensive Study</h2>
+    {% if intensive.current %}<p>A session is under way: stage {{ intensive.current.current }}{% if intensive.current.paused %} (paused){% endif %}.</p>
+      <a class="button ghost" href="{% url 'intensive_play' intensive.current.pk %}">Resume session</a>
+    {% else %}<p class="muted">About three guided hours, adapted to your records.</p>
+      <a class="button ghost" href="{% url 'intensive' %}">Open Intensive Study</a>{% endif %}
+    <p class="muted">Sessions completed: {{ intensive.completed }}.</p>
+  </section>
   <section class="card">
-    <h2>Recent challenges</h2>
-    {% if challenge_results %}<ul class="plain">{% for row in challenge_results %}<li><a href="{% url 'challenge_play' row.result.session_id %}">{{ row.title }}</a><b>{{ row.result.score }} / {{ row.result.total }}</b></li>{% endfor %}</ul>
-    {% else %}<p class="muted">None yet. <a href="{% url 'challenge' %}">Try one</a>.</p>{% endif %}
+    <h2>Quick practice</h2>
+    <p class="row"><a class="button ghost" href="{% url 'binary' %}">Binary training</a> <a class="button ghost" href="{% url 'puzzles' %}">Puzzles</a> <a class="button ghost" href="{% url 'recall' %}">Test recall</a> <a class="button ghost" href="{% url 'challenge' %}">Challenge Mode</a></p>
   </section>
 </div>
-
-<section class="card">
-  <h2>Curriculum progress</h2>
-  {% for module in curriculum.modules %}
-    <details {% if module.number == curriculum.recommended.lesson.module %}open{% endif %}>
-      <summary><b>{{ module.number }}. {{ module.title }}</b> {% if module.outline %}<span class="tag">upcoming</span>{% else %}· {{ module.completed }} of {{ module.total }}{% endif %}</summary>
-      <ul class="plain">{% for item in module.lessons %}<li><a href="{% url 'lesson' item.lesson.slug %}">{{ item.lesson.title }}</a><span class="tag">{{ item.status }}</span></li>{% endfor %}
-      {% for topic in module.outline %}<li>{{ topic }}</li>{% endfor %}</ul>
-    </details>
-  {% endfor %}
-</section>
 {% endblock %}

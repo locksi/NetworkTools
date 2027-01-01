@@ -15,6 +15,7 @@ from .models import (
 )
 from .presenters import handle_submission, question_context
 from .services import academy
+from .services import analytics
 from .services import adaptive_engine as adaptive
 from .services import answer_validator as validator
 from .services import challenges
@@ -60,6 +61,13 @@ def dashboard(request):
     context["labs"] = academy.lab_record(learner)
     context["next_lab"] = academy.next_lab(learner)
     context["network"] = mastery_map.overview(learner)
+    days = analytics.activity(learner)
+    context["activity"] = days
+    context["week"] = analytics.week(days)
+    context["trend"] = analytics.accuracy_trend(days)
+    context["completion"] = analytics.lab_completion(learner)
+    context["trouble_pick"] = analytics.troubleshooting_pick(context["network"]["troubleshooting"])
+    context["fresh"] = not (context["overall"]["attempted"] or context["labs"]["attempts"] or any(d["total"] for d in days))
     return render(request, "learning/dashboard.html", context)
 
 

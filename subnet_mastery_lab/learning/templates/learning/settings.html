@@ -26,6 +26,13 @@
   </form>
 </section>
 <section class="card">
+  <h2>Learning goal</h2>
+  <form method="post" action="{% url 'set_goal' %}" class="row">{% csrf_token %}
+    <label>Study days a week <select name="goal">{% for n in goals %}<option {% if n == learner.weekly_goal %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+    <button class="ghost">Save goal</button>
+  </form>
+</section>
+<section class="card">
   <h2>Your data</h2>
   <p>Progress, answers and saved networks are stored in the application's local database file on this computer. To back it up, stop the server and copy <code>db.sqlite3</code>.</p>
 </section>

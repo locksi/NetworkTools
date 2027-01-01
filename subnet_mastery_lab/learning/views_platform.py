@@ -21,6 +21,17 @@ def set_track(request):
     return redirect(target if target in ("academy", "settings") else "dashboard")
 
 
+@require_POST
+def set_goal(request):
+    learner = LearnerProfile.local()
+    value = request.POST.get("goal", "")
+    if value in {str(n) for n in range(1, 8)}:
+        learner.weekly_goal = int(value)
+        learner.save(update_fields=["weekly_goal"])
+        messages.info(request, f"Weekly goal set to {value} study days.")
+    return redirect("settings")
+
+
 @never_cache
 def academy_page(request):
     learner = LearnerProfile.local()

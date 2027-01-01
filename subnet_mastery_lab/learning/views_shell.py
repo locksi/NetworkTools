@@ -11,7 +11,9 @@ from .curriculum import BY_SLUG
 from .models import LearnerProfile, PracticeSession
 from .navigation import GROUPS
 from .networking import MODULES
-from .services import modules, progress_tracker as tracker
+from .services import adaptive_engine as adaptive
+from .services import challenges, lessons, mastery_map, modules
+from .services import progress_tracker as tracker
 
 MAX_RESULTS = 12
 SUBNET_PAGES = (("Start Learning", "start"), ("Curriculum", "curriculum"), ("Practice Subnetting", "practice"),
@@ -67,13 +69,23 @@ def assessments(request):
 @never_cache
 def performance(request):
     learner = LearnerProfile.local()
-    return render(request, "learning/performance.html", tracker.dashboard(learner))
+    context = tracker.dashboard(learner)
+    context["curriculum"] = lessons.overview(learner)
+    context["network"] = mastery_map.overview(learner)
+    context["advanced"] = {
+        "topics": [t for t in context["topics"] if t["slug"] in adaptive.ADVANCED_TOPICS],
+        "module": next(m for m in context["curriculum"]["modules"] if m["number"] == 6),
+        "designs": learner.designs.count(),
+        "valid_designs": learner.designs.filter(valid=True).count(),
+    }
+    context["challenge_results"] = challenges.results(learner, limit=4)
+    return render(request, "learning/performance.html", context)
 
 
 def settings_page(request):
     learner = LearnerProfile.local()
     return render(request, "learning/settings.html",
-                  {"learner": learner, "tracks": LearnerProfile.Track.choices})
+                  {"learner": learner, "tracks": LearnerProfile.Track.choices, "goals": range(1, 8)})
 
 
 def help_page(request):
