@@ -158,3 +158,33 @@ Outstanding limitations:
   the text alternatives, but building a topology without sight has not been evaluated.
 - Colour contrast inside SVG graphics is not checked by axe.
 - On phones the simulator shows one side panel at a time.
+
+Stage 10 commit: `c7f2662`.
+
+## Stage 11: performance — complete
+
+`e2e/benchmark.py`: medians of 5 runs in milliseconds, 4 CPUs, Linux, Python 3.13.18, development
+server, headless Chromium, no network delay.
+
+| Measure | 10 | 25 | 50 | 100 |
+|---|---|---|---|---|
+| Open the workspace | 267.6 | 237.6 | 286.9 | 309.6 |
+| Select a device | 6.5 | 8.8 | 15.9 | 47.5 |
+| Apply a change (save and re-analyse) | 63.1 | 72 | 64.1 | 131 |
+| Analysis alone | 1.2 | 3.5 | 13.5 | 48.3 |
+| Ping simulation alone | 1.1 | 1.5 | 3.2 | 6.4 |
+| Ping to first event in the browser | 119.5 | 164.5 | 136.4 | 300.4 |
+| Playback step | 10.9 | 14 | 19.3 | 32.4 |
+| Spanning-tree computation alone | 0.1 | 0.2 | 0.5 | 1.2 |
+| Watch STP converge (button to result) | 89.3 | 125.3 | 186.3 | 200.3 |
+| JavaScript heap, MB | 10.4 | 9.2 | 8.1 | 10.4 |
+| Events in the ping | 34 | 60 | 122 | 226 |
+
+- The 10 to 100 device networks are a tree of switches with hosts and a few redundant cables for STP.
+- Bottleneck found: analysing the network, which works out a broadcast domain from every addressed interface
+  and so grows with the square of the size. Each interface list and link state is now computed once per
+  analysis. Analysis alone before the change: 1.6, 5.5, 19.2, 185.3 ms at 10, 25, 50 and 100.
+- Database queries per page were counted: at most 54 (dashboard), no per-row growth seen; left unchanged.
+- **Supported size: up to 40 devices and 80 cables** (the enforced limits, unchanged). 50 and 100 devices were
+  measured with the limits lifted in the benchmark process only; they worked, but that is not a supported size.
+- Not measured: slower or mobile hardware, networks with many routers or VLANs, server memory.

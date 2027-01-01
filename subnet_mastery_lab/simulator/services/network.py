@@ -32,6 +32,8 @@ class Network:
             a, b = tuple(link["a"]), tuple(link["b"])
             self.peers[a], self.peers[b] = b, a
             self.link_of[a] = self.link_of[b] = index
+        # A Network reads one unchanging document, so these are worked out once.
+        self._l3, self._states = {}, {}
         self.stp = stp.compute(self)
         self.phases = {}    # ports not (yet) forwarding under STP; empty means converged
         self.set_phases({})
@@ -61,6 +63,12 @@ class Network:
 
     def state(self, device_id, port):
         key = (device_id, port)
+        found = self._states.get(key)
+        if found is None:
+            found = self._states[key] = self._state(key)
+        return found
+
+    def _state(self, key):
         local = self._local_state(key)
         if local != UP:
             return local
@@ -131,6 +139,8 @@ class Network:
     # --- layer 3 interfaces --------------------------------------------------------
     def l3(self, device_id):
         """Every interface that can hold an address: physical, subinterface or SVI."""
+        if device_id in self._l3:
+            return self._l3[device_id]
         device, kind, out = self.devices[device_id], self.kind(device_id), {}
         for item in device["interfaces"]:
             if not kind.bridges or item.get("routed"):
@@ -146,6 +156,7 @@ class Network:
             out[name] = {"name": name, "kind": "svi", "port": "", "vlan": svi["vlan"],
                          "enabled": svi["enabled"], "ip": svi["ip"], "prefix": svi["prefix"],
                          "mac": svi_mac(device_id)}
+        self._l3[device_id] = out
         return out
 
     def l3_problem(self, device_id, name):
