@@ -117,3 +117,20 @@ Stage 7 commit: `e0d09ae`.
 - Decision: the map opens zoomed on the recommended topic, because the whole chain fitted to the screen is
   too small to read; **Fit** shows it all.
 - Results: 401 tests; workspace and map checks 42/42; 32-step workflow desktop and mobile pass.
+
+Stage 8 commit: `b33272e`.
+
+## Stage 9: lab experience — complete
+
+- The lab panel shows an estimated duration, the devices provided and existing cables, addressing, a
+  requirement checklist marked from the latest check, hints, verification and reset, and after a pass a
+  completion summary (requirements, incorrect attempts, hints, elapsed time, concepts, what took more than
+  one try, revision, next lab).
+- Decision: a live checklist is opt-in, only for guided labs, shows no reasons and leaves out questions;
+  using it makes the pass count as assisted (migration `simulator/0004`). Independent labs do not have it.
+- Elapsed time is wall-clock time from starting the lab to passing it, not time actively working.
+- Troubleshooting exercises keep their existing panel.
+- Found and fixed before commit: the new panel broke troubleshooting exercises (no device list); the
+  acceptance and fault suites caught it.
+- Results: 405 tests; independent labs 28/28 and faults 14/14; 32-step workflow desktop, tablet and mobile
+  pass.

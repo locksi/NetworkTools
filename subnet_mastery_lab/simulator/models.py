@@ -105,6 +105,7 @@ class NetworkLabAttempt(models.Model):
     topology = models.OneToOneField(NetworkTopology, on_delete=models.CASCADE, related_name="lab_attempt")
     hints_used = models.PositiveSmallIntegerField(default=0)
     solution_viewed = models.BooleanField(default=False)
+    live_checked = models.BooleanField(default=False)  # watched requirements update while working
     success = models.CharField(max_length=12, blank=True)
     explanation = models.TextField(blank=True)
     started_at = models.DateTimeField(auto_now_add=True)

@@ -3,12 +3,16 @@
 import random
 
 from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
 
+from learning.networking import MODULES
+from learning.services import kinds
 from learning.services import spaced_repetition as spacing
 
 from ..models import NetworkLabAttempt, NetworkLabSubmission, NetworkTopology
 from . import catalogue, grading, store, topology
+from .devices import DEVICE_TYPES
 
 Mode = NetworkLabAttempt.Mode
 
@@ -64,7 +68,7 @@ def verify(attempt, document, answers):
         for topic in catalogue.ALL_LABS[attempt.slug].topics:
             spacing.ensure(attempt.learner, topic, timezone.now())
     if report["passed"] and not attempt.completed_at:
-        unaided = first and not attempt.hints_used and not attempt.solution_viewed
+        unaided = first and not attempt.hints_used and not attempt.solution_viewed and not attempt.live_checked
         attempt.success = attempt.INDEPENDENT_SUCCESS if unaided else attempt.ASSISTED_SUCCESS
         attempt.completed_at = timezone.now()
         attempt.save(update_fields=["success", "completed_at"])
@@ -103,6 +107,51 @@ def reset(attempt):
     NetworkTopology.objects.filter(pk=attempt.topology_id).update(runtime={})
 
 
+def preview(attempt, document):
+    """The checklist as it stands, for guided practice. Using it counts as help.
+
+    Nothing is recorded as a check, questions are left out and no reasons are given.
+    """
+    if attempt.mode != Mode.GUIDED or attempt.completed_at:
+        raise topology.TopologyError("The live checklist is for guided labs that are not yet passed.")
+    if not attempt.live_checked:
+        attempt.live_checked = True
+        attempt.save(update_fields=["live_checked"])
+    objectives = [o for o in built(attempt)["objectives"] if o["type"] != "question"]
+    report = grading.grade(document, objectives, {}, successful_runs(attempt.topology))
+    return [{"text": r["text"], "passed": r["passed"]} for r in report["objectives"]]
+
+
+def minutes(content):
+    """A planning estimate from the amount of work, not a measurement."""
+    return 5 * round((4 + 2 * len(content["objectives"])) / 5)
+
+
+def summary(attempt):
+    """What happened in a passed attempt, from its stored submissions."""
+    submissions = list(attempt.submissions.all())
+    failed = [s for s in submissions if not s.passed]
+    missed = list(dict.fromkeys(r["text"] for s in failed for r in s.results["objectives"] if not r["passed"]))
+    order = list(catalogue.ALL_LABS)
+    at = order.index(attempt.slug)
+    passed = set(attempt.learner.lab_attempts.exclude(completed_at=None).values_list("slug", flat=True))
+    following = next((s for s in order[at + 1:] + order[:at] if s not in passed), None)
+    helped = failed or attempt.hints_used or attempt.solution_viewed or attempt.live_checked
+    revision = [{"title": m["title"], "url": reverse("module", args=[code])}
+                for code, m in MODULES.items() if attempt.slug in m["labs"]] if helped else []
+    if helped and not revision:   # labs no module lists point at the topics they rest on
+        revision = [{"title": kinds.ALL_TOPICS[t], "url": reverse("module", args=[t]) if t in MODULES
+                     else reverse("knowledge_map")} for t in catalogue.ALL_LABS[attempt.slug].topics]
+    return {
+        "achieved": sum(r["passed"] for r in submissions[-1].results["objectives"]) if submissions else 0,
+        "incorrect": len(failed), "missed": missed, "hints": attempt.hints_used,
+        "seconds": int((attempt.completed_at - attempt.started_at).total_seconds()),
+        "concepts": list(catalogue.ALL_LABS[attempt.slug].objectives), "revision": revision,
+        "next": {"slug": following, "title": catalogue.ALL_LABS[following].title} if following else None,
+        "solution_viewed": attempt.solution_viewed, "live": attempt.live_checked,
+    }
+
+
 def state(attempt):
     """What the workspace may show. Answers and unreleased explanations are left out."""
     lab, content = catalogue.ALL_LABS[attempt.slug], built(attempt)
@@ -123,6 +172,11 @@ def state(attempt):
         "passed": bool(attempt.completed_at), "success": attempt.success,
         "checks": attempt.submissions.count(),
         "explanation": attempt.explanation,
+        "minutes": minutes(content),
+        "devices": [{"name": d["name"], "type": DEVICE_TYPES[d["type"]].label} for d in content["start"]["devices"]],
+        "cables": len(content["start"]["links"]),
+        "live_allowed": guided and not attempt.completed_at, "live_used": attempt.live_checked,
+        "summary": summary(attempt) if attempt.completed_at else None,
         "can_reveal": guided and not attempt.completed_at and not attempt.solution_viewed,
         "worked": content["explanation"] if released else [],
     }

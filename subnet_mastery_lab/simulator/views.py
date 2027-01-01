@@ -257,7 +257,9 @@ def lab(row, body):
         raise topology.TopologyError("This is not a lab workspace.")
     action = body.get("action")
     reply = {}
-    if action == "check":
+    if action == "live":
+        reply["live"] = lab_runs.preview(attempt, _document(body))
+    elif action == "check":
         revision = body.get("revision")
         document = store.save(row, body.get("document"), revision if isinstance(revision, int) else -1)
         answers = body.get("answers")
