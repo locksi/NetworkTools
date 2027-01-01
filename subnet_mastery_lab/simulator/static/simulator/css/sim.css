@@ -240,3 +240,5 @@ dialog label { display: block; margin: .5rem 0; }
 .completion dl { display: grid; grid-template-columns: auto 1fr; gap: .2rem .6rem; font-size: .85rem; }
 .completion dd { margin: 0; font-weight: 600; }
 .completion h4 { margin: .6rem 0 .2rem; }
+
+[data-area="lab"] p.tag { width: fit-content; }

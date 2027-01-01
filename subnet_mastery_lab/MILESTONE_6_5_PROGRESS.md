@@ -188,3 +188,42 @@ server, headless Chromium, no network delay.
 - **Supported size: up to 40 devices and 80 cables** (the enforced limits, unchanged). 50 and 100 devices were
   measured with the limits lifted in the benchmark process only; they worked, but that is not a supported size.
 - Not measured: slower or mobile hardware, networks with many routers or VLANs, server memory.
+
+Stage 11 commit: `1309625`.
+
+## Stage 12: final validation — complete
+
+Run on the final code (a one-line CSS badge fix came afterwards; the desktop workflow, workspace checks and
+unit tests were rerun after it).
+
+| Check | Result |
+|---|---|
+| `manage.py test` | 405 tests, OK (379 at the start of the milestone) |
+| `manage.py check` | no issues |
+| `makemigrations --check` | no changes |
+| 32-step browser workflow | desktop, tablet, mobile: 32 steps each, no script, server or layout errors |
+| Independent laboratories | 28 of 28 |
+| Independent academy checks | 59 of 59 |
+| Independent troubleshooting | 14 of 14 fault types, 9 scenarios |
+| Workspace, packet and map checks | 42 of 42 |
+| Keyboard checks | 17 of 17 |
+| Accessibility and layout audit | 480 loads, 0 findings, 1 accepted |
+| Benchmarks | stage 11 |
+| Database upgrade on copies (`e2e/upgrade_check.py`) | two databases, 31 tables each, 287 and 395 rows unchanged, all pages and saved networks open |
+
+One upgrade database was made by running the pre-milestone code (commit `158410c`); the other is a seeded
+study database.
+
+Screenshots: `docs/screenshots/milestone-6.5/before/` and `after/` (dashboard with sidebar, academy, lesson,
+knowledge map, analytics, lab list, practical lab in the simulator, device configuration, packet inspector,
+troubleshooting, dark mode, mobile).
+
+Remaining limitations, beyond those listed under stage 10:
+
+- At 1440x900 the event dock's controls take much of its height; drag the splitter or close the dock.
+- The sidebar scrolls at 900 px height, so the last entries start out of view.
+- The topology's initial fit can put the outermost devices right at the edge of the canvas.
+- Port and VLAN labels can meet when devices are placed very close together.
+- The knowledge map opens centred on the recommended topic, leaving empty space above it.
+- `playwright install chromium` could not be run in the build environment (download host blocked); browser
+  checks used a Chromium build fetched another way.

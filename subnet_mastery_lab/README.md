@@ -449,6 +449,10 @@ The simulator workspace (arranging, panels, zoom, full screen) has its own check
 
 Accessibility and layout (all pages, both themes, eight screen sizes): `python e2e/accessibility.py`.
 Keyboard-only tasks and visible focus: `python e2e/keyboard_checks.py`.
+Timings for 10 to 100 devices: `python e2e/benchmark.py`.
+Upgrade a copy of an existing database and compare every row: `python e2e/upgrade_check.py db.sqlite3`.
+
+After updating an existing installation, run `python manage.py migrate` (back up `db.sqlite3` first).
 
 Before hosting this anywhere public, add authentication and set `DJANGO_SECRET_KEY`,
 `DJANGO_DEBUG=0` and `DJANGO_ALLOWED_HOSTS`, with a proper static file server.
