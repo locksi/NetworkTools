@@ -271,10 +271,11 @@ class Platform(Base):
     def test_navigation_name_and_old_urls(self):
         page = self.client.get(reverse("dashboard"))
         for label in ("Network Mastery Lab", "Learning Academy", "Subnet Mastery", "Network Simulator",
-                      "Practical Labs", "Progress and Analytics"):
+                      "Practical Labs", "Analytics", "Progress"):
             self.assertContains(page, label)
         for name in ("academy", "subnet_hub", "progress", "labs", "simulator", "curriculum", "design", "intensive",
-                     "challenge", "study", "review", "practice", "binary", "puzzles", "explorer", "explain"):
+                     "challenge", "study", "review", "practice", "binary", "puzzles", "explorer", "explain",
+                     "assessments", "performance", "settings", "help", "search"):
             self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
 
     def test_track_is_saved_and_changes_the_suggestion(self):

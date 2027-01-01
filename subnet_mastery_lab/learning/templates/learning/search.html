@@ -1,0 +1,17 @@
+{% extends "learning/base.html" %}
+{% load shell %}
+{% block title %}Search · Network Mastery Lab{% endblock %}
+{% block crumbs %}<li><span aria-current="page">Search</span></li>{% endblock %}
+{% block content %}
+<h1>Search</h1>
+{% if search_query %}
+  {% for kind, results in groups %}
+  <section class="card"><h2>{{ kind }}</h2>
+    <ul class="plain">{% for r in results %}<li><a href="{{ r.url }}">{{ r.title }}</a></li>{% endfor %}</ul>
+  </section>
+  {% empty %}<div class="empty" role="status">{% icon "search" %}<p>Nothing matches “{{ search_query }}”. Try a shorter word, such as “trunk” or “gateway”.</p></div>
+  {% endfor %}
+{% else %}
+  <div class="empty">{% icon "search" %}<p>Type in the search box above to find lessons, labs, saved networks and pages.</p></div>
+{% endif %}
+{% endblock %}

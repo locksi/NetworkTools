@@ -17,7 +17,8 @@ def set_track(request):
         learner.track = track
         learner.save(update_fields=["track"])
         messages.info(request, f"Learning track set to {learner.get_track_display()}.")
-    return redirect("academy" if request.POST.get("next") == "academy" else "dashboard")
+    target = request.POST.get("next")
+    return redirect(target if target in ("academy", "settings") else "dashboard")
 
 
 @never_cache

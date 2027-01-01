@@ -1,4 +1,5 @@
 {% extends "learning/base.html" %}
+{% block crumbs %}<li><span aria-current="page">{{ module.title }} result</span></li>{% endblock %}
 {% block content %}
 <h1>{{ module.title }}: assessment result</h1>
 <p class="{% if percent >= 80 %}ok{% else %}bad{% endif %}" role="status">{% if percent == None %}Ended early: {{ score }} of {{ total }} answered correctly. The assessment was not scored.{% else %}{{ score }} of {{ total }} correct ({{ percent }}%). {% if percent >= 80 %}Module completed.{% else %}80% completes the module. Review the answers and try again.{% endif %}{% endif %}</p>

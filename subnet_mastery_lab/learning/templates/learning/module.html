@@ -1,5 +1,6 @@
 {% extends "learning/base.html" %}
 {% block title %}{{ module.title }} · Network Mastery Lab{% endblock %}
+{% block crumbs %}<li><span aria-current="page">{{ module.title }}</span></li>{% endblock %}
 {% block content %}
 <p class="muted"><a href="{% url 'academy' %}">Learning Academy</a> · Module {{ module.number }} of 18</p>
 <h1>{{ module.title }}</h1>

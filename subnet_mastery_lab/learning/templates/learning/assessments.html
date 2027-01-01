@@ -1,0 +1,22 @@
+{% extends "learning/base.html" %}
+{% block title %}Available Assessments · Network Mastery Lab{% endblock %}
+{% block content %}
+<h1>Available Assessments</h1>
+<p class="muted">Each module assessment has six questions, no hints and no retries; 80% completes the module. You may take one before its prerequisites if you already know the subject. Reference pages and the simulator stay closed until you finish or end it.</p>
+<section class="card"><div class="scroll"><table>
+  <thead><tr><th>Module</th><th>Status</th><th>Best score</th><th><span class="sr">Action</span></th></tr></thead>
+  <tbody>{% for m in rows %}<tr>
+    <th scope="row"><a href="{% url 'module' m.code %}">{{ m.number }}. {{ m.title }}</a></th>
+    <td>{% if m.status == "completed" %}Completed{% elif m.status == "locked" %}Prerequisites open{% else %}Ready{% endif %}{% if m.needs %}<br><small class="muted">Recommended first: {{ m.needs|join:", " }}</small>{% endif %}</td>
+    <td>{% if m.progress.best_score != None %}{{ m.progress.best_score }}%{% else %}—{% endif %}</td>
+    <td><form method="post" action="{% url 'module_assess' m.code %}">{% csrf_token %}<button class="{% if m.resume %}{% else %}ghost{% endif %}">{% if m.resume %}Resume{% elif m.status == "completed" %}Retake{% else %}Take{% endif %}<span class="sr"> the {{ m.title }} assessment</span></button></form></td>
+  </tr>{% endfor %}</tbody>
+</table></div></section>
+<section class="card"><h2>Other tests</h2>
+  <ul class="plain">
+    <li><span>Subnetting diagnostic<br><small class="muted">12 questions that set a baseline by topic</small></span><a href="{% url 'diagnostic' %}">Open</a></li>
+    <li><span>Challenge Mode<br><small class="muted">Timed and untimed mixed sets</small></span><a href="{% url 'challenge' %}">Open</a></li>
+    <li><span>Active Recall<br><small class="muted">Answer from memory, without support</small></span><a href="{% url 'recall' %}">Open</a></li>
+  </ul>
+</section>
+{% endblock %}

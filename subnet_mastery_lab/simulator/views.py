@@ -105,7 +105,9 @@ def workspace(request, pk):
     }
     return render(request, "simulator/workspace.html",
                   {"topology": row, "attempt": attempt, "panel": config["lab"], "config": config,
-                   "device_types": DEVICE_TYPES.values()})
+                   "device_types": DEVICE_TYPES.values(),
+                   "nav_key": "troubleshoot" if getattr(row, "fault_attempt", None) else
+                              "labs" if attempt else "simulator"})
 
 
 def _panel(row):

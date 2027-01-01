@@ -1,0 +1,31 @@
+{% extends "learning/base.html" %}
+{% block title %}Help · Network Mastery Lab{% endblock %}
+{% block content %}
+<h1>Help</h1>
+<section class="card"><h2>Where to start</h2>
+  <ul>
+    <li><a href="{% url 'academy' %}">Learning Academy</a>: 18 switching and VLAN modules with lessons, predictions and assessments.</li>
+    <li><a href="{% url 'subnet_hub' %}">Subnet Mastery</a>: diagnostic, lessons, practice and design of IPv4 subnets.</li>
+    <li><a href="{% url 'labs' %}">Practical Labs</a>: tasks in the simulator, graded on how the network behaves.</li>
+    <li><a href="{% url 'study' %}">Smart Study</a> and <a href="{% url 'review' %}">Reviews Due</a>: short sessions chosen from your own records.</li>
+  </ul>
+</section>
+<section class="card"><h2>How progress is judged</h2>
+  <p>Reading a page or writing a note never counts. Passing an assessment completes a module; <b>mastery</b> needs correct answers without help on later days, and an unaided lab where one exists.</p>
+</section>
+<section class="card"><h2>Keyboard</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Key</th><th>Where</th><th>Does</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Everywhere</td><td>Move between controls; “Skip to content” is first</td></tr>
+      <tr><td><kbd>/</kbd></td><td>Everywhere</td><td>Search</td></tr>
+      <tr><td><kbd>\</kbd></td><td>Wide screens</td><td>Collapse or expand the side menu</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Everywhere</td><td>Close the menu, a dialog or cancel cabling</td></tr>
+      {% include "learning/_simulator_keys.html" %}
+    </tbody>
+  </table></div>
+</section>
+<section class="card"><h2>What the simulator does not do</h2>
+  <p>It is a teaching model of Ethernet switching, VLANs, 802.1Q, Spanning Tree, ARP, ICMP and static IPv4 routing. It has no device command line, dynamic routing, DHCP, DNS, NAT, access lists, IPv6 or wireless.</p>
+</section>
+{% endblock %}

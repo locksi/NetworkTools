@@ -1,5 +1,5 @@
-{% load static %}<!DOCTYPE html>
-<html lang="en">
+{% load static shell %}<!DOCTYPE html>
+<html lang="en" data-icons="{% static 'learning/icons.svg' %}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,45 +11,64 @@
 </head>
 <body class="{% block body_class %}{% endblock %}">
   <a class="skip" href="#main">Skip to content</a>
-  <header class="top">
-    <a class="brand" href="{% url 'dashboard' %}">Network Mastery Lab</a>
-    <button type="button" id="theme-toggle" class="ghost">Light / dark</button>
-    {% with here=request.resolver_match.url_name %}
-    <nav aria-label="Main">
-      <a href="{% url 'dashboard' %}" {% if here == "dashboard" %}aria-current="page"{% endif %}>Dashboard</a>
-      <a href="{% url 'academy' %}" {% if here == "academy" %}aria-current="page"{% endif %}>Learning Academy</a>
-      <a href="{% url 'subnet_hub' %}" {% if here == "subnet_hub" or here == "mastery" or here == "start" or here == "diagnostic" or here == "curriculum" or here == "lesson" or here == "practice" or here == "practice_question" or here == "binary" or here == "puzzles" or here == "explorer" or here == "design" or here == "design_attempt" or here == "design_demo" or here == "explain" or here == "reflection" or here == "recall" or here == "recall_session" or here == "mistakes" %}aria-current="page"{% endif %}>Subnet Mastery</a>
-      <a href="{% url 'simulator' %}" {% if here == "simulator" or here == "workspace" %}aria-current="page"{% endif %}>Network Simulator</a>
-      <a href="{% url 'labs' %}" {% if here == "labs" %}aria-current="page"{% endif %}>Practical Labs</a>
-      <a href="{% url 'troubleshoot' %}" {% if here == "troubleshoot" %}aria-current="page"{% endif %}>Troubleshooting</a>
-      <a href="{% url 'study' %}" {% if here == "study" or here == "study_play" %}aria-current="page"{% endif %}>Smart Study</a>
-      <a href="{% url 'review' %}" {% if here == "review" %}aria-current="page"{% endif %}>Reviews Due</a>
-      <a href="{% url 'challenge' %}" {% if here == "challenge" or here == "challenge_play" %}aria-current="page"{% endif %}>Challenge Mode</a>
-      <a href="{% url 'intensive' %}" {% if here == "intensive" or here == "intensive_play" %}aria-current="page"{% endif %}>Intensive Study</a>
-      <a href="{% url 'progress' %}" {% if here == "progress" %}aria-current="page"{% endif %}>Progress and Analytics</a>
-    </nav>
-    {% if here == "subnet_hub" or here == "mastery" or here == "start" or here == "diagnostic" or here == "curriculum" or here == "lesson" or here == "practice" or here == "practice_question" or here == "binary" or here == "puzzles" or here == "explorer" or here == "design" or here == "design_attempt" or here == "design_demo" or here == "explain" or here == "reflection" or here == "recall" or here == "recall_session" or here == "mistakes" %}
-    <nav aria-label="Subnet Mastery" class="subnav">
-      <a href="{% url 'start' %}" {% if here == "start" or here == "diagnostic" %}aria-current="page"{% endif %}>Start Learning</a>
-      <a href="{% url 'curriculum' %}" {% if here == "curriculum" or here == "lesson" %}aria-current="page"{% endif %}>Curriculum</a>
-      <a href="{% url 'practice' %}" {% if here == "practice" or here == "practice_question" %}aria-current="page"{% endif %}>Practice Subnetting</a>
-      <a href="{% url 'binary' %}" {% if here == "binary" %}aria-current="page"{% endif %}>Binary Training</a>
-      <a href="{% url 'puzzles' %}" {% if here == "puzzles" %}aria-current="page"{% endif %}>Puzzles</a>
-      <a href="{% url 'explorer' %}" {% if here == "explorer" %}aria-current="page"{% endif %}>Visual Subnet Lab</a>
-      <a href="{% url 'design' %}" {% if here == "design" or here == "design_attempt" or here == "design_demo" %}aria-current="page"{% endif %}>Design Lab</a>
-      <a href="{% url 'explain' %}" {% if here == "explain" or here == "reflection" %}aria-current="page"{% endif %}>Explain It</a>
-      <a href="{% url 'recall' %}" {% if here == "recall" or here == "recall_session" %}aria-current="page"{% endif %}>Active Recall</a>
-      <a href="{% url 'mistakes' %}" {% if here == "mistakes" %}aria-current="page"{% endif %}>Review My Mistakes</a>
-      <a href="{% url 'mastery' %}" class="soon">Test My Mastery <small>upcoming</small></a>
-    </nav>
-    {% endif %}
-    {% endwith %}
-  </header>
-  <main id="main">
-    {% for message in messages %}<p class="notice">{{ message }}</p>{% endfor %}
-    {% block content %}{% endblock %}
-  </main>
-  {% load static %}
+  {% navigation as nav %}
+  <div class="shell">
+    <div class="sidebar" id="sidebar">
+      <div class="side-head">
+        <a class="brand" href="{% url 'dashboard' %}">{% icon "network" %}<span class="label">Network Mastery Lab</span></a>
+        <button type="button" class="icon-button drawer-only" data-nav="close" aria-label="Close menu">{% icon "x" %}</button>
+      </div>
+      <nav aria-label="Main">
+        {% for group in nav.groups %}
+        <div class="nav-group" role="group" aria-label="{{ group.label }}">
+          <p class="nav-title" aria-hidden="true">{{ group.label }}</p>
+          <ul>{% for item in group.items %}
+            <li><a href="{{ item.url }}" data-tip="{{ item.label }}" {% if item.active %}aria-current="{% if item.is_page %}page{% else %}true{% endif %}"{% endif %}>{% icon item.icon %}<span class="label">{{ item.label }}</span></a></li>{% endfor %}
+          </ul>
+        </div>
+        {% endfor %}
+      </nav>
+      <button type="button" class="nav-toggle" data-nav="compact" aria-pressed="false">{% icon "panel-left-close" "when-expanded" %}{% icon "panel-left-open" "when-compact" %}<span class="label">Collapse menu</span></button>
+    </div>
+    <div class="backdrop" data-nav="close" hidden></div>
+    <div class="page">
+      <header class="topbar">
+        <button type="button" class="icon-button drawer-only" data-nav="open" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">{% icon "menu" %}</button>
+        <nav class="crumbs" aria-label="Breadcrumb"><ol>
+          {% if nav.current %}<li class="crumb-group">{{ nav.current.group }}</li>
+            <li>{% if nav.current.item.is_page %}<span aria-current="page">{{ nav.current.item.label }}</span>{% else %}<a href="{{ nav.current.item.url }}">{{ nav.current.item.label }}</a>{% endif %}</li>{% endif %}
+          {% block crumbs %}{% endblock %}
+        </ol></nav>
+        <form class="site-search" role="search" action="{% url 'search' %}">
+          {% icon "search" %}
+          <input type="search" name="q" id="site-search" placeholder="Search" aria-label="Search lessons, labs, networks and pages" value="{{ search_query|default:'' }}" maxlength="80">
+          <kbd aria-hidden="true">/</kbd>
+        </form>
+        <button type="button" id="theme-toggle" class="icon-button" aria-label="Switch between light and dark" data-tip="Light or dark">{% icon "sun-moon" %}</button>
+      </header>
+      <main id="main" tabindex="-1">
+        {% for message in messages %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+        {% with here=request.resolver_match.url_name %}
+        {% if nav.current.item.key == "subnet" or here == "curriculum" or here == "lesson" or here == "mistakes" %}
+        <nav aria-label="Subnet Mastery" class="subnav">
+          <a href="{% url 'start' %}" {% if here == "start" or here == "diagnostic" %}aria-current="page"{% endif %}>Start Learning</a>
+          <a href="{% url 'curriculum' %}" {% if here == "curriculum" or here == "lesson" %}aria-current="page"{% endif %}>Curriculum</a>
+          <a href="{% url 'practice' %}" {% if here == "practice" or here == "practice_question" %}aria-current="page"{% endif %}>Practice Subnetting</a>
+          <a href="{% url 'binary' %}" {% if here == "binary" %}aria-current="page"{% endif %}>Binary Training</a>
+          <a href="{% url 'puzzles' %}" {% if here == "puzzles" %}aria-current="page"{% endif %}>Puzzles</a>
+          <a href="{% url 'explorer' %}" {% if here == "explorer" %}aria-current="page"{% endif %}>Visual Subnet Lab</a>
+          <a href="{% url 'design' %}" {% if here == "design" or here == "design_attempt" or here == "design_demo" %}aria-current="page"{% endif %}>Design Lab</a>
+          <a href="{% url 'explain' %}" {% if here == "explain" or here == "reflection" %}aria-current="page"{% endif %}>Explain It</a>
+          <a href="{% url 'recall' %}" {% if here == "recall" or here == "recall_session" %}aria-current="page"{% endif %}>Active Recall</a>
+          <a href="{% url 'mistakes' %}" {% if here == "mistakes" %}aria-current="page"{% endif %}>Review My Mistakes</a>
+          <a href="{% url 'mastery' %}" class="soon">Test My Mastery <small>upcoming</small></a>
+        </nav>
+        {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
   <script src="{% static 'learning/js/viz.js' %}"></script>
   <script src="{% static 'learning/js/play.js' %}"></script>
   <script src="{% static 'learning/js/design.js' %}"></script>

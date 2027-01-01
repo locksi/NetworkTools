@@ -1,0 +1,32 @@
+{% extends "learning/base.html" %}
+{% block title %}Settings · Network Mastery Lab{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+<section class="card">
+  <h2>Appearance</h2>
+  <p class="muted">Appearance and menu choices are remembered in this browser.</p>
+  <fieldset><legend>Colour theme</legend>
+    <label class="check"><input type="radio" name="theme" value="" data-pref="theme"> Follow the system</label>
+    <label class="check"><input type="radio" name="theme" value="light" data-pref="theme"> Light</label>
+    <label class="check"><input type="radio" name="theme" value="dark" data-pref="theme"> Dark</label>
+  </fieldset>
+  <fieldset><legend>Side menu on wide screens</legend>
+    <label class="check"><input type="radio" name="nav" value="" data-pref="nav"> Automatic (compact below 1200 pixels)</label>
+    <label class="check"><input type="radio" name="nav" value="expanded" data-pref="nav"> Always expanded</label>
+    <label class="check"><input type="radio" name="nav" value="compact" data-pref="nav"> Always compact (icons only)</label>
+  </fieldset>
+  <p class="muted">Motion is reduced automatically when your system asks for it.</p>
+</section>
+<section class="card">
+  <h2>Learning track</h2>
+  <p class="muted">Changes the order of suggested labs and which subject areas the Academy lists.</p>
+  <form method="post" action="{% url 'set_track' %}" class="row">{% csrf_token %}<input type="hidden" name="next" value="settings">
+    <label>Track <select name="track">{% for code, label in tracks %}<option value="{{ code }}" {% if code == learner.track %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <button>Save track</button>
+  </form>
+</section>
+<section class="card">
+  <h2>Your data</h2>
+  <p>Progress, answers and saved networks are stored in the application's local database file on this computer. To back it up, stop the server and copy <code>db.sqlite3</code>.</p>
+</section>
+{% endblock %}

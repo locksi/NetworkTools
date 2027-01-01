@@ -1,4 +1,5 @@
 {% extends "learning/base.html" %}
+{% block crumbs %}<li><span aria-current="page">{{ module.title }} assessment</span></li>{% endblock %}
 {% block content %}
 <p class="muted">Module assessment · {{ module.title }} · question {{ attempt.position }} of {{ total }} · no hints</p>
 <section class="card">

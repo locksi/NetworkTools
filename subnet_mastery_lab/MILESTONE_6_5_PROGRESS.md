@@ -24,3 +24,17 @@ Defects found:
 
 The preinstalled browser in this container is an older build than Playwright 1.66 expects, so a default
 launch against `/opt/pw-browsers` fails here; set `CHROMIUM_PATH` or `PLAYWRIGHT_BROWSERS_PATH`.
+
+## Stages 2 and 3: design system and navigation — complete
+
+- Design tokens for colour (light and dark), type, spacing, radius and elevation in `app.css`; primary,
+  secondary, ghost and danger buttons; cards, tables, forms, dialogs, tooltips, notices, progress, empty and
+  loading states. Reduced-motion preference is honoured.
+- Icons: 97 Lucide icons (ISC licence, `icons-LICENSE.txt`) in one local SVG sprite; nothing is fetched.
+- Sidebar with the seven groups, expanded, compact and mobile-drawer forms, breadcrumbs, search, theme
+  switch, keyboard shortcuts, remembered preferences. All previous URLs are unchanged.
+- New pages behind menu entries, each working: Search, Available Assessments, Performance, Settings, Help.
+- Decision: the menu is described once in `learning/navigation.py`.
+- One test updated: the menu entry "Progress and Analytics" is now "Analytics > Progress".
+- Results: 385 tests pass; 32-step browser workflow (desktop) passes; 28 of 28 independent labs pass.
+- Still to do in Stage 5: the simulator toolbar still uses solid buttons throughout.

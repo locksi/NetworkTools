@@ -1,4 +1,5 @@
 {% extends "learning/base.html" %}
+{% block crumbs %}<li><span aria-current="page">{{ lesson.title }}</span></li>{% endblock %}
 {% block content %}
 <p class="muted"><a href="{% url 'curriculum' %}">Curriculum</a> · Module {{ lesson.module }}: {{ module_title }}</p>
 <h1>{{ lesson.title }}</h1>
