@@ -6,7 +6,7 @@ from django.test import TestCase, TransactionTestCase
 
 from learning.models import LearnerProfile
 from simulator.models import NetworkTopology
-from simulator.services import simulation, store, topology
+from simulator.services import configuration, simulation, store, topology
 
 from .builders import build, find, host, interface, multilayer, ping, stick, switch, triangle, two_vlans
 from learning.tests.schema import restore_latest
@@ -65,7 +65,30 @@ class SwitchingMigration(TransactionTestCase):
             topology=row, uid="s1", type="switch", name="SW1")
         apps.get_model("simulator", "NetworkInterface").objects.create(
             device=device, name="Port1", mac="02:00:00:00:00:01", enabled=False)
-        self.migrate("0002_switching_config")
+        restore_latest()
         loaded = store.load(NetworkTopology.objects.get(name="M5"))
         port = interface(loaded, "s1", "Port1")
         self.assertEqual((port["enabled"], port["mode"], port["vlan"]), (False, "access", 1))
+
+    def test_what_a_device_had_before_startup_configurations_becomes_its_startup_configuration(self):
+        self.addCleanup(restore_latest)
+        apps = self.migrate("0004_networklabattempt_live_checked")
+        row = apps.get_model("simulator", "NetworkTopology").objects.create(
+            learner_id=LearnerProfile.local().pk, name="M6")
+        devices, ports = (apps.get_model("simulator", n) for n in ("NetworkDevice", "NetworkInterface"))
+        switch_row = devices.objects.create(topology=row, uid="s1", type="switch", name="SW1",
+                                            config={"vlans": [{"id": 10, "name": "Sales"}]})
+        ports.objects.create(device=switch_row, name="Port1", mac="02:00:00:00:00:01",
+                             config={"mode": "access", "vlan": 10})
+        router_row = devices.objects.create(topology=row, uid="r1", type="router", name="R1")
+        apps.get_model("simulator", "StaticRoute").objects.create(
+            device=router_row, prefix="10.9.0.0/24", next_hop="10.1.0.2")
+        devices.objects.create(topology=row, uid="p1", type="pc", name="PC1", gateway="10.0.0.1")
+        restore_latest()
+        loaded = store.load(NetworkTopology.objects.get(name="M6"))
+        for uid in ("s1", "r1"):
+            device = find(loaded, uid)
+            self.assertEqual(configuration.status(device), configuration.SAVED)
+            self.assertEqual(configuration.reloaded(loaded, device), device)
+        self.assertEqual(find(loaded, "r1")["startup"]["routes"], [{"prefix": "10.9.0.0/24", "next_hop": "10.1.0.2"}])
+        self.assertNotIn("startup", find(loaded, "p1"))

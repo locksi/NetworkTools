@@ -6,8 +6,8 @@ from django.utils import timezone
 from ..models import NetworkDevice, NetworkInterface, NetworkLink, NetworkTopology, StaticRoute
 from . import topology
 
-DEVICE_CONFIG = ("vlans", "stp", "ip_routing", "svis", "subinterfaces")
-PORT_CONFIG = ("mode", "vlan", "native", "allowed", "cost", "routed")
+DEVICE_CONFIG = ("vlans", "stp", "ip_routing", "svis", "subinterfaces", "port_channels", "os")
+PORT_CONFIG = ("mode", "vlan", "native", "allowed", "cost", "routed", "description", "channel", "edge")
 
 
 class Conflict(Exception):
@@ -20,7 +20,7 @@ def load(row):
         entry = {"id": device.uid, "type": device.type, "name": device.name, "x": device.x, "y": device.y,
                  "power": device.power, "gateway": device.gateway, "dns": device.dns,
                  "interfaces": [], "routes": [{"prefix": r.prefix, "next_hop": r.next_hop}
-                                              for r in device.routes.all()],
+                                              for r in device.routes.all()], "startup": device.startup,
                  **{k: v for k, v in device.config.items() if k in DEVICE_CONFIG}}
         for item in device.interfaces.all():
             owner[item.pk] = [device.uid, item.name]
@@ -46,7 +46,7 @@ def save(row, document, revision=None):
         device = NetworkDevice.objects.create(
             topology=current, uid=entry["id"], type=entry["type"], name=entry["name"], x=entry["x"],
             y=entry["y"], power=entry["power"], gateway=entry.get("gateway", ""), dns=entry.get("dns", ""),
-            config={k: entry[k] for k in DEVICE_CONFIG if k in entry})
+            config={k: entry[k] for k in DEVICE_CONFIG if k in entry}, startup=entry.get("startup"))
         created = NetworkInterface.objects.bulk_create([
             NetworkInterface(device=device, name=i["name"], mac=i["mac"], enabled=i["enabled"],
                              ip=i.get("ip", ""), prefix=i.get("prefix"),

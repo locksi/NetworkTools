@@ -51,7 +51,7 @@ class Network:
     def routes_ip(self, device_id):
         """Whether this device forwards packets between its interfaces."""
         kind = self.kind(device_id)
-        return kind.routes and (not kind.bridges or self.devices[device_id].get("ip_routing", False))
+        return kind.routes and self.devices[device_id].get("ip_routing", not kind.bridges)
 
     def switchport(self, device_id, port):
         return self.is_switch(device_id) and not self.interfaces[(device_id, port)].get("routed")
@@ -222,12 +222,12 @@ class Network:
         table = [{"prefix": str(n), "source": "connected", "iface": port, "next_hop": "",
                   "active": True, "why": ""} for port, n in connected]
         static = [(r["prefix"], r["next_hop"], "static") for r in device.get("routes", [])]
-        if kind.is_host and device.get("gateway"):
+        if not kind.routes and device.get("gateway"):
             static.append(("0.0.0.0/0", device["gateway"], "gateway"))
         for prefix, hop, source in static:
             port = next((p for p, n in connected if ipaddress.IPv4Address(hop) in n and hop not in own), None)
             why = "" if port else f"next hop {hop} is not on a connected network"
-            if kind.bridges and not device.get("ip_routing"):
+            if kind.routes and not self.routes_ip(device_id):
                 port, why = None, "IP routing is disabled"
             table.append({"prefix": prefix, "next_hop": hop, "iface": port or "",
                           "source": "default" if prefix == "0.0.0.0/0" else source,

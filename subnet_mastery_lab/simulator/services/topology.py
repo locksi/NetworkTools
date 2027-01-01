@@ -3,6 +3,11 @@
 ``normalise`` rejects anything malformed and fills in what the server owns
 (interfaces and MAC addresses). A configuration that is well formed but wrong,
 such as a bad mask or gateway, is accepted: finding it is the exercise.
+
+Settings added in Milestone 7 (descriptions, EtherChannel, RSTP, PortFast, a
+startup configuration, tagged interfaces and static routes on hosts, management
+addresses on switches) are left out of the document when unset, so older
+networks read exactly as before.
 """
 
 import copy
@@ -19,11 +24,16 @@ MAX_LINKS = 80
 MAX_ROUTES = 32
 MAX_SUBINTERFACES = 32
 MAX_SVIS = 32
+MAX_GROUP = 48              # port-channel numbers, as on larger access switches
+MAX_MEMBERS = 8             # cables in one EtherChannel
+MAX_DESCRIPTION = 80
+CHANNEL_MODES = ("on", "active", "passive")
 DEFAULT_PRIORITY = 32768
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 ID_RE = re.compile(r"^[a-z0-9]{1,16}$")
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _-]{0,23}$")
 MAC_RE = re.compile(r"^02(:[0-9a-f]{2}){5}$")
+DESCRIPTION_RE = re.compile(r"^[\x21-\x7e]([\x20-\x7e]*[\x21-\x7e])?$")
 
 
 class TopologyError(ValueError):
@@ -110,6 +120,30 @@ def _vlan_id(value, what):
     return number
 
 
+def _described(entry, item, where):
+    """Copy a description across. Nothing is recorded when there is none."""
+    text = str(item.get("description") or "").strip()
+    if not text:
+        return entry
+    if len(text) > MAX_DESCRIPTION or not DESCRIPTION_RE.match(text):
+        raise TopologyError(f"{where}: a description is up to {MAX_DESCRIPTION} plain characters.")
+    entry["description"] = text
+    return entry
+
+
+def _channel(item, where):
+    """Membership of an EtherChannel: {"group": 1, "mode": "active"}, or None."""
+    given = item.get("channel")
+    if not given:
+        return None
+    if not isinstance(given, dict) or given.get("mode") not in CHANNEL_MODES:
+        raise TopologyError(f"{where}: an EtherChannel mode is on, active or passive.")
+    text = str(given.get("group", "")).strip()
+    if not (text.isascii() and text.isdigit() and 1 <= int(text) <= MAX_GROUP):
+        raise TopologyError(f"{where}: a channel group is a number from 1 to {MAX_GROUP}.")
+    return {"group": int(text), "mode": given["mode"]}
+
+
 def _switchport(item, where):
     mode = item.get("mode", "access")
     if mode not in ("access", "trunk"):
@@ -151,10 +185,47 @@ def _interfaces(raw, device, kind, macs):
             if kind.routes:
                 entry["routed"] = item.get("routed") is True
                 entry["ip"], entry["prefix"] = _ip_pair(item, where) if entry["routed"] else ("", None)
+            channel = _channel(item, where)
+            if channel and entry.get("routed"):
+                raise TopologyError(f"{where}: a routed port cannot join an EtherChannel here.")
+            if channel:
+                entry["channel"] = channel
+            if item.get("edge") is True:
+                entry["edge"] = True
         else:
             entry["ip"], entry["prefix"] = _ip_pair(item, where)
-        result.append(entry)
+        result.append(_described(entry, item, where))
     return result
+
+
+def _port_channels(raw, device):
+    """The logical interfaces of the EtherChannels. One is made for any group that has members."""
+    name = device["name"]
+    groups = {}
+    for item in device["interfaces"]:
+        if "channel" in item:
+            groups.setdefault(item["channel"]["group"], []).append(item)
+    for number, members in groups.items():
+        if len(members) > MAX_MEMBERS:
+            raise TopologyError(f"{name}: an EtherChannel holds at most {MAX_MEMBERS} ports.")
+        if len({m["channel"]["mode"] == "on" for m in members}) > 1:
+            raise TopologyError(f"{name}: channel group {number} mixes static (on) and LACP ports.")
+    result = {}
+    for item in _list(raw.get("port_channels", []), "port-channel"):
+        text = str(item.get("id", "")).strip()
+        if not (text.isascii() and text.isdigit() and 1 <= int(text) <= MAX_GROUP):
+            raise TopologyError(f"{name}: a port-channel number is from 1 to {MAX_GROUP}.")
+        number, where = int(text), f"{name} Po{text}"
+        if number in result:
+            raise TopologyError(f"{where} is listed twice.")
+        result[number] = _described({"id": number, "enabled": item.get("enabled", True) is not False,
+                                     **_switchport(item, where)}, item, where)
+    for number, members in groups.items():
+        if number not in result:
+            first = members[0]
+            result[number] = {"id": number, "enabled": True,
+                              **{k: first[k] for k in ("mode", "vlan", "native", "allowed", "cost")}}
+    return [result[n] for n in sorted(result)]
 
 
 def _vlans(raw, name):
@@ -187,8 +258,14 @@ def _stp(raw, name):
     text = str(given.get("priority", DEFAULT_PRIORITY)).strip()
     if not (text.isascii() and text.isdigit() and int(text) <= 61440 and int(text) % 4096 == 0):
         raise TopologyError(f"{name}: a bridge priority is a multiple of 4096 from 0 to 61440.")
+    mode = given.get("mode", "stp")
+    if mode not in ("stp", "rstp"):
+        raise TopologyError(f"{name}: the spanning tree mode is stp or rstp.")
     # Absent means off, which is how networks saved before Spanning Tree behaved.
-    return {"enabled": given.get("enabled") is True, "priority": int(text)}
+    result = {"enabled": given.get("enabled") is True, "priority": int(text)}
+    if mode == "rstp":
+        result["mode"] = mode
+    return result
 
 
 def _svis(raw, name):
@@ -201,8 +278,8 @@ def _svis(raw, name):
         if number in result:
             raise TopologyError(f"{name}: there are two interfaces for VLAN {number}.")
         ip, prefix = _ip_pair(item, f"{name} Vlan{number}")
-        result[number] = {"vlan": number, "ip": ip, "prefix": prefix,
-                          "enabled": item.get("enabled", True) is not False}
+        result[number] = _described({"vlan": number, "ip": ip, "prefix": prefix,
+                                     "enabled": item.get("enabled", True) is not False}, item, f"{name} Vlan{number}")
     return [result[n] for n in sorted(result)]
 
 
@@ -214,7 +291,7 @@ def _subinterfaces(raw, name, ports):
     for item in items:
         parent = item.get("parent")
         if parent not in ports:
-            raise TopologyError(f"{name}: a subinterface needs one of this router's interfaces as parent.")
+            raise TopologyError(f"{name}: a subinterface needs one of this device's interfaces as parent.")
         text = str(item.get("number", "")).strip()
         if not (text.isascii() and text.isdigit() and 1 <= int(text) <= 4094):
             raise TopologyError(f"{name}: a subinterface number is from 1 to 4094, as in {parent}.10.")
@@ -235,8 +312,9 @@ def _subinterfaces(raw, name, ports):
                 raise TopologyError(f"{label}: {parent} already has a native subinterface.")
             natives.add(parent)
         ip, prefix = _ip_pair(item, label)
-        result.append({"parent": parent, "number": number, "vlan": tag, "native": native, "ip": ip,
-                       "prefix": prefix, "enabled": item.get("enabled", True) is not False})
+        result.append(_described({"parent": parent, "number": number, "vlan": tag, "native": native, "ip": ip,
+                                  "prefix": prefix, "enabled": item.get("enabled", True) is not False},
+                                 item, label))
     return sorted(result, key=lambda s: (s["parent"], s["number"]))
 
 
@@ -285,6 +363,107 @@ def default_name(kind, names):
     return f"{kind.prefix}{number}"
 
 
+def _settings(raw, device, kind, macs):
+    """Everything a real device keeps in its configuration, validated into ``device``."""
+    name = device["name"]
+    device["interfaces"] = _interfaces(raw, device, kind, macs)
+    if kind.is_host:
+        device["gateway"] = address(raw.get("gateway"), f"{name} default gateway")
+        device["dns"] = address(raw.get("dns"), f"{name} DNS server")
+        if raw.get("os") and raw["os"] != kind.shell:
+            if raw["os"] not in ("windows", "linux"):
+                raise TopologyError(f"{name}: the operating system is windows or linux.")
+            device["os"] = raw["os"]
+        extra = {"routes": _routes(raw, name)}
+        if kind.tags:
+            extra["subinterfaces"] = _subinterfaces(raw, name, kind.ports)
+        device.update({key: value for key, value in extra.items() if value})
+    if kind.bridges:
+        device["vlans"] = _vlans(raw, name)
+        device["stp"] = _stp(raw, name)
+        channels = _port_channels(raw, device)
+        if channels:
+            device["port_channels"] = channels
+        if not kind.routes:     # management addresses, which a switch has only if someone sets them
+            extra = {"svis": _svis(raw, name), "gateway": address(raw.get("gateway"), f"{name} default gateway")}
+            device.update({key: value for key, value in extra.items() if value})
+    if kind.routes:
+        device["routes"] = _routes(raw, name)
+        if kind.bridges:
+            device["ip_routing"] = raw.get("ip_routing") is True
+            device["svis"] = _svis(raw, name)
+        else:
+            device["subinterfaces"] = _subinterfaces(raw, name, kind.ports)
+            if raw.get("ip_routing") is False:      # routers route unless told not to
+                device["ip_routing"] = False
+    if kind.routes or device.get("subinterfaces") or device.get("svis"):
+        _router_overlap(device)
+
+
+def _startup(raw, device, kind):
+    """The saved startup configuration in the same form as the running one, or None."""
+    given = raw.get("startup")
+    if given is None or kind.is_host:
+        return None
+    if not isinstance(given, dict):
+        raise TopologyError(f"{device['name']}: the startup configuration is malformed.")
+    name = str(given.get("name", "")).strip() or device["name"]
+    if not NAME_RE.match(name):
+        raise TopologyError(f"{device['name']}: the startup configuration has an invalid hostname.")
+    saved = {"id": device["id"], "name": name}
+    _settings(given, saved, kind, set())
+    return snapshot(saved)
+
+
+# What belongs to the box on the canvas rather than to its configuration.
+IDENTITY = ("id", "type", "x", "y", "power", "startup")
+
+
+def snapshot(device):
+    """The configuration of a device, as kept in its startup configuration."""
+    saved = copy.deepcopy({key: value for key, value in device.items() if key not in IDENTITY})
+    for item in saved["interfaces"]:
+        item.pop("mac", None)
+    return saved
+
+
+def _device(raw, ids, names, macs, chosen=frozenset()):
+    """One validated device. Its identifier, name and MAC addresses join the ones in use."""
+    device_id, code = raw.get("id"), raw.get("type")
+    if not (isinstance(device_id, str) and ID_RE.match(device_id)) or device_id in ids:
+        raise TopologyError("Every device needs its own identifier.")
+    if not isinstance(code, str) or code not in DEVICE_TYPES:
+        raise TopologyError(f"Unsupported device type: {str(code)[:20]!r}.")
+    kind = DEVICE_TYPES[code]
+    name = str(raw.get("name", "")).strip() or default_name(kind, names | chosen)
+    if not NAME_RE.match(name):
+        raise TopologyError(f"“{name[:30]}” is not a valid name: up to 24 letters, digits, spaces, - or _.")
+    if name.lower() in names:
+        raise TopologyError(f"Two devices are called {name}. Names must differ.")
+    ids.add(device_id)
+    names.add(name.lower())
+    device = {"id": device_id, "type": code, "name": name, "x": _number(raw.get("x")),
+              "y": _number(raw.get("y")), "power": raw.get("power", True) is not False}
+    _settings(raw, device, kind, macs)
+    startup = _startup(raw, device, kind)
+    if startup is not None:
+        device["startup"] = startup
+    return device
+
+
+def revise(document, device):
+    """Validate one changed device against the rest of an already valid network, in place.
+
+    Commands change one device at a time, so the other devices need not be read again.
+    """
+    at = next(i for i, d in enumerate(document["devices"]) if d["id"] == device["id"])
+    others = [d for d in document["devices"] if d["id"] != device["id"]]
+    clean = _device(device, {d["id"] for d in others}, {d["name"].lower() for d in others},
+                    {i["mac"] for d in others for i in d["interfaces"]})
+    document["devices"][at] = clean
+    return clean
+
+
 def normalise(document):
     if not isinstance(document, dict):
         raise TopologyError("The topology is malformed.")
@@ -299,37 +478,7 @@ def normalise(document):
     # Names already chosen are reserved before any default is handed out.
     chosen = {str(d.get("name", "")).strip().lower() for d in raw_devices}
     for raw in raw_devices:
-        device_id, code = raw.get("id"), raw.get("type")
-        if not (isinstance(device_id, str) and ID_RE.match(device_id)) or device_id in ids:
-            raise TopologyError("Every device needs its own identifier.")
-        if not isinstance(code, str) or code not in DEVICE_TYPES:
-            raise TopologyError(f"Unsupported device type: {str(code)[:20]!r}.")
-        kind = DEVICE_TYPES[code]
-        name = str(raw.get("name", "")).strip() or default_name(kind, names | chosen)
-        if not NAME_RE.match(name):
-            raise TopologyError(f"“{name[:30]}” is not a valid name: up to 24 letters, digits, spaces, - or _.")
-        if name.lower() in names:
-            raise TopologyError(f"Two devices are called {name}. Names must differ.")
-        ids.add(device_id)
-        names.add(name.lower())
-        device = {"id": device_id, "type": code, "name": name, "x": _number(raw.get("x")),
-                  "y": _number(raw.get("y")), "power": raw.get("power", True) is not False}
-        device["interfaces"] = _interfaces(raw, device, kind, macs)
-        if kind.is_host:
-            device["gateway"] = address(raw.get("gateway"), f"{name} default gateway")
-            device["dns"] = address(raw.get("dns"), f"{name} DNS server")
-        if kind.bridges:
-            device["vlans"] = _vlans(raw, name)
-            device["stp"] = _stp(raw, name)
-        if kind.routes:
-            device["routes"] = _routes(raw, name)
-            if kind.bridges:
-                device["ip_routing"] = raw.get("ip_routing") is True
-                device["svis"] = _svis(raw, name)
-            else:
-                device["subinterfaces"] = _subinterfaces(raw, name, kind.ports)
-            _router_overlap(device)
-        devices.append(device)
+        devices.append(_device(raw, ids, names, macs, chosen))
 
     ports = {d["id"]: {i["name"] for i in d["interfaces"]} for d in devices}
     labels = {d["id"]: d["name"] for d in devices}
@@ -361,6 +510,8 @@ def fingerprint(document, extra=None):
     for device in trimmed["devices"]:
         device.pop("x", None)
         device.pop("y", None)
+        if device.get("startup") == snapshot(device):
+            del device["startup"]       # saved and unchanged is the same state as before there was one
     trimmed["devices"].sort(key=lambda d: d["id"])
     trimmed["links"] = sorted(sorted([link["a"], link["b"]]) for link in trimmed["links"])
     return hashlib.sha256(json.dumps([trimmed, extra], sort_keys=True).encode()).hexdigest()

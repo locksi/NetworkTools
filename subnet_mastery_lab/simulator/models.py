@@ -34,8 +34,10 @@ class NetworkDevice(models.Model):
     power = models.BooleanField(default=True)
     gateway = models.CharField(max_length=15, blank=True)
     dns = models.CharField(max_length=15, blank=True)
-    # VLANs, spanning tree, IP routing, SVIs and router subinterfaces.
+    # VLANs, spanning tree, IP routing, SVIs, port-channels and router subinterfaces.
     config = models.JSONField(default=dict, blank=True)
+    # The saved startup configuration, in the same form as the running one. Null: never saved.
+    startup = models.JSONField(null=True, blank=True)
 
     class Meta:
         ordering = ["pk"]
@@ -49,7 +51,8 @@ class NetworkInterface(models.Model):
     enabled = models.BooleanField(default=True)
     ip = models.CharField(max_length=15, blank=True)
     prefix = models.PositiveSmallIntegerField(null=True, blank=True)
-    # Switch port settings: mode, access and native VLAN, allowed list, STP cost, routed.
+    # Switch port settings: mode, access and native VLAN, allowed list, STP cost, routed,
+    # channel group, edge port; and a description on any interface.
     config = models.JSONField(default=dict, blank=True)
 
     class Meta:
@@ -91,10 +94,58 @@ class SimulationRun(models.Model):
         ordering = ["-pk"]
 
 
+class CliSession(models.Model):
+    """One open terminal: the mode it is in, its history and its settings. Never configuration."""
+
+    topology = models.ForeignKey(NetworkTopology, on_delete=models.CASCADE, related_name="cli_sessions")
+    token = models.CharField(max_length=32, unique=True)
+    device = models.CharField(max_length=16)
+    state = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["pk"]
+
+
+class CommandRecord(models.Model):
+    """One command line a learner entered and how it went. The evidence for practical competency."""
+
+    learner = models.ForeignKey(LearnerProfile, on_delete=models.CASCADE, related_name="commands")
+    topology = models.ForeignKey(NetworkTopology, on_delete=models.SET_NULL, null=True, related_name="commands")
+    context = models.CharField(max_length=40, blank=True)   # the lab, challenge or exercise; "" is free practice
+    device_type = models.CharField(max_length=12)
+    profile = models.CharField(max_length=10)
+    mode = models.CharField(max_length=20)
+    command = models.CharField(max_length=60, blank=True)   # registry identifier; "" when nothing matched
+    outcome = models.CharField(max_length=12)               # see simulator.cli.outcomes
+    line = models.CharField(max_length=200)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["pk"]
+        indexes = [models.Index(fields=["learner", "created_at"], name="command_by_learner")]
+
+
+class ConfigArchive(models.Model):
+    """An earlier configuration of a device, kept so that it can be compared and restored."""
+
+    topology = models.ForeignKey(NetworkTopology, on_delete=models.CASCADE, related_name="archives")
+    device = models.CharField(max_length=16)
+    reason = models.CharField(max_length=40)
+    config = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-pk"]
+
+
 class NetworkLabAttempt(models.Model):
     class Mode(models.TextChoices):
         GUIDED = "guided", "Guided"
+        ASSISTED = "assisted", "Assisted"
         INDEPENDENT = "independent", "Independent"
+        TIMED = "timed", "Timed challenge"
 
     INDEPENDENT_SUCCESS, ASSISTED_SUCCESS = "independent", "assisted"
 
@@ -110,6 +161,11 @@ class NetworkLabAttempt(models.Model):
     explanation = models.TextField(blank=True)
     started_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)
+    # Timed challenges only. ``ended_at`` is set when one stops, whether or not it was passed.
+    minutes = models.PositiveSmallIntegerField(null=True, blank=True)
+    deadline = models.DateTimeField(null=True, blank=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
+    score = models.PositiveSmallIntegerField(null=True, blank=True)     # percent of requirements met
 
     class Meta:
         ordering = ["-pk"]
@@ -138,6 +194,9 @@ class TroubleshootingAttempt(models.Model):
     level = models.CharField(max_length=12)
     seed = models.PositiveIntegerField()
     faults = models.JSONField(default=list)          # fault codes, for reporting
+    # Which generator made the exercise. Older ones are always rebuilt with the one they came from.
+    generation = models.PositiveSmallIntegerField(default=1)
+    cli_only = models.BooleanField(default=False)
     checks = models.PositiveSmallIntegerField(default=0)
     failed_checks = models.PositiveSmallIntegerField(default=0)
     hints_used = models.PositiveSmallIntegerField(default=0)
