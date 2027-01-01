@@ -30,6 +30,7 @@
     bar.setAttribute("aria-valuemax", size.max);
     const saved = Number(localStorage.getItem(size.key));
     if (saved) set(saved);
+    else bar.setAttribute("aria-valuenow", Math.round(Math.max(size.min, Math.min(size.max, measure() || size.min))));
     bar.addEventListener("pointerdown", (event) => {
       event.preventDefault();
       bar.setPointerCapture(event.pointerId);

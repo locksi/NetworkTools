@@ -96,10 +96,10 @@ button.linkish:hover { background: none; }
 .packet circle { fill: #1f5fbf; stroke: #fff; stroke-width: 2; }
 .packet.arp circle { fill: #8a4fbf; }
 .packet text { fill: #fff; font-weight: 700; }
-.key.up, .dot.up { color: #1a7f4b; }
-.key.down, .dot.down { color: #c0392b; }
-.key.none, .dot.none { color: #707a8c; }
-.key.warning { color: #c77700; }
+.key.up, .dot.up { color: var(--ok); }
+.key.down, .dot.down { color: var(--bad); }
+.key.none, .dot.none { color: var(--muted); }
+.key.warning { color: var(--warn); }
 .device-form .field { display: block; margin: .35rem 0; }
 .device-form .field span { display: block; font-size: .85rem; }
 .device-form input[type="text"] { width: 100%; box-sizing: border-box; }

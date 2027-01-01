@@ -100,8 +100,8 @@
         "aria-label": `${n.title}: ${n.state}${n.id === data.next ? ", recommended next" : ""}${n.needs_titles.length ? `, after ${n.needs_titles.join(", ")}` : ""}` });
       group.append(svg("rect", { width: W, height: H, rx: 8 }));
       const lines = wrap(n.title);
-      lines.forEach((line, i) => group.append(svg("text", { x: 10, y: lines.length > 1 ? 16 + i * 13 : 21, class: "title" }, line)));
-      group.append(svg("text", { x: 10, y: H - 8, class: "state" },
+      lines.forEach((line, i) => group.append(" ", svg("text", { x: 10, y: lines.length > 1 ? 16 + i * 13 : 21, class: "title", "aria-hidden": "true" }, line)));
+      group.append(" ", svg("text", { x: 10, y: H - 8, class: "state", "aria-hidden": "true" },
         `${n.done ? "✓ " : ""}${n.state}${folded.has(n.id) ? " · branch hidden" : ""}`));
       if (n.credit) group.append(svg("rect", { x: 0, y: H - 3, width: W * n.credit, height: 3, class: "credit" }));
       layer.append(group);

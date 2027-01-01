@@ -39,7 +39,7 @@
         group.insertBefore(svg("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: "trunk-core" }), wire.nextSibling);
       }
       if (on.labels && vlanMatters && info.label) {
-        group.append(svg("text", { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 18, class: "link-label" },
+        group.append(svg("text", { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 18, class: "link-label", "aria-hidden": "true" },
           info.kind === "access" ? `VLAN ${info.vlans[0]}` : info.label));
       }
       if (on.stp) {
@@ -54,7 +54,7 @@
           const x = a.x + (b.x - a.x) * t;
           const y = a.y + (b.y - a.y) * t;
           group.append(svg("rect", { x: x - 11, y: y - 8, width: 22, height: 15, rx: 3, class: `role ${p.role}` }),
-            svg("text", { x, y: y + 3, class: "role-text" }, short));
+            svg("text", { x, y: y + 3, class: "role-text", "aria-hidden": "true" }, short));
         });
       }
     });

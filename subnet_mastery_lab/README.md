@@ -447,5 +447,8 @@ troubleshooting fault types without importing the application: see
 The simulator workspace (arranging, panels, zoom, full screen) has its own checks:
 `python e2e/workspace_checks.py`.
 
+Accessibility and layout (all pages, both themes, eight screen sizes): `python e2e/accessibility.py`.
+Keyboard-only tasks and visible focus: `python e2e/keyboard_checks.py`.
+
 Before hosting this anywhere public, add authentication and set `DJANGO_SECRET_KEY`,
 `DJANGO_DEBUG=0` and `DJANGO_ALLOWED_HOSTS`, with a proper static file server.

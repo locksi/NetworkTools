@@ -97,3 +97,21 @@
     });
   });
 })();
+
+// A table or strip that scrolls sideways can be reached and scrolled with the keyboard.
+window.addEventListener("DOMContentLoaded", () => {
+  let queued = false;
+  const mark = () => {
+    queued = false;
+    document.querySelectorAll(".scroll").forEach((box) => {
+      if (box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1) {
+        box.tabIndex = 0;
+        if (!box.hasAttribute("role")) { box.setAttribute("role", "region"); box.setAttribute("aria-label", box.querySelector("caption")?.textContent || "Scrollable table"); }
+      }
+    });
+  };
+  const later = () => { if (!queued) { queued = true; requestAnimationFrame(mark); } };
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
+  window.addEventListener("resize", later);
+  later();
+});

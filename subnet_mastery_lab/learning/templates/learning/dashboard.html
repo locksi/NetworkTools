@@ -47,7 +47,7 @@
     <h2>Study activity</h2>
     <p><strong>{{ week.days }}</strong> of {{ learner.weekly_goal }} goal days in the last 7 · {{ week.questions }} question{{ week.questions|pluralize }}, {{ week.checks }} lab check{{ week.checks|pluralize }}</p>
     <div class="columns-chart" role="group" aria-label="Questions answered and lab checks per day, last 28 days">
-      {% for d in activity %}<span class="col" tabindex="0" data-tip="{{ d.date|date:'j M' }}: {{ d.total }}" aria-label="{{ d.date|date:'j M' }}: {{ d.questions }} questions, {{ d.checks }} lab checks"><span style="height: {{ d.height }}%"></span></span>{% endfor %}
+      {% for d in activity %}<span class="col" tabindex="0" role="img" data-tip="{{ d.date|date:'j M' }}: {{ d.total }}" aria-label="{{ d.date|date:'j M' }}: {{ d.questions }} questions, {{ d.checks }} lab checks"><span style="height: {{ d.height }}%"></span></span>{% endfor %}
     </div>
     <p class="axis muted"><span>{{ activity.0.date|date:"j M" }}</span><span>Today</span></p>
     <details><summary>Table</summary><div class="scroll"><table><thead><tr><th>Day</th><th>Questions</th><th>Lab checks</th></tr></thead><tbody>

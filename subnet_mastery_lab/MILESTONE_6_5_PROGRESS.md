@@ -134,3 +134,27 @@ Stage 8 commit: `b33272e`.
   acceptance and fault suites caught it.
 - Results: 405 tests; independent labs 28/28 and faults 14/14; 32-step workflow desktop, tablet and mobile
   pass.
+
+Stage 9 commit: `3200852`.
+
+## Stage 10: responsive design and accessibility — complete, with limits
+
+- `e2e/accessibility.py`: 30 pages, eight sizes from 360x800 to 2560x1440, light and dark (480 loads). axe-core
+  4.14.1 (WCAG 2.0 to 2.2 A and AA rules) at 390x844 and 1440x900; sideways scrolling, off-screen controls
+  and wrapped addresses at every size. Result: 0 findings, 1 accepted (below).
+- `e2e/keyboard_checks.py`: 17 of 17. Visible focus on six pages; skip link, search, building, cabling,
+  addressing and pinging a network, event navigation and the phone menu with the keyboard only.
+- Found and fixed: unlabelled difficulty menus, dashboard bars without a role, small lesson-navigation
+  targets, two low-contrast colours, scroll areas unreachable by keyboard, splitters without values, button
+  names not containing their visible text, and one page 24 px too wide at 360 px.
+
+Outstanding limitations:
+
+- Not tested with a screen reader, and the keyboard testing was scripted, not done by a person.
+- The audit covers pages as first loaded, plus the simulator with one lab open; dialogs, open menus and
+  mid-simulation states were not all audited.
+- Accepted: a cable's accessible name does not repeat the port and VLAN labels drawn beside it.
+- The simulator canvas and knowledge-map graph are visual; the status tab, event table and map list view are
+  the text alternatives, but building a topology without sight has not been evaluated.
+- Colour contrast inside SVG graphics is not checked by axe.
+- On phones the simulator shows one side panel at a time.

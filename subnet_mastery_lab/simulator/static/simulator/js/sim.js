@@ -310,7 +310,7 @@ const Sim = (() => {
       const inset = Math.min(0.36, 74 / length);
       [[link.a[1], inset], [link.b[1], 1 - inset]].forEach(([port, t]) => {
         const p = along(t);
-        group.append(svg("text", { x: p.x, y: p.y + 3, class: "port-label" }, port));
+        group.append(svg("text", { x: p.x, y: p.y + 3, class: "port-label", "aria-hidden": "true" }, port));
       });
       if (status !== "up") {
         const mid = along(0.5);

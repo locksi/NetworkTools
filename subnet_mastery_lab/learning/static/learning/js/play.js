@@ -49,7 +49,7 @@
           button.className = `bit ${index < Number(prefix.value) ? "n" : "h"}`;
           button.textContent = on ? "1" : "0";
           button.setAttribute("aria-pressed", on);
-          button.setAttribute("aria-label", `Octet ${o + 1}, bit worth ${place}`);
+          button.setAttribute("aria-label", `${on ? 1 : 0}: octet ${o + 1}, bit worth ${place}`);
           button.addEventListener("click", () => {
             octets[o] ^= place;
             address.value = octets.join(".");

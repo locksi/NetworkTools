@@ -44,7 +44,7 @@
     <button name="check" value="1">Check design</button>
     {% if can_add %}<button name="add" value="1" class="ghost">Add segment</button>{% endif %}
   </div>
-  <div class="row">{{ level_form.difficulty }} <button name="new" value="1" class="ghost">New exercise</button></div>
+  <div class="row"><label>Difficulty {{ level_form.difficulty }}</label> <button name="new" value="1" class="ghost">New exercise</button></div>
 </form>
 
 <section class="card">
@@ -52,7 +52,7 @@
   <p class="muted">Graded questions that count towards your progress.</p>
   <form method="post" action="{% url 'design' %}" class="row">{% csrf_token %}
     <label>Exercise <select name="qtype">{% for code, label in exercises %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></label>
-    {{ level_form.difficulty }} <button>Start exercise</button>
+    <label>Difficulty {{ level_form.difficulty }}</label> <button>Start exercise</button>
   </form>
 </section>
 {% if history %}

@@ -165,7 +165,7 @@ ul.plain { list-style: none; padding: 0; } ul.plain li { display: flex; justify-
 .marker { position: absolute; top: 0; transform: translateX(-50%); line-height: 1.2rem; }
 .bar { display: flex; height: 2.4rem; border-radius: .4rem; overflow: hidden; text-align: center; line-height: 2.4rem; font-size: .85rem; }
 .edge { flex: 0 0 var(--edge); color: #fff; font-weight: 700; } .net { background: var(--net); } .bcast { background: #9c2f6f; }
-.usable { flex: 1; background: #2e8b63; color: #fff; }
+.usable { flex: 1; background: #1f6b4a; color: #fff; }
 .ends { display: flex; justify-content: space-between; gap: 1rem; font-size: .85rem; }
 .bitrow { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin: .5rem 0; }
 .bitname { width: 7rem; font-size: .88rem; color: var(--muted); }
@@ -388,3 +388,9 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; }
 .notebook .row > label { flex: 1 1 14rem; }
 
 button.linkish, button.linkish:hover { background: none; border: 0; padding: 0; min-height: 1.6rem; color: var(--accent); font-weight: 400; text-decoration: underline; text-align: left; justify-content: flex-start; }
+
+.lesson-nav ol li { padding: .2rem 0; }
+.lesson-nav ol a { display: inline-block; min-height: 1.5rem; }
+
+/* Hidden helper text inside a wide table must not widen the page. */
+.scroll { position: relative; }
