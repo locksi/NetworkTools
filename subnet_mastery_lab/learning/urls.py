@@ -1,11 +1,14 @@
 from django.urls import path
 
-from . import views, views_design, views_intensive, views_learning, views_networking, views_platform, views_shell, views_study
+from . import views, views_design, views_intensive, views_learning, views_networking, views_notes, views_platform, views_shell, views_study
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("map/", views.knowledge_map, name="knowledge_map"),
     path("track/", views_platform.set_track, name="set_track"),
+    path("notes/", views_notes.notes, name="notes"),
+    path("notes/save/", views_notes.save_note, name="save_note"),
+    path("notes/bookmark/", views_notes.bookmark, name="bookmark"),
     path("goal/", views_platform.set_goal, name="set_goal"),
     path("academy/", views_platform.academy_page, name="academy"),
     path("academy/assessment/<int:pk>/", views_networking.assessment, name="assessment"),

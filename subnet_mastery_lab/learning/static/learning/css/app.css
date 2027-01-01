@@ -348,3 +348,21 @@ textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; }
 .bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem var(--s2); margin: .6rem 0; align-items: center; }
 .bars .meter, .bars progress { grid-column: 1 / -1; grid-row: 2; width: 100%; }
 .bars b { grid-column: 2; grid-row: 1; font-size: .9rem; }
+
+/* --- lessons --- */
+.lesson { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; gap: var(--s4); align-items: start; }
+.lesson-body { min-width: 0; grid-column: 1; grid-row: 1; }
+.lesson-body .card { scroll-margin-top: calc(var(--top) + var(--s3)); }
+.lesson-nav { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--top) + var(--s3)); max-height: calc(100vh - var(--top) - var(--s5)); overflow: auto; font-size: .85rem; }
+.lesson-nav progress { width: 100%; }
+.lesson-nav .evidence { list-style: none; padding: 0; margin: var(--s2) 0; }
+.lesson-nav ol { padding-left: 1.4rem; margin: var(--s2) 0; }
+.facts dt { font-weight: 600; margin-top: var(--s2); } .facts dd { margin: 0; }
+.notebook textarea, #explain textarea { width: 100%; box-sizing: border-box; }
+@media (max-width: 1100px) {
+  .lesson { display: block; }
+  .lesson-nav { position: static; max-height: none; }
+}
+.notebook label { display: block; max-width: 100%; min-width: 0; }
+.notebook select, #explain textarea { max-width: 100%; width: 100%; box-sizing: border-box; }
+.notebook .row > label { flex: 1 1 14rem; }

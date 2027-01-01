@@ -337,3 +337,38 @@ class ModuleProgress(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["learner", "code"], name="one_progress_per_module")]
+
+
+class StudyNote(models.Model):
+    """The learner's own words about one page. Private, editable and never scored."""
+
+    class Kind(models.TextChoices):
+        NOTE = "note", "Note"
+        EXPLANATION = "explanation", "My explanation"
+
+    learner = models.ForeignKey(LearnerProfile, related_name="notes", on_delete=models.CASCADE)
+    page = models.CharField(max_length=64)  # "module:net07" or "lesson:<slug>"
+    kind = models.CharField(max_length=12, choices=Kind.choices, default=Kind.NOTE)
+    text = models.TextField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at", "-pk"]
+        constraints = [models.UniqueConstraint(fields=["learner", "page", "kind"], name="one_note_per_page_and_kind")]
+
+
+class Bookmark(models.Model):
+    class Kind(models.TextChoices):
+        PAGE = "page", "Bookmark"
+        CONCEPT = "concept", "Difficult concept"
+        REVISE = "revise", "Marked for revision"
+
+    learner = models.ForeignKey(LearnerProfile, related_name="bookmarks", on_delete=models.CASCADE)
+    page = models.CharField(max_length=64)
+    kind = models.CharField(max_length=8, choices=Kind.choices, default=Kind.PAGE)
+    concept = models.CharField(max_length=300, blank=True)  # only for difficult concepts
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [models.UniqueConstraint(fields=["learner", "page", "kind", "concept"], name="one_bookmark_each")]

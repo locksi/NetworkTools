@@ -1,0 +1,21 @@
+{% load shell %}
+<section class="card notebook" id="notes" aria-labelledby="notes-h">
+  <h2 id="notes-h">Notes and bookmarks</h2>
+  <p class="muted">Private to this installation. They are never marked and do not change mastery.</p>
+  <div class="row">
+    <form method="post" action="{% url 'bookmark' %}">{% csrf_token %}<input type="hidden" name="page" value="{{ notebook.key }}"><input type="hidden" name="anchor" value="notes">
+      <button class="ghost" name="kind" value="page" aria-pressed="{{ notebook.bookmarked|yesno:'true,false' }}">{% icon "bookmark" %}{% if notebook.bookmarked %}Bookmarked{% else %}Bookmark this lesson{% endif %}</button></form>
+    <form method="post" action="{% url 'bookmark' %}">{% csrf_token %}<input type="hidden" name="page" value="{{ notebook.key }}"><input type="hidden" name="anchor" value="notes">
+      <button class="ghost" name="kind" value="revise" aria-pressed="{{ notebook.revise|yesno:'true,false' }}">{% icon "rotate-ccw" %}{% if notebook.revise %}Marked for revision{% else %}Mark for revision{% endif %}</button></form>
+  </div>
+  <form method="post" action="{% url 'bookmark' %}" class="row">{% csrf_token %}<input type="hidden" name="page" value="{{ notebook.key }}"><input type="hidden" name="anchor" value="notes">
+    <label>A concept you find difficult <select name="concept">{% for c in notebook.concepts %}<option value="{{ c }}">{{ c|truncatechars:80 }}</option>{% endfor %}</select></label>
+    <button class="ghost" name="kind" value="concept">Bookmark or unbookmark concept</button>
+  </form>
+  {% if notebook.difficult %}<ul>{% for c in notebook.difficult %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
+  <form method="post" action="{% url 'save_note' %}">{% csrf_token %}<input type="hidden" name="page" value="{{ notebook.key }}"><input type="hidden" name="kind" value="note"><input type="hidden" name="anchor" value="notes">
+    <label for="note-text">My notes</label>
+    <textarea id="note-text" name="text" rows="5" maxlength="8000">{{ notebook.note.text }}</textarea>
+    <p class="row"><button>Save note</button>{% if notebook.note %}<span class="muted">Last saved {{ notebook.note.updated_at|date:"j M Y, H:i" }}. Empty it and save to delete.</span>{% endif %}</p>
+  </form>
+</section>

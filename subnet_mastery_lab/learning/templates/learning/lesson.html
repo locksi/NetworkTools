@@ -77,6 +77,8 @@
   <form method="post">{% csrf_token %}<input type="hidden" name="step" value="{{ step }}"><button name="continue" value="1">Continue</button></form>
 {% endif %}
 
+{% if notebook and step != "check" %}{% include "learning/_notebook.html" %}{% endif %}
+
 {% if step != "check" %}
 <details class="card options"><summary>Lesson options</summary>
   <form method="post" class="row">{% csrf_token %}<input type="hidden" name="step" value="{{ step }}">

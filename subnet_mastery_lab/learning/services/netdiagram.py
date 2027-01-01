@@ -35,3 +35,31 @@ def draw(document, caption=""):
     description = "Network diagram. " + "; ".join(
         f"{names[l['a'][0]]} {l['a'][1]} to {names[l['b'][0]]} {l['b'][1]}" for l in document["links"])
     return {"nodes": nodes, "links": links, "viewbox": viewbox, "description": description, "caption": caption}
+
+
+def devices(document):
+    """What each device in a picture is configured with, in words, for exploring a lesson's example."""
+    net = Network(document)
+    names = {d["id"]: d["name"] for d in document["devices"]}
+    cables = {}
+    for link in document["links"]:
+        for (here, port), (there, far) in ((link["a"], link["b"]), (link["b"], link["a"])):
+            cables.setdefault(here, {})[port] = f"{names[there]} {far}"
+    out = []
+    for device in document["devices"]:
+        facts = []
+        for port, peer in sorted(cables.get(device["id"], {}).items()):
+            text = f"{port} is cabled to {peer}"
+            item = net.switchport(device["id"], port) and net.interfaces[(device["id"], port)]
+            if item and item["mode"] == "trunk":
+                text += f"; trunk, native VLAN {item['native']}, allowed {item['allowed']}"
+            elif item and net.uses_vlans():
+                text += f"; access port in VLAN {item['vlan']}"
+            facts.append(text)
+        for name, item in net.l3(device["id"]).items():
+            if item["ip"]:
+                facts.append(f"{name} has {item['ip']}/{item['prefix']}")
+        if device.get("gateway"):
+            facts.append(f"default gateway {device['gateway']}")
+        out.append({"name": device["name"], "kind": SHORT[device["type"]], "facts": facts})
+    return out

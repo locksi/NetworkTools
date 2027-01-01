@@ -1,34 +1,64 @@
 {% extends "learning/base.html" %}
+{% load shell %}
 {% block title %}{{ module.title }} · Network Mastery Lab{% endblock %}
 {% block crumbs %}<li><span aria-current="page">{{ module.title }}</span></li>{% endblock %}
 {% block content %}
-<p class="muted"><a href="{% url 'academy' %}">Learning Academy</a> · Module {{ module.number }} of 18</p>
+<p class="muted">Module {{ module.number }} of 18</p>
 <h1>{{ module.title }}</h1>
 <p><span class="tag status-{{ row.status }}">{{ row.status|capfirst }}</span>
   {% if row.progress.best_score != None %}Best assessment: {{ row.progress.best_score }}%.{% endif %}</p>
 {% if row.status == "locked" %}<p class="notice">Recommended first: {{ row.needs|join:", " }}. You can still read on.</p>{% endif %}
-<div class="row">
-  <form method="post" action="{% url 'module_assess' module.code %}">{% csrf_token %}<button>Know this already? Take the assessment</button></form>
-  <a class="button secondary" href="#observe">Skip to observe and predict</a>
-</div>
 
-<section class="card" id="learn">
-  <h2>Learning objectives</h2><ul>{% for o in module.objectives %}<li>{{ o }}</li>{% endfor %}</ul>
-  <h2>Prerequisites</h2>
-  {% if requires %}<ul>{% for r in requires %}<li><a href="{% url 'module' r.code %}">{{ r.title }}</a> — {{ r.status }}</li>{% endfor %}</ul>{% else %}<p>None.</p>{% endif %}
-  <h2>In plain words</h2><p>{{ module.beginner }}</p>
-  <h2>Technical detail</h2><p>{{ module.technical }}</p>
-  <h2>In the real world</h2><p>{{ module.example }}</p>
-  <h2>Diagram</h2>{% include "learning/_netdiagram.html" %}
-  <h2>Worked examples</h2>
+<div class="lesson">
+<aside class="lesson-nav" aria-label="Lesson navigation">
+  <details class="card" open>
+    <summary><b>In this lesson</b> <span class="muted">{{ panel.done }} of {{ panel.steps|length }} steps</span></summary>
+    <progress max="{{ panel.steps|length }}" value="{{ panel.done }}" aria-label="Lesson progress"></progress>
+    <ul class="evidence">{% for label, done in panel.steps %}<li class="{% if done %}ok{% else %}muted{% endif %}">{% if done %}✓{% else %}○{% endif %} {{ label }}</li>{% endfor %}</ul>
+    <nav aria-label="Lesson sections"><ol>
+      <li><a href="#objectives">Objectives</a></li><li><a href="#concept">Concept</a></li><li><a href="#demo">Explore the network</a></li>
+      <li><a href="#example">Worked example</a></li><li><a href="#observe">Predict the outcome</a></li><li><a href="#guided">Guided practice</a></li>
+      <li><a href="#independent">Independent exercise</a></li><li><a href="#check">Knowledge check</a></li><li><a href="#explain">Explain it</a></li>
+      <li><a href="#summary">Summary and review</a></li><li><a href="#notes">Notes and bookmarks</a></li>
+    </ol></nav>
+    <dl class="facts">
+      <dt>Study time</dt><dd>about {{ panel.minutes }} minutes (estimate)</dd>
+      <dt>Prerequisites</dt><dd>{% for r in requires %}<a href="{% url 'module' r.code %}">{{ r.title }}</a> ({{ r.status }}){% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}</dd>
+      <dt>Laboratories</dt><dd>{% for lab in panel.labs %}<a href="{% url 'labs' %}#lab-{{ lab.slug }}">{{ lab.title }}</a>{% if lab.passed %} ✓{% endif %}{% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}</dd>
+      <dt>Assessment</dt><dd>Available now{% if row.progress.best_score != None %}; best {{ row.progress.best_score }}%{% endif %}</dd>
+      <dt>Next recommended</dt><dd>{% if panel.next %}<a href="{% url 'module' panel.next.code %}">{{ panel.next.title }}</a>{% else %}no other module is open{% endif %}</dd>
+    </dl>
+    <form method="post" action="{% url 'module_assess' module.code %}">{% csrf_token %}<button class="ghost">Know this already? Take the assessment</button></form>
+  </details>
+</aside>
+
+<div class="lesson-body">
+<section class="card" id="objectives">
+  <h2>1. Learning objectives</h2><ul>{% for o in module.objectives %}<li>{{ o }}</li>{% endfor %}</ul>
+</section>
+
+<section class="card" id="concept">
+  <h2>2. Concept</h2>
+  <h3>In plain words</h3><p>{{ module.beginner }}</p>
+  <h3>Technical detail</h3><p>{{ module.technical }}</p>
+  <h3>In the real world</h3><p>{{ module.example }}</p>
+</section>
+
+<section class="card" id="demo">
+  <h2>3. Explore the network <small class="tag">Learning by doing</small></h2>
+  {% include "learning/_netdiagram.html" %}
+  <p class="muted">Open a device to see how it is configured, and relate it to the picture.</p>
+  {% for d in explorer %}<details><summary>{{ d.name }} <span class="muted">{{ d.kind }}</span></summary><ul>{% for f in d.facts %}<li>{{ f }}</li>{% empty %}<li>Nothing configured.</li>{% endfor %}</ul></details>{% endfor %}
+</section>
+
+<section class="card" id="example">
+  <h2>4. Worked examples <small class="tag">Learn from examples</small></h2>
+  <p class="muted">Decide on an answer before opening each one.</p>
   {% for question, answer in module.worked %}<details><summary>{{ question }}</summary><p>{{ answer }}</p></details>{% endfor %}
-  <h2>Common mistakes</h2><ul>{% for m in module.mistakes %}<li>{{ m }}</li>{% endfor %}</ul>
-  <h2>Knowledge check</h2><p class="muted">Answer in your head, then open to compare.</p>
-  {% for question, answer in module.checks %}<details><summary>{{ question }}</summary><p>{{ answer }}</p></details>{% endfor %}
 </section>
 
 <section class="card" id="observe">
-  <h2>Predict, then observe</h2>
+  <h2>5. Predict, then observe</h2>
   <p>In the diagram above, {{ scenario.source.name }} sends a broadcast. Which hosts receive it?</p>
   <form method="post" action="#observe">{% csrf_token %}
     <fieldset><legend class="sr">Hosts that receive the broadcast</legend>
@@ -42,21 +72,61 @@
     {% if outcome.blocked %}<ul>{% for b in outcome.blocked %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}
     <details><summary>What happened when {{ scenario.source.name }} pinged {{ outcome.target }} ({% if outcome.ping_ok %}succeeded{% else %}failed{% endif %})</summary><ol>{% for e in outcome.events %}<li>{{ e }}</li>{% endfor %}</ol></details>
   </div>{% endif %}
-  <form method="post" action="{% url 'module_sandbox' module.code %}">{% csrf_token %}<button class="secondary">Open this network in the simulator</button></form>
 </section>
 
-<section class="card" id="practise">
-  <h2>Practical exercise</h2><p>{{ module.exercise }}</p>
-  <ul>{% for lab in labs %}<li><a href="{% url 'labs' %}#lab-{{ lab.slug }}">{{ lab.title }}</a></li>{% endfor %}</ul>
-  <h2>Summary notes</h2><ul>{% for s in module.summary %}<li>{{ s }}</li>{% endfor %}</ul>
-  <h2>Review questions</h2>
-  {% for question, answer in module.review %}<details><summary>{{ question }}</summary><p>{{ answer }}</p></details>{% endfor %}
-  <h2>Retrieval practice</h2>
-  <p class="muted">Practice gives a hint after a wrong first try. The assessment does not, and {{ row.stats.attempted }} answer{{ row.stats.attempted|pluralize }} recorded so far count towards spaced review.</p>
+<section class="card" id="guided">
+  <h2>6. Guided practice <small class="tag">Progressive difficulty</small></h2>
+  <h3>Practical exercise</h3><p>{{ module.exercise }}</p>
+  <p class="muted">Guided labs show the steps and offer hints. Practice questions give a hint after a wrong first try.</p>
   <div class="row">
+    <form method="post" action="{% url 'module_sandbox' module.code %}">{% csrf_token %}<button class="ghost">Open this network in the simulator</button></form>
     <form method="post" action="{% url 'module_practice' module.code %}">{% csrf_token %}<button>Practise a question</button></form>
-    <form method="post" action="{% url 'module_assess' module.code %}">{% csrf_token %}<button class="secondary">Take the module assessment</button></form>
   </div>
+  {% for lab in panel.labs %}<form method="post" action="{% url 'lab_start' lab.slug %}" class="row">{% csrf_token %}<button class="ghost" name="mode" value="guided">Guided lab: {{ lab.title }}</button></form>{% endfor %}
 </section>
+
+<section class="card" id="independent">
+  <h2>7. Independent exercise <small class="tag">Retrieval practice</small></h2>
+  <p>Do the same work without the steps. An independent first-time pass is the strongest evidence you can record.</p>
+  {% for lab in panel.labs %}<form method="post" action="{% url 'lab_start' lab.slug %}" class="row">{% csrf_token %}<button name="mode" value="independent">Independent lab: {{ lab.title }}</button>{% if lab.passed %}<span class="ok">✓ passed before</span>{% endif %}</form>
+  {% empty %}<p class="muted">This module has no lab. Use the assessment below as your unaided exercise.</p>{% endfor %}
+</section>
+
+<section class="card" id="check">
+  <h2>8. Knowledge check <small class="tag">Active recall</small></h2>
+  <p class="muted">Answer in your head, then open to compare.</p>
+  {% for question, answer in module.checks %}<details><summary>{{ question }}</summary><p>{{ answer }}</p></details>{% endfor %}
+  <p class="muted">The assessment gives no hints. {{ row.stats.attempted }} answer{{ row.stats.attempted|pluralize }} recorded so far count towards spaced review.</p>
+  <form method="post" action="{% url 'module_assess' module.code %}">{% csrf_token %}<button>Take the module assessment</button></form>
+</section>
+
+<section class="card" id="explain">
+  <h2>9. Explain it in your own words <small class="tag">Self-explanation</small></h2>
+  <form method="post" action="{% url 'save_note' %}">{% csrf_token %}<input type="hidden" name="page" value="{{ notebook.key }}"><input type="hidden" name="kind" value="explanation"><input type="hidden" name="anchor" value="explain">
+    <label for="explain-text">Explain {{ module.title|lower }} as if to a colleague, without looking back.</label>
+    <textarea id="explain-text" name="text" rows="5" maxlength="8000">{{ notebook.explanation.text }}</textarea>
+    <p><button class="ghost">Save my explanation</button></p>
+  </form>
+  {% if notebook.explanation %}<details><summary>Compare with the key points</summary>
+    <p class="muted">The app cannot judge free text. Check for yourself which points you covered.</p>
+    <ul>{% for s in module.summary %}<li>{{ s }}</li>{% endfor %}</ul></details>{% endif %}
+</section>
+
+<section class="card" id="summary">
+  <h2>10. Summary and review <small class="tag">Spaced repetition</small></h2>
+  <h3>Summary notes</h3><ul>{% for s in module.summary %}<li>{{ s }}</li>{% endfor %}</ul>
+  <h3>Common mistakes</h3><ul>{% for m in module.mistakes %}<li>{{ m }}</li>{% endfor %}</ul>
+  <h3>Review questions</h3>
+  {% for question, answer in module.review %}<details><summary>{{ question }}</summary><p>{{ answer }}</p></details>{% endfor %}
+  <h3>Scheduled review</h3>
+  {% if panel.review %}<p>Due {{ panel.review.due_at|date:"l j F Y" }}. <a href="{% url 'review' %}">Reviews Due</a></p>
+  {% else %}<p class="muted">A review is scheduled once you have answered questions on this module.</p>{% endif %}
+  <p class="muted">Mix this with other topics in <a href="{% url 'study' %}">Smart Study</a> <small class="tag">Interleaving</small></p>
+</section>
+
+{% include "learning/_notebook.html" %}
+
 <p class="row">{% if previous %}<a href="{% url 'module' previous.code %}">← {{ previous.title }}</a>{% endif %}{% if next %}<a href="{% url 'module' next.code %}">{{ next.title }} →</a>{% endif %}</p>
+</div>
+</div>
 {% endblock %}

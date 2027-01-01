@@ -85,3 +85,21 @@ Stage 5 commit: `a899a6c`.
   that reason says so (one message in `services/network.py`; forwarding behaviour is unchanged).
 - Results: 390 tests; 32-step workflow desktop, tablet, mobile pass; independent labs 28/28, faults
   14/14; workspace checks 28/28. The academy suite was last run at stage 5 (59/59).
+
+Stage 6 commit: `d498ba9`.
+
+## Stage 7: lesson experience — complete
+
+- Module pages follow ten sections: objectives, concept, explore the network, worked example, predict,
+  guided practice, independent exercise, knowledge check, explain, summary and scheduled review.
+- A side panel shows progress from stored evidence, an estimated study time (reading speed, question set and
+  labs; an estimate, not a measurement), prerequisites, labs, assessment and the next recommended module.
+- Notes, own explanations, page bookmarks, difficult concepts and revision marks (migration
+  `learning/0009`), listed under Study > Notes and Bookmarks. Subnet lessons have the same notes section.
+  None of it feeds mastery, and it is locked while an assessment is open.
+- Decision: the app does not judge free text; after saving an explanation it offers the key points to
+  compare against.
+- Decision: previous headings are kept as subheadings. The independent academy suite's heading list was
+  updated for the new layout.
+- Found and fixed during testing: the concept dropdown made the page scroll sideways on a phone.
+- Results: 397 tests; academy suite 59/59; 32-step workflow desktop, tablet and mobile pass.

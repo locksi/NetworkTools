@@ -23,9 +23,10 @@ CODES = [f"net{n:02d}" for n in range(1, 19)]
 RECEIVERS = {"net01": "BC", "net02": "", "net03": "C", "net04": "BC", "net05": "C", "net06": "C", "net07": "C",
              "net08": "C", "net09": "C", "net10": "C", "net11": "", "net12": "", "net13": "", "net14": "",
              "net15": "BC", "net16": "BC", "net17": "BC", "net18": ""}
-SECTIONS = ["Learning objectives", "Prerequisites", "In plain words", "Technical detail", "In the real world",
-            "Diagram", "Worked examples", "Common mistakes", "Knowledge check", "Predict, then observe",
-            "Practical exercise", "Summary notes", "Review questions", "Retrieval practice"]
+SECTIONS = ["Learning objectives", "Concept", "In plain words", "Technical detail", "In the real world",
+            "Explore the network", "Worked examples", "Predict, then observe", "Guided practice", "Practical exercise",
+            "Independent exercise", "Knowledge check", "Explain it in your own words", "Summary and review",
+            "Common mistakes", "Review questions", "Scheduled review", "Notes and bookmarks"]
 REFERENCE_PAGES = ["/academy/net04/", "/simulator/labs/", "/simulator/troubleshoot/", "/explorer/",
                    "/mistakes/"]
 results = []
@@ -47,7 +48,7 @@ def modules_pages(browser):
     check("academy lists 18 modules", page.locator("ol.modules li").count() == 18)
     for code in CODES:
         browser.goto(f"/academy/{code}/")
-        headings = page.locator("main h2").all_inner_texts()
+        headings = " | ".join(page.locator("main h2, main h3").all_inner_texts())
         missing = [s for s in SECTIONS if s not in headings]
         boxes = page.locator('#observe input[name="receivers"]')
         labels = page.locator("#observe label.check")

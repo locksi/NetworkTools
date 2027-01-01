@@ -22,6 +22,7 @@ GROUPS = (
         ("troubleshoot", "Troubleshooting", "troubleshoot", "wrench", ()),
     )),
     ("Study", (
+        ("notes", "Notes and Bookmarks", "notes", "bookmark", ()),
         ("study", "Smart Study", "study", "brain", ("study_play",)),
         ("intensive", "Intensive Study", "intensive", "timer", ("intensive_play",)),
         ("review", "Reviews Due", "review", "calendar-clock", ()),

@@ -11,7 +11,7 @@ from simulator.services.catalogue import ALL_LABS
 from .models import LearnerProfile, PracticeSession
 from .networking import MODULES
 from .presenters import handle_submission, question_context
-from .services import modules, netdiagram
+from .services import lesson_panel, modules, netdiagram, notebook
 from .services import progress_tracker as tracker
 from .views_learning import locked_page
 
@@ -44,6 +44,9 @@ def module(request, code):
         "diagram": netdiagram.draw(data["document"], data["caption"]),
         "requires": [next(r for r in all_rows if r["code"] == c) for c in content["requires_codes"]],
         "labs": [ALL_LABS[s] for s in content["labs"]],
+        "notebook": notebook.for_page(learner, f"module:{code}"),
+        "explorer": netdiagram.devices(data["document"]),
+        "panel": lesson_panel.build(learner, code, content, row, all_rows),
         "previous": MODULES.get(f"net{number - 1:02d}"), "next": MODULES.get(f"net{number + 1:02d}"),
     })
 

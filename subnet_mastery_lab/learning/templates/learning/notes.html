@@ -1,0 +1,15 @@
+{% extends "learning/base.html" %}
+{% load shell %}
+{% block title %}Notes and Bookmarks · Network Mastery Lab{% endblock %}
+{% block content %}
+<h1>Notes and Bookmarks</h1>
+{% if not notes and not pages and not revise and not concepts %}
+<div class="card empty">{% icon "bookmark" %}<p>Nothing saved yet. Every lesson has a notes and bookmarks section.</p><a class="button" href="{% url 'academy' %}">Open the Learning Academy</a></div>
+{% endif %}
+{% if revise %}<section class="card"><h2>Marked for revision</h2><ul>{% for r in revise %}<li><a href="{{ r.url }}">{{ r.title }}</a></li>{% endfor %}</ul></section>{% endif %}
+{% if concepts %}<section class="card"><h2>Difficult concepts</h2><ul>{% for r in concepts %}<li>{{ r.item.concept }} — <a href="{{ r.url }}">{{ r.title }}</a></li>{% endfor %}</ul></section>{% endif %}
+{% if pages %}<section class="card"><h2>Bookmarked lessons</h2><ul>{% for r in pages %}<li><a href="{{ r.url }}">{{ r.title }}</a></li>{% endfor %}</ul></section>{% endif %}
+{% if notes %}<section class="card"><h2>Written notes and explanations</h2>
+  {% for r in notes %}<article><h3><a href="{{ r.url }}">{{ r.title }}</a> <small class="muted">{{ r.item.get_kind_display }} · {{ r.item.updated_at|date:"j M Y" }}</small></h3><p class="reflection">{{ r.item.text|linebreaksbr }}</p></article>{% endfor %}
+</section>{% endif %}
+{% endblock %}

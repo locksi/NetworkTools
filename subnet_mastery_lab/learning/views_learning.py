@@ -12,6 +12,7 @@ from .forms import DifficultyForm
 from .models import LearnerProfile, LessonProgress, PracticeSession, QuestionAttempt
 from .presenters import diagrams_for, handle_submission, question_context
 from .services import challenges
+from .services import notebook
 from .services import demos
 from .services import kinds
 from .services import lessons
@@ -78,6 +79,8 @@ def lesson(request, slug):
         return locked_page(request, lock)
 
     context = _lesson_context(item, progress, step)
+    if not lock:
+        context["notebook"] = notebook.for_page(learner, f"lesson:{slug}")
     review = request.GET.get("review", "")
     if step in lessons.QUESTION_STEPS:
         if step == "check" and lessons.stage_done(progress, step):
