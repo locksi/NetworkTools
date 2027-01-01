@@ -133,6 +133,16 @@ class Multilayer(unittest.TestCase):
         ok, _ = explain(doc, "p10", "192.168.20.10")
         self.assertFalse(ok)
 
+    def test_an_svi_waiting_for_spanning_tree_is_described_as_temporary(self):
+        net = Network(multilayer())
+        ports = [(d, p) for d, p in net.interfaces if d == "d1"]
+        net.set_phases({port: "listening" for port in ports})
+        self.assertIn("Temporary: Spanning Tree is still converging", net.l3_problem("d1", "Vlan20"))
+        net.set_phases({port: "blocking" for port in ports})
+        self.assertNotIn("Temporary", net.l3_problem("d1", "Vlan20"))
+        net.set_phases({})
+        self.assertEqual(net.l3_problem("d1", "Vlan20"), "")
+
     def test_svi_can_be_shut_down(self):
         doc = multilayer(svis=[svi(10, "192.168.10.1/24"), svi(20, "192.168.20.1/24", enabled=False)])
         self.assertIn("administratively down", simulation.analyse(doc)["l3"]["d1"]["Vlan20"]["problem"])

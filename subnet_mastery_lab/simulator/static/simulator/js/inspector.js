@@ -69,6 +69,8 @@
     return out;
   }
 
+  const closed = new Set(); // layers the reader has folded away stay folded
+
   hooks.inspect = (event, target) => {
     const name = (id) => (id ? device(id)?.name || id : "—");
     const after = layers(event.pdu);
@@ -84,9 +86,14 @@
       });
       return b;
     };
-    const section = (title, head, rows) => el("section", {}, el("h4", { text: title }),
-      el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ...head.map((h) => el("th", { text: h })))),
-        el("tbody", {}, ...rows))));
+    const section = (title, head, rows) => {
+      const box = el("details", { class: "layer" }, el("summary", {}, el("h4", { text: title })),
+        el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ...head.map((h) => el("th", { text: h })))),
+          el("tbody", {}, ...rows))));
+      box.open = !closed.has(title);
+      box.addEventListener("toggle", () => (box.open ? closed.delete(title) : closed.add(title)));
+      return box;
+    };
     const cell = (v) => el("td", { class: "mono", text: v === undefined || v === null || v === "" ? "—" : String(v) });
     // Preparation steps (tagging, rewriting) name only the port; the next event carries the frame across.
     const across = event.peer ? ` → ${name(event.peer)} ${event.ingress}` : event.action === "drop" ? " → not delivered" : "";
@@ -112,4 +119,105 @@
     }
     target.replaceChildren(...parts, explain);
   };
+
+  // --- the event list ---------------------------------------------------------------------
+  const $ = (id) => document.getElementById(id);
+  const name = (id) => (id ? device(id)?.name || id : "");
+  const filters = ["event-search", "f-protocol", "f-layer", "f-device", "f-iface", "f-result"];
+  let events = [];
+  let open_ = () => {};
+  let chosen = null;
+
+  const row = (e) => ({
+    n: e.n, protocol: e.protocol === "BPDU" ? "STP" : e.protocol || "—",
+    source: e.src_ip || e.src_mac || e.pdu?.src_mac || "—", destination: e.dst_ip || e.dst_mac || "—",
+    device: name(e.device), iface: e.egress || e.ingress || "—", vlan: e.vlan ?? "—",
+    result: e.action === "drop" || e.action === "filter" ? "Dropped" : e.action === "ignore" ? "Ignored" : "OK",
+    text: e.text,
+  });
+
+  function matches(e) {
+    const r = row(e);
+    const wanted = $("event-search").value.trim().toLowerCase();
+    const protocol = $("f-protocol").value;
+    const layer = $("f-layer").value;
+    const result = $("f-result").value;
+    if (protocol && e.protocol !== protocol) return false;
+    if (layer === "ethernet" && !e.pdu) return false;
+    if (layer === "ipv4" && !e.pdu?.ip) return false;
+    if (layer === "vlan" && !(e.vlan || e.pdu?.tag)) return false;
+    if ($("f-device").value && e.device !== $("f-device").value) return false;
+    if ($("f-iface").value && r.iface !== $("f-iface").value) return false;
+    if (result === "ok" && r.result !== "OK") return false;
+    if (result === "drop" && r.result !== "Dropped") return false;
+    return !wanted || Object.values(r).join(" ").toLowerCase().includes(wanted);
+  }
+
+  function choices(select, entries) {
+    const previous = select.value;
+    select.replaceChildren(new Option("Any", ""), ...entries.map(([value, text]) => new Option(text, value)));
+    select.value = entries.some(([value]) => value === previous) ? previous : "";
+  }
+
+  function draw(follow) {
+    const shown = events.filter(matches);
+    const held = document.activeElement?.closest?.("#log tr")?.dataset.n;
+    $("log").replaceChildren(...shown.map((e) => {
+      const r = row(e);
+      const pick = el("button", { type: "button", class: "linkish event", text: String(r.n), "aria-label": `Event ${r.n}: ${r.text}` });
+      const line = el("tr", { "data-n": e.n, class: r.result === "Dropped" ? "bad" : "" }, el("td", {}, pick),
+        el("td", { text: r.protocol }), el("td", { class: "mono", text: r.source }), el("td", { class: "mono", text: r.destination }),
+        el("td", { text: r.device }), el("td", { class: "mono", text: r.iface }), el("td", { class: "mono", text: String(r.vlan) }),
+        el("td", { text: r.result }), el("td", { class: "why", text: r.text }));
+      line.addEventListener("click", () => { open_(e); });
+      return line;
+    }));
+    mark();
+    $("shown").textContent = events.length ? `${shown.length} of ${events.length} events shown` : "";
+    if (held) $("log").querySelector(`tr[data-n="${held}"] button`)?.focus();
+    const wrap = $("log").closest(".log-wrap");
+    if (follow) wrap.scrollTop = wrap.scrollHeight;
+  }
+
+  function mark() {
+    $("log").querySelectorAll("tr").forEach((line) => {
+      const on = chosen && Number(line.dataset.n) === chosen.n;
+      line.classList.toggle("chosen", Boolean(on));
+      line.setAttribute("aria-selected", String(Boolean(on)));
+    });
+  }
+
+  // Show on the canvas where the chosen event happened.
+  function trace() {
+    document.querySelectorAll(".link.traced, .node.traced").forEach((n) => n.classList.remove("traced"));
+    if (!chosen) return;
+    document.querySelector(`#nodes .node[data-id="${chosen.device}"]`)?.classList.add("traced");
+    const port = chosen.egress || chosen.ingress;
+    const index = s.doc.links.findIndex((l) => [l.a, l.b].some(([id, p]) => id === chosen.device && p === port));
+    if (index >= 0) document.querySelector(`#links .link[data-link="${index}"]`)?.classList.add("traced");
+  }
+
+  hooks.log = (list, open) => {
+    events = list;
+    if (open) open_ = open;
+    if (!events.length) chosen = null;
+    choices($("f-device"), [...new Set(events.map((e) => e.device))].map((id) => [id, name(id)]));
+    choices($("f-iface"), [...new Set(events.map((e) => row(e).iface).filter((i) => i !== "—"))].sort().map((i) => [i, i]));
+    draw(true);
+    trace();
+  };
+  hooks.select = (event) => { chosen = event; mark(); trace(); };
+  Sim.listeners.render.push(trace);
+  filters.forEach((id) => $(id).addEventListener(id === "event-search" ? "input" : "change", () => draw(false)));
+
+  // Up and down move through the listed events.
+  $("log").addEventListener("keydown", (event) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const lines = [...$("log").rows];
+    const next = lines[lines.indexOf(event.target.closest("tr")) + step];
+    if (next) { next.querySelector("button").focus(); next.click(); }
+  });
 })();

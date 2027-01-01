@@ -41,7 +41,7 @@ button.linkish:hover { background: none; }
 .panel { border: 1px solid var(--line, #d6dbe4); border-radius: .5rem; padding: .6rem; overflow: auto; background: var(--card, Canvas); }
 .panel h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
 .panel h3 { font-size: .95rem; margin: .7rem 0 .3rem; }
-.events { height: var(--dock-height, 17rem); flex: none; min-width: 0; border-width: 0; border-radius: 0; }
+.events { height: var(--dock-height, 20rem); flex: none; min-width: 0; border-width: 0; border-radius: 0; }
 .canvas-wrap { flex: 1; position: relative; min-height: 10rem; overflow: hidden; background: var(--bg); }
 #canvas { width: 100%; height: 100%; touch-action: none; cursor: grab; position: absolute; inset: 0; }
 #canvas:active { cursor: grabbing; }
@@ -112,12 +112,32 @@ button.linkish:hover { background: none; }
 .route { display: flex; justify-content: space-between; gap: .5rem; align-items: center; }
 #ping-form label, .playback label { display: inline-flex; flex-direction: column; font-size: .8rem; }
 #ping-destination { width: 9rem; }
-.panel .scroll td.mono { white-space: normal; overflow-wrap: anywhere; }
-.trace { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: .6rem; }
-#log { list-style: none; margin: 0; padding: 0; max-height: 18rem; overflow: auto; }
-#log .event { display: block; width: 100%; text-align: left; background: transparent; color: inherit; border: 0;
-  border-bottom: 1px solid var(--line, #d6dbe4); border-radius: 0; font-weight: 400; font-size: .85rem; padding: .3rem; }
-#log li.bad .event { color: #c0392b; }
+.panel .scroll td.mono { white-space: nowrap; overflow-wrap: normal; }
+.trace { display: flex; align-items: stretch; min-width: 0; height: max(14rem, calc(var(--dock-height, 20rem) - 4rem)); }
+.trace > .splitter { margin: 0 .3rem; }
+.log-wrap { flex: 1; min-width: 0; overflow: auto; border: 1px solid var(--line); border-radius: var(--r1); }
+#detail { width: var(--detail-width, 22rem); flex: none; max-width: 70%; overflow: auto; }
+.log-table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+.log-table th, .log-table td { padding: .2rem .45rem; white-space: nowrap; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.log-table th { position: sticky; top: 0; background: var(--card); z-index: 1; }
+.log-table td.why { white-space: normal; min-width: 13rem; }
+.log-table tbody tr { cursor: pointer; }
+.log-table tbody tr:hover { background: var(--surface-2); }
+.log-table tbody tr.chosen { background: var(--accent-soft); }
+.log-table tr.bad td { color: var(--bad); }
+.log-table .event { min-height: 1.4rem; min-width: 1.8rem; font-size: .78rem; }
+.trace-filters { display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: center; margin: .3rem 0; font-size: .8rem; }
+.trace-filters label { display: inline-flex; gap: .3rem; align-items: center; }
+.trace-filters select, .trace-filters input { min-height: 2rem; padding: .1rem .35rem; font-size: .8rem; }
+.trace-filters input { width: 9rem; }
+.sim-controls label { display: inline-flex; gap: .3rem; align-items: center; font-size: .82rem; }
+.layer summary { cursor: pointer; } .layer summary h4 { display: inline; }
+#detail .scroll td, #detail .scroll th { white-space: nowrap; }
+.converging { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; }
+.converging p { margin: 0; }
+.link.traced .wire { stroke-width: 6; }
+.link.traced .wide-hit { stroke: var(--accent); opacity: .3; }
+.node.traced .halo { stroke: var(--accent); stroke-width: 4; stroke-dasharray: 5 3; }
 .outcome p { margin: .15rem 0; }
 .diagnosis { font-style: italic; }
 .lab textarea { width: 100%; box-sizing: border-box; }
@@ -160,7 +180,10 @@ dialog label { display: block; margin: .5rem 0; }
   .sim.hide-devices .devices, .sim.hide-lab .lab { display: none; }
   .events { order: 2; height: auto; }
   .palette { touch-action: auto; }
-  .trace { grid-template-columns: 1fr; }
+  .trace { flex-direction: column; height: auto; }
+  .log-wrap { max-height: 16rem; }
+  #detail { width: auto; max-width: 100%; margin-top: .5rem; }
+  .log-table td.why { min-width: 14rem; }
 }
 
 /* --- switching (Milestone 6) --- */

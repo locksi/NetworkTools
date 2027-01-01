@@ -175,7 +175,12 @@ class Network:
             if (self.switchport(*key) and self.forwarding(*key)
                     and self.egress(*key, item["vlan"])[0]):
                 return ""
-        return f"no port carrying VLAN {item['vlan']} is up and forwarding"
+        waiting = [key[1] for key in self.interfaces if key[0] == device_id and self.switchport(*key)
+                   and self.up(*key) and self.phase(*key) in ("listening", "learning")
+                   and self.egress(*key, item["vlan"])[0]]
+        note = (f". Temporary: Spanning Tree is still converging on {', '.join(waiting)}; "
+                "let simulated time pass") if waiting else ""
+        return f"no port carrying VLAN {item['vlan']} is up and forwarding{note}"
 
     def l3_up(self, device_id, name):
         return not self.l3_problem(device_id, name)

@@ -4,6 +4,7 @@
 """
 
 import argparse
+import itertools
 import re
 import sys
 from pathlib import Path
@@ -23,7 +24,7 @@ def view(page):
 
 def checks(page, browser):
     browser.goto("/simulator/")
-    page.get_by_label("Name").fill("Workspace checks")
+    page.locator("form", has=page.get_by_role("button", name="Create")).get_by_label("Name").fill("Workspace checks")
     page.get_by_role("button", name="Create").click()
     page.wait_for_load_state("networkidle")
     for label, point in (("Desktop computer", (80, 80)), ("Laptop", (260, 180)), ("Layer 2 switch", (420, 120))):
@@ -112,6 +113,65 @@ def checks(page, browser):
     yield "full screen closes", page.evaluate("document.fullscreenElement") is None
 
 
+def packet_checks(page, browser):
+    """The event list and packet inspector, on the routed VLAN example of a fresh ping between two hosts."""
+    browser.goto("/simulator/")
+    page.locator("form", has=page.get_by_role("button", name="Create")).get_by_label("Name").fill("Inspector checks")
+    page.get_by_role("button", name="Create").click()
+    page.wait_for_load_state("networkidle")
+    for label, x in (("Desktop computer", 80), ("Desktop computer", 420)):
+        page.locator(".palette", has_text=label).click()
+        page.locator("#canvas").click(position={"x": x, "y": 100})
+        page.wait_for_timeout(300)
+    page.locator('[data-cmd="connect"]').click()
+    for node in page.locator("#nodes .node").all():
+        node.click()
+        page.wait_for_timeout(300)
+    for n, node in enumerate(page.locator("#nodes .node").all(), start=1):
+        node.click()
+        form = page.locator('[data-area="props"] form.device-form')
+        form.locator('[name="ip:Eth0"]').fill(f"192.168.5.{n}")
+        form.locator('[name="prefix:Eth0"]').fill("24")
+        page.get_by_role("button", name="Apply changes").click()
+        page.wait_for_timeout(500)
+    page.locator("#ping-source").select_option(index=0)
+    page.locator("#ping-destination").fill("192.168.5.2")
+    page.locator("#speed").fill("5")
+    page.get_by_role("button", name="Run ping").click()
+    page.locator("#results strong").wait_for()
+    rows = page.locator("#log tr")
+    total = rows.count()
+    yield "events are listed in a table", total > 3
+    yield "addresses stay on one line", page.eval_on_selector_all(
+        "#log td.mono", "cells => cells.every(c => c.getClientRects().length === 1 && getComputedStyle(c).whiteSpace === 'nowrap')")
+    page.locator("#f-protocol").select_option("ARP")
+    kinds = set(page.locator("#log tr td:nth-child(2)").all_inner_texts())
+    page.locator("#f-protocol").select_option("ICMP")
+    yield "protocol filter keeps only the chosen protocol", kinds == {"ARP"} and set(
+        page.locator("#log tr td:nth-child(2)").all_inner_texts()) == {"ICMP"}
+    page.locator("#f-protocol").select_option("")
+    page.locator("#f-result").select_option("drop")
+    yield "dropped filter is empty for a working ping", rows.count() == 0
+    page.locator("#f-result").select_option("")
+    page.locator("#event-search").fill("192.168.5.2")
+    yield "search narrows the list", 0 < rows.count() <= total
+    page.locator("#event-search").fill("")
+    page.locator("#log tr", has=page.locator("td:nth-child(6)", has_text="Eth0")).first.click()
+    yield "a chosen event is marked in the list and on the canvas", (
+        page.locator("#log tr.chosen").count() == 1 and page.locator("#nodes .node.traced").count() == 1
+        and page.locator("#links .link.traced").count() == 1)
+    rows.first.locator("button").press("ArrowDown")
+    yield "arrow keys move through events", page.locator("#log tr.chosen").get_attribute("data-n") == "2"
+    layer = page.locator("#detail details.layer", has_text="Ethernet")
+    layer.locator("summary").click()
+    rows.nth(2).click()
+    yield "a folded layer stays folded", page.locator("#detail details.layer", has_text="Ethernet").get_attribute("open") is None
+    width = page.locator("#detail").bounding_box()["width"]
+    page.get_by_role("separator", name="Resize the packet inspector").press("ArrowLeft")
+    yield "the inspector can be widened", page.locator("#detail").bounding_box()["width"] > width
+    page.screenshot(path=browser.server.out / "inspector.png")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="workspace-checks")
@@ -119,7 +179,7 @@ def main():
     server = Server(args.out)
     browser = Browser(server)
     failed = 0
-    for name, passed in checks(browser.page, browser):
+    for name, passed in itertools.chain(checks(browser.page, browser), packet_checks(browser.page, browser)):
         print("PASS" if passed else "FAIL", name)
         failed += not passed
     problems = browser.problems + server.errors()

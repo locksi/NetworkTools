@@ -11,8 +11,10 @@
     left: { prop: "--left-width", key: "left-width", min: 200, max: 480, step: 20, sign: 1, axis: "x" },
     props: { prop: "--props-width", key: "props-width", min: 260, max: 640, step: 30, sign: -1, axis: "x" },
     dock: { prop: "--dock-height", key: "dock-height", min: 140, max: 640, step: 30, sign: -1, axis: "y" },
+    detail: { prop: "--detail-width", key: "detail-width", min: 260, max: 900, step: 40, sign: -1, axis: "x" },
   };
   const panelOf = { left: () => root.querySelector(".side.left"), props: () => root.querySelector(".side.right"),
+    detail: () => $("detail"),
     dock: () => root.querySelector('[data-area="events"]') };
   root.querySelectorAll("[data-resize]").forEach((bar) => {
     const name = bar.dataset.resize;

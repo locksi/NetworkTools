@@ -33,6 +33,8 @@ a { color: var(--accent); text-underline-offset: .15em; }
 h1, h2, h3, h4 { line-height: 1.3; letter-spacing: -.005em; }
 h1 { font-size: 1.5rem; margin: var(--s4) 0; } h2 { font-size: 1.125rem; } h3 { font-size: 1rem; margin-bottom: .4rem; }
 .mono, code, kbd { font-family: var(--mono); overflow-wrap: anywhere; }
+/* Addresses in tables never break; the table scrolls instead. */
+td.mono, th.mono, .nowrap { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
 .muted { color: var(--muted); font-size: .9rem; }
 .skip { position: absolute; left: -999px; } .skip:focus { left: 1rem; top: 1rem; background: var(--card); padding: .5rem; z-index: 60; }
 .icon { width: 1.15rem; height: 1.15rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.22em; }

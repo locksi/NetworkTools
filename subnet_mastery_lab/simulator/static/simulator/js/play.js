@@ -38,7 +38,7 @@
     stop();
     run.result = null;
     run.index = 0;
-    $("log").replaceChildren();
+    Sim.hooks.log([]);
     $("detail").replaceChildren();
     $("results").replaceChildren(note ? el("p", { class: "muted", text: note }) : "");
     $("counter").textContent = "";
@@ -115,20 +115,38 @@
     requestAnimationFrame(frame);
   }
 
-  const inspect = (event) => Sim.hooks.inspect(event, $("detail"));
+  const inspect = (event) => {
+    Sim.hooks.select(event);
+    Sim.hooks.inspect(event, $("detail"));
+  };
 
   function show() {
     const events = run.result.events;
-    $("log").replaceChildren(...events.slice(0, run.index).map((event) => {
-      const line = el("button", { type: "button", class: "event", text: `${event.n}. ${event.protocol ? `[${event.protocol}] ` : ""}${event.text}` });
-      line.addEventListener("click", () => { inspect(event); animate(event); });
-      return el("li", { class: event.action === "drop" ? "bad" : "" }, line);
-    }));
-    $("log").scrollTop = $("log").scrollHeight;
+    Sim.hooks.log(events.slice(0, run.index), (event) => { inspect(event); animate(event); });
     $("counter").textContent = `Event ${run.index} of ${events.length}`;
     $("jump").max = events.length;
     $("jump").value = run.index;
     if (run.index >= events.length) finish();
+  }
+
+  // Convergence passes with time; a fault in the configuration or cabling does not.
+  function settling() {
+    return Object.entries(s.state?.stp || {}).flatMap(([id, info]) => Object.entries(info.ports)
+      .filter(([, p]) => p.state === "listening" || p.state === "learning")
+      .map(([port]) => `${device(id)?.name} ${port}`));
+  }
+
+  function verdict(success) {
+    const waiting = settling();
+    if (waiting.length) {
+      const wait = el("button", { type: "button", class: "ghost", text: "Let 30 seconds pass" });
+      wait.addEventListener("click", () => Sim.hooks.advance(30));
+      return el("div", { class: "notice converging" },
+        el("p", { text: `Temporary: Spanning Tree is still converging on ${waiting.join(", ")}. Traffic through these ports is held until they forward.` }), wait);
+    }
+    const blocks = s.state?.stp && Object.keys(s.state.stp).length;
+    return success || !blocks ? null
+      : el("p", { class: "muted", text: "Spanning Tree has settled, so waiting will not fix this: check the configuration and cabling." });
   }
 
   function finish() {
@@ -139,7 +157,8 @@
         text: `${r.success ? "Ping succeeded" : "Ping failed"}: ${r.sent} sent, ${r.received} received.` })),
       ...r.results.map((x) => el("div", { class: "outcome" },
         el("p", { text: `Request ${x.seq} — the host sees: “${x.host_message}”` }),
-        x.ok ? null : el("p", { class: "diagnosis", text: `Simulator diagnosis: ${x.explanation}` }))));
+        x.ok ? null : el("p", { class: "diagnosis", text: `Simulator diagnosis: ${x.explanation}` }))),
+      ...[verdict(r.success)].filter(Boolean));
     s.tables = Sim.s.state.tables;
     Sim.render();
   }
@@ -183,7 +202,7 @@
     $("results").replaceChildren();
     show();
     if (to) { inspect(run.result.events[to - 1]); animate(run.result.events[to - 1]); }
-    else { $("detail").replaceChildren(); $("packets").replaceChildren(); }
+    else { $("detail").replaceChildren(); $("packets").replaceChildren(); Sim.hooks.select(null); }
   }
 
   // Spanning Tree: replay the BPDU exchange, and let simulated seconds pass.

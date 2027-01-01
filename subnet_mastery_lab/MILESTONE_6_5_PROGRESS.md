@@ -67,3 +67,21 @@ Commits: stage 1 `cd5c465`, stages 2-3 `b9d00b5`.
 - Results: 389 tests; 32-step workflow passes on desktop, tablet and mobile; independent labs 28/28,
   academy 59/59, faults 14/14; `e2e/workspace_checks.py` 19/19.
 - Limitation: labels can still meet when devices are placed very close together.
+
+Stage 5 commit: `a899a6c`.
+
+## Stage 6: packet inspector — complete
+
+- Events are a table: sequence, protocol, source, destination, device, interface, VLAN, result,
+  explanation, with search and protocol, layer, device, interface and result filters. Up and Down move
+  through events; Restart, Back and Step replay them.
+- Layer sections fold and stay folded; before/after columns with changed fields highlighted; the list and
+  the inspector are split by a draggable, keyboard-adjustable edge.
+- Choosing an event marks its device and, where the event used a port, its cable. Events without a port
+  (an address decision, learning) mark the device only.
+- Addresses no longer wrap in any table: two `overflow-wrap: anywhere` rules were the cause.
+- A ping run while ports are listening or learning says the condition is temporary and offers to let 30
+  simulated seconds pass; a failure on a settled tree says waiting will not help. An SVI that is down for
+  that reason says so (one message in `services/network.py`; forwarding behaviour is unchanged).
+- Results: 390 tests; 32-step workflow desktop, tablet, mobile pass; independent labs 28/28, faults
+  14/14; workspace checks 28/28. The academy suite was last run at stage 5 (59/59).

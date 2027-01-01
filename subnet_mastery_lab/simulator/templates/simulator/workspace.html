@@ -137,7 +137,25 @@
       </div>
     </div>
     <div id="results" aria-live="polite"></div>
-    <div class="trace"><ol id="log" aria-label="Simulation events"></ol><div id="detail" aria-live="polite"></div></div>
+    <div id="trace-filters" class="trace-filters" role="search" aria-label="Filter events">
+      <label>Find <input type="search" id="event-search" autocomplete="off" spellcheck="false"></label>
+      <label>Protocol <select id="f-protocol"><option value="">Any</option><option value="ARP">ARP</option><option value="ICMP">ICMP</option><option value="BPDU">STP</option></select></label>
+      <label>Layer <select id="f-layer"><option value="">Any</option><option value="ethernet">Ethernet frames</option><option value="ipv4">IPv4 packets</option><option value="vlan">VLAN</option></select></label>
+      <label>Device <select id="f-device"><option value="">Any</option></select></label>
+      <label>Interface <select id="f-iface"><option value="">Any</option></select></label>
+      <label>Result <select id="f-result"><option value="">All</option><option value="ok">Successful</option><option value="drop">Dropped</option></select></label>
+      <span id="shown" role="status" class="muted"></span>
+    </div>
+    <div class="trace">
+      <div class="log-wrap">
+        <table class="log-table" aria-label="Simulation events">
+          <thead><tr><th>#</th><th>Protocol</th><th>Source</th><th>Destination</th><th>Device</th><th>Interface</th><th>VLAN</th><th>Result</th><th>Explanation</th></tr></thead>
+          <tbody id="log"></tbody>
+        </table>
+      </div>
+      <div class="splitter" data-resize="detail" role="separator" aria-orientation="vertical" aria-label="Resize the packet inspector" tabindex="0"></div>
+      <div id="detail" aria-live="polite" aria-label="Packet inspector"><p class="muted">Run a ping or watch the BPDUs, then choose an event.</p></div>
+    </div>
   </section>
   <dialog id="port-dialog" aria-labelledby="port-title">
     <form method="dialog">
