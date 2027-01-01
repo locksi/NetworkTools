@@ -1,0 +1,18 @@
+{% extends "learning/base.html" %}
+{% block title %}Command reference · Network Mastery Lab{% endblock %}
+{% block content %}
+<h1>Command reference</h1>
+<p class="muted">Every command the simulated devices understand. This page is made from the command registry itself.</p>
+{% for part in profiles %}
+<section>
+  <h2>{{ part.profile.title }}</h2>
+  {% for command in part.commands %}
+  <article class="card" id="{{ command.anchor }}">
+    <h3>{{ command.summary }}</h3>
+    <ul>{% for form in command.usage %}<li><code>{{ form }}</code></li>{% endfor %}</ul>
+    {% if command.details %}<p>{{ command.details }}</p>{% endif %}
+  </article>
+  {% endfor %}
+</section>
+{% endfor %}
+{% endblock %}

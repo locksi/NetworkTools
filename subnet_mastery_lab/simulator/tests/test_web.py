@@ -8,6 +8,7 @@ from django.urls import reverse
 
 from learning.models import ConceptReviewSchedule, LearnerProfile, QuestionAttempt
 from learning.services import progress_tracker as tracker
+from simulator import views
 from simulator.models import (NetworkDevice, NetworkLabAttempt, NetworkLink, NetworkTopology, SimulationRun,
                               StaticRoute)
 from simulator.services import lab_runs, labs, store, topology
@@ -136,7 +137,8 @@ class Simulation(Base):
             self.assertEqual(self.client.post(url, body, content_type="application/json").status_code, 400)
         self.assertEqual(post(self.client, "ping", row, {"document": "x"}).status_code, 400)
         self.assertEqual(post(self.client, "analyse", row, {"document": {"devices": [{"id": "a"}]}}).status_code, 400)
-        self.assertEqual(self.client.post(url, "x" * 800_000, content_type="application/json").status_code, 413)
+        self.assertEqual(self.client.post(url, "x" * (views.MAX_BODY + 1), content_type="application/json")
+                         .status_code, 413)
         self.assertEqual(self.client.get(url).status_code, 405)
         self.assertEqual(Client(enforce_csrf_checks=True).post(url, "{}", content_type="application/json")
                          .status_code, 403)

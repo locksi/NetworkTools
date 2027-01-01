@@ -132,3 +132,17 @@ def expire(state):
             for key, entry in list(table.items()):
                 if state["time"] - entry["at"] >= age:
                     del table[key]
+
+
+def restart(state, net, device_id):
+    """A device has been switched off and on again: its tables are empty and its links start afresh."""
+    state = {**fresh(), **json.loads(json.dumps(state or {}))}
+    state["mac"].pop(device_id, None)
+    state["arp"].pop(device_id, None)
+    state.setdefault("started", {})[device_id] = state["time"]
+    ports = (state.get("stp") or {}).get("ports", {})
+    for port in [i["name"] for i in net.devices[device_id]["interfaces"]]:
+        ports.pop(_wire((device_id, port)), None)
+        if (device_id, port) in net.peers:
+            ports.pop(_wire(net.peers[(device_id, port)]), None)
+    return reconcile(state, net)
