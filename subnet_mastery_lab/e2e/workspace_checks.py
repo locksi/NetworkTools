@@ -172,6 +172,52 @@ def packet_checks(page, browser):
     page.screenshot(path=browser.server.out / "inspector.png")
 
 
+def map_checks(page, browser):
+    """The knowledge map: pan and zoom, search, folding, domains, keyboard and the list view."""
+    page.set_viewport_size({"width": 1440, "height": 900})
+    browser.goto("/map/")
+    topics = page.locator("#map-svg .topic")
+    total = topics.count()
+    yield "map draws every topic", total == page.locator("#map-list li").count() > 30
+    inside = """() => { const b = document.getElementById('map-svg').getBoundingClientRect();
+        return [...document.querySelectorAll('.topic')].every(t => { const r = t.getBoundingClientRect();
+          return r.left >= b.left - 1 && r.right <= b.right + 1 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1; }); }"""
+    readable = page.locator(".topic.current").bounding_box()
+    yield "map opens at a readable size on the recommended topic", readable["height"] > 35
+    page.locator('[data-map="fit"]').click()
+    yield "fit shows every topic", page.evaluate(inside)
+    scale = lambda: float(re.findall(r"scale\(([\d.]+)", page.get_attribute("#map-view", "transform"))[0])
+    before = scale()
+    page.locator('[data-map="zoomin"]').click()
+    yield "zoom in", scale() > before
+    page.locator('[data-map="fit"]').click()
+    yield "fit again", page.evaluate(inside)
+    page.locator("#map-search").fill("Trunk ports")
+    yield "search selects the topic", page.locator("#map-details h2").inner_text() == "Trunk ports"
+    yield "its prerequisites are highlighted", page.locator(".topic.chain").count() > 2
+    page.locator("#map-search").fill("")
+    page.locator('input[data-area="Later milestone"]').uncheck()
+    yield "a domain can be hidden", topics.count() < total
+    page.locator('input[data-area="Later milestone"]').check()
+    page.locator('[data-map="next"]').click()
+    yield "the recommended topic is marked", page.locator(".topic.current.selected").count() == 1
+    page.locator("#map-details").get_by_role("button", name="Hide what builds on this").click()
+    yield "a branch folds", topics.count() < total
+    page.locator("#map-details").get_by_role("button", name="Show what builds on this").click()
+    yield "and unfolds", topics.count() == total
+    first = page.locator('.topic[data-id="binary"]')
+    first.focus()
+    page.keyboard.press("ArrowRight")
+    yield "arrow keys follow dependencies", page.evaluate("document.activeElement.dataset.id") != "binary"
+    page.keyboard.press("Enter")
+    yield "enter opens the details", page.locator(".topic.selected:focus").count() == 1
+    page.locator('[data-map="view"]').click()
+    yield "list view", page.locator("#map-list").is_visible() and not page.locator("#kmap").is_visible()
+    page.screenshot(path=browser.server.out / "map-list.png")
+    page.locator('[data-map="view"]').click()
+    page.screenshot(path=browser.server.out / "map.png")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="workspace-checks")
@@ -179,7 +225,7 @@ def main():
     server = Server(args.out)
     browser = Browser(server)
     failed = 0
-    for name, passed in itertools.chain(checks(browser.page, browser), packet_checks(browser.page, browser)):
+    for name, passed in itertools.chain(checks(browser.page, browser), packet_checks(browser.page, browser), map_checks(browser.page, browser)):
         print("PASS" if passed else "FAIL", name)
         failed += not passed
     problems = browser.problems + server.errors()

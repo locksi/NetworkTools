@@ -158,30 +158,81 @@ def overview(learner):
     }
 
 
+NOT_STARTED, IN_PROGRESS, PRACTISED = "Not started", "In progress", "Practised"
+PROFICIENT, MASTERED, REVIEW, LOCKED, LATER = "Proficient", "Mastered", "Review required", "Locked", "Future"
+STATES = (NOT_STARTED, IN_PROGRESS, PRACTISED, PROFICIENT, MASTERED, REVIEW, LOCKED, LATER)
+PRACTISED_AFTER = 5  # answers
+SUBNET_ABOUT = {
+    "binary": "How an IPv4 address is 32 bits written as four decimal octets.",
+    "cidr": "What the number after the slash says about network and host bits.",
+    "mask": "Converting between prefix lengths and dotted decimal masks.",
+    "network": "Finding the first address of the block an address belongs to.",
+    "broadcast": "Finding the last address of a block, which reaches every host in it.",
+    "hosts": "How many addresses in a block can be given to hosts.",
+    "boundaries": "Where blocks start and whether two addresses share one.",
+    "mixed": "Problems that need several of these steps in a row.",
+    "vlsm": "Dividing a network into blocks of different sizes without waste or overlap.",
+    "summary": "Describing several adjacent networks with one shorter prefix.",
+    "trouble": "Finding what is wrong with an addressing plan or host configuration.",
+}
+
+
+def _state(label, attempted, opened, unlocked, due):
+    if due or label == retention.NEEDS_REVIEW:
+        return REVIEW
+    if label == retention.MASTERED:
+        return MASTERED
+    if label in (retention.PROFICIENT, retention.PENDING, PRACTICAL_PENDING):
+        return PROFICIENT
+    if attempted >= PRACTISED_AFTER:
+        return PRACTISED
+    if attempted or opened:
+        return IN_PROGRESS
+    return NOT_STARTED if unlocked else LOCKED
+
+
 def knowledge_map(learner):
-    """Topics arranged in levels, each level building on the ones before."""
+    """Topics arranged in levels, each level building on the ones before.
+
+    ``status`` says whether a topic is open to study; ``state`` says how far the evidence goes.
+    """
     attempts = tracker.answered_attempts(learner)
     subnet = {t["slug"]: t for t in tracker.topic_progress(learner, attempts)}
     report = module_report(learner, attempts)
+    passed = set(learner.lab_attempts.exclude(completed_at=None).values_list("slug", flat=True))
+    due = {s.topic for s in spacing.due(learner)}
     nodes = {}
     for slug in adaptive.ORDER:
         stats, needs = subnet[slug], adaptive.PREREQUISITES[slug]
-        status = ("completed" if stats["independent_ok"]
-                  else "available" if all(subnet[p]["initial"] for p in needs) else "locked")
+        unlocked = all(subnet[p]["initial"] for p in needs)
+        status = "completed" if stats["independent_ok"] else "available" if unlocked else "locked"
+        state = _state(stats["status"], stats["attempted"], False, unlocked, slug in due)
         nodes[slug] = {"id": slug, "title": kinds.ALL_TOPICS[slug], "needs": list(needs), "status": status,
-                       "area": "Subnetting", "url": "curriculum", "arg": None}
+                       "area": "Subnetting", "url": "curriculum", "arg": None, "state": state,
+                       "credit": CREDIT.get(stats["status"], 0), "about": SUBNET_ABOUT.get(slug, ""),
+                       "done": stats["independent_ok"], "labs": [], "answers": stats["attempted"]}
     for row in report:
-        needs = list(MODULES[row["code"]]["requires_codes"])
-        if row["code"] == "net12":
+        code = row["code"]
+        needs = list(MODULES[code]["requires_codes"])
+        if code == "net12":
             needs.append("mask")    # routing between VLANs rests on subnet masks
         status = row["status"]
-        nodes[row["code"]] = {"id": row["code"], "title": row["title"], "needs": needs, "status": status,
-                              "area": "Routing" if row["code"] in ROUTING_MODULES else "Switching",
-                              "url": "module", "arg": row["code"]}
+        state = _state(row["label"], row["attempted"], bool(row["progress"]), status != modules.LOCKED, code in due)
+        completed = status == modules.COMPLETED
+        if completed and state not in (MASTERED, REVIEW):
+            state = PROFICIENT
+        nodes[code] = {"id": code, "title": row["title"], "needs": needs, "status": status,
+                       "area": "Routing" if code in ROUTING_MODULES else "Switching",
+                       "url": "module", "arg": code, "state": state, "credit": row["credit"],
+                       "about": MODULES[code]["beginner"], "done": completed, "answers": row["attempted"],
+                       "labs": [{"slug": s, "title": ALL_LABS[s].title, "passed": s in passed}
+                                for s in MODULES[code]["labs"]]}
     titles = {n["title"]: key for key, n in nodes.items()}
     for title, needs in FUTURE:
         nodes[title] = {"id": title, "title": title, "needs": [titles[t] for t in needs if t in titles],
-                        "status": "future", "area": "Later milestone", "url": "", "arg": None}
+                        "status": "future", "area": "Later milestone", "url": "", "arg": None, "state": LATER,
+                        "credit": 0, "about": "Not built yet. It is shown for direction and never counted.",
+                        "done": False, "labs": [], "answers": 0}
     depth = {}
 
     def level(key):
@@ -193,5 +244,28 @@ def knowledge_map(learner):
     levels = {}
     for key, node in nodes.items():
         node["needs_titles"] = [nodes[p]["title"] for p in node["needs"]]
-        levels.setdefault(level(key), []).append(node)
+        node["level"] = level(key)
+        levels.setdefault(node["level"], []).append(node)
     return [levels[n] for n in sorted(levels)]
+
+
+def recommended_path(nodes):
+    """The topic to do next and the unfinished topics that lead to it, in study order."""
+    order = [n for n in nodes if n["state"] != LATER and not n["done"]]
+    target = next((n for n in order if n["state"] == REVIEW), None) \
+        or next((n for n in order if n["url"] == "module" and n["status"] != modules.LOCKED), None) \
+        or next((n for n in order if n["status"] != "locked"), None)
+    if not target:
+        return {"next": None, "path": []}
+    by_id, chain = {n["id"]: n for n in nodes}, []
+
+    def walk(key):
+        for need in by_id[key]["needs"]:
+            walk(need)
+        if key not in chain and not by_id[key]["done"]:
+            chain.append(key)
+
+    walk(target["id"])
+    if target["id"] not in chain:
+        chain.append(target["id"])
+    return {"next": target["id"], "path": chain}

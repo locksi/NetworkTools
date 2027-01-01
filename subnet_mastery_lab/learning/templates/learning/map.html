@@ -1,23 +1,45 @@
 {% extends "learning/base.html" %}
-{% load static %}
+{% load static shell %}
 {% block title %}Knowledge map · Network Mastery Lab{% endblock %}
 {% block content %}
 <h1>Knowledge map</h1>
-<p>Each row builds on the rows above it. Select or point at a topic to see what it depends on.</p>
-<p class="map-key"><span class="map-status completed">✓ completed</span> <span class="map-status available">○ available</span> <span class="map-status locked">🔒 locked</span> <span class="map-status future">… future, not counted</span></p>
-<div id="kmap">
-  <svg aria-hidden="true"></svg>
-  {% for level in levels %}
-  <ul class="map-level" aria-label="Level {{ forloop.counter }}">
-    {% for node in level %}
-    <li class="map-node {{ node.status }}" data-id="{{ node.id }}" data-needs="{{ node.needs|join:'|' }}" tabindex="0">
-      {% if node.url == "module" %}<a href="{% url 'module' node.arg %}">{{ node.title }}</a>{% elif node.url %}<a href="{% url node.url %}">{{ node.title }}</a>{% else %}<span>{{ node.title }}</span>{% endif %}
-      <small>{{ node.area }} · {{ node.status }}</small>
-      {% if node.needs_titles %}<small class="needs">after {{ node.needs_titles|join:", " }}</small>{% endif %}
-    </li>
-    {% endfor %}
-  </ul>
-  {% endfor %}
+<p class="muted">Topics run left to right: each builds on the ones connected to it. States come from your stored answers and labs; future topics are never counted.</p>
+{% if next_id %}<p id="recommended">Recommended path: {{ path_titles|join:" → " }}.</p>{% endif %}
+
+<div class="card map-tools" role="toolbar" aria-label="Map controls">
+  <label>Find a topic <input type="search" id="map-search" autocomplete="off" list="map-titles"></label>
+  <datalist id="map-titles">{% for a in areas %}{% for n in a.nodes %}<option value="{{ n.title }}">{% endfor %}{% endfor %}</datalist>
+  <fieldset class="map-areas"><legend class="sr">Domains shown</legend>
+    {% for a in areas %}<label class="check"><input type="checkbox" data-area="{{ a.name }}" checked> {{ a.name }}</label>{% endfor %}
+  </fieldset>
+  <span class="row">
+    <button type="button" class="ghost" data-map="zoomin" aria-label="Zoom in">{% icon "zoom-in" %}</button>
+    <button type="button" class="ghost" data-map="zoomout" aria-label="Zoom out">{% icon "zoom-out" %}</button>
+    <button type="button" class="ghost" data-map="fit">{% icon "maximize" %}Fit</button>
+    <button type="button" class="ghost" data-map="next">{% icon "circle-play" %}Go to recommended</button>
+    <button type="button" class="ghost" data-map="view" aria-pressed="false">{% icon "list" %}List view</button>
+  </span>
 </div>
+<ul class="map-key" aria-label="Topic states">{% for s in states %}<li class="map-status s-{{ s|slugify }}">{{ s }}</li>{% endfor %}</ul>
+
+<div class="map-shell">
+  <div id="kmap" hidden>
+    <svg id="map-svg" tabindex="-1" role="group" aria-label="Topic dependency graph. Tab to a topic; arrow keys move between connected topics."><g id="map-view"></g></svg>
+  </div>
+  <section id="map-list" aria-label="Topics as a list">
+    {% for a in areas %}<details class="card" data-list="{{ a.name }}" open><summary><b>{{ a.name }}</b></summary>
+      <ul class="modules">{% for n in a.nodes %}<li data-id="{{ n.id }}">
+        <button type="button" class="linkish" data-pick="{{ n.id }}">{{ n.title }}</button>
+        <span class="map-status s-{{ n.state|slugify }}">{{ n.state }}</span>
+        {% if n.needs_titles %}<span class="muted">after {{ n.needs_titles|join:", " }}</span>{% endif %}
+        {% if n.href %}<a href="{{ n.href }}">Open lesson<span class="sr">: {{ n.title }}</span></a>{% endif %}
+      </li>{% endfor %}</ul>
+    </details>{% endfor %}
+  </section>
+  <aside id="map-details" class="card" aria-label="Selected topic" aria-live="polite">
+    <p class="muted">Select a topic to see what it needs, where you stand and what to do next.</p>
+  </aside>
+</div>
+{{ data|json_script:"map-data" }}
 <script src="{% static 'learning/js/map.js' %}" defer></script>
 {% endblock %}

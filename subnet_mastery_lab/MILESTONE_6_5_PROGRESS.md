@@ -103,3 +103,17 @@ Stage 6 commit: `d498ba9`.
   updated for the new layout.
 - Found and fixed during testing: the concept dropdown made the page scroll sideways on a phone.
 - Results: 397 tests; academy suite 59/59; 32-step workflow desktop, tablet and mobile pass.
+
+Stage 7 commit: `e0d09ae`.
+
+## Stage 8: knowledge map — complete
+
+- An SVG dependency graph with pan, wheel and pinch zoom, fit, search, per-domain hiding, branch folding,
+  prerequisite highlighting, a marked recommended path, arrow-key movement, and a details panel with
+  description, prerequisites, evidence, exercises, labs and next action.
+- Eight states derived from stored records (Not started, In progress, Practised at 5 answers, Proficient,
+  Mastered, Review required, Locked, Future). Future topics carry no credit.
+- A list view with every topic works without scripts and is the default on narrow screens.
+- Decision: the map opens zoomed on the recommended topic, because the whole chain fitted to the screen is
+  too small to read; **Fit** shows it all.
+- Results: 401 tests; workspace and map checks 42/42; 32-step workflow desktop and mobile pass.

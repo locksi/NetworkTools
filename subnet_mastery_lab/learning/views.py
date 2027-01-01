@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.http import JsonResponse
+from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -336,8 +337,21 @@ def mistake_retry(request, pk):
 
 @require_GET
 def knowledge_map(request):
-    return render(request, "learning/map.html",
-                  {"levels": mastery_map.knowledge_map(LearnerProfile.local())})
+    nodes = [n for level in mastery_map.knowledge_map(LearnerProfile.local()) for n in level]
+    route = mastery_map.recommended_path(nodes)
+    for node in nodes:
+        node["href"] = (reverse("module", args=[node["arg"]]) if node["url"] == "module"
+                        else reverse(node["url"]) if node["url"] else "")
+    areas = []
+    for area in ("Subnetting", "Switching", "Routing", "Later milestone"):
+        areas.append({"name": area, "nodes": [n for n in nodes if n["area"] == area]})
+    titles = {n["id"]: n["title"] for n in nodes}
+    return render(request, "learning/map.html", {
+        "areas": areas, "states": mastery_map.STATES, "next_id": route["next"],
+        "next_title": titles.get(route["next"], ""), "path_titles": [titles[k] for k in route["path"]],
+        "data": {"nodes": nodes, "next": route["next"], "path": route["path"],
+                 "labs": reverse("labs"), "practice": reverse("practice")},
+    })
 
 
 UPCOMING = {
