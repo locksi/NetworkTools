@@ -9,6 +9,6 @@ a command is a lookup in the registry, never a program, a shell or evaluated tex
 from . import registry
 
 # Importing a profile registers its commands.
-from . import ios, linux, windows  # noqa: E402,F401  isort:skip
+from . import ios, hosts, linux, windows  # noqa: E402,F401  isort:skip
 
 registry.check()

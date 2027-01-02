@@ -37,7 +37,8 @@ The worktrees exist only on the machine that ran the session, not on the remote.
 - [x] IOS interface, routing, VLAN, trunk, EtherChannel and configuration file commands, ping
 - [x] Device terminal in the bottom panel (tabs, history, Tab, ?, paste, text size, full screen)
 - [x] Enterprise layouts (service only, no page)
-- [ ] Commands: spanning-tree, show arp, show mac address-table, clear, traceroute, Windows and Linux profiles
+- [x] show spanning-tree, show arp, show mac address-table, clear; Windows and Linux basics with ping
+- [ ] traceroute, tracert, spanning-tree configuration commands
 - [ ] RSTP, convergence comparison, `lacp/` and `converge/` endpoints
 - [ ] Terminal: split view, output search, pagination
 - [ ] GUI editing of the new settings and configuration tab
@@ -49,6 +50,9 @@ The worktrees exist only on the machine that ran the session, not on the remote.
 
 - `06453d8`: 474 passing.
 - VLAN/EtherChannel commands: 561 passing.
+- With the terminal: 561 unit tests, 28/28 labs, and the acceptance, academy, troubleshooting, workspace,
+  keyboard and accessibility suites pass.
+- Table and host commands: 565 passing.
 
 ## Outstanding
 

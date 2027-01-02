@@ -40,7 +40,7 @@
 
   function add(info) {
     const node = $("term-template").content.firstElementChild.cloneNode(true);
-    const t = { id: info.session, device: info.device, mode: info.mode, history: [...(info.history || [])], node };
+    const t = { id: info.session, device: info.device, mode: info.mode, profile: info.profile, history: [...(info.history || [])], node };
     t.at = t.history.length;
     t.tab = el("button", { type: "button", role: "tab", class: "term-tab", text: info.title });
     t.tab.addEventListener("click", () => { show(t); input(t).focus(); });
@@ -154,7 +154,7 @@
   function key(t, event) {
     const box = input(t);
     const letter = event.ctrlKey && !event.altKey ? event.key.toLowerCase() : "";
-    const ios = !["windows", "linux"].includes(t.mode);
+    const ios = t.profile === "ios";     // only those command lines answer ?
     if (event.key === "Tab") {
       if (event.shiftKey || leaving) { leaving = false; return; }
       event.preventDefault();
