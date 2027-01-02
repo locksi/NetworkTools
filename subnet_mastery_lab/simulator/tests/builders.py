@@ -144,3 +144,25 @@ def triangle(priorities=(32768, 32768, 32768), costs=None, stp=True):
         [sw(1), sw(2), sw(3), host("p1", "10.0.0.1/24"), host("p2", "10.0.0.2/24"), host("p3", "10.0.0.3/24")],
         ("s1:Port1", "s2:Port1"), ("s2:Port2", "s3:Port2"), ("s3:Port3", "s1:Port3"),
         ("p1", "s1:Port10"), ("p2", "s2:Port10"), ("p3", "s3:Port10"))
+
+
+# --- EtherChannel and RSTP (Milestone 7) --------------------------------------------
+
+def member(group, mode="active", **settings):
+    """A port in a channel group; give trunk() or access() settings as well."""
+    return {**settings, "channel": {"group": group, "mode": mode}}
+
+
+def channelled(cables=2, near="active", far="active", stp=True, hosts=6, near_ports=None, far_ports=None, **extra):
+    """SW1 and SW2 joined by ``cables`` trunks in channel 1, with hosts a1.. on SW1 and b1.. on SW2."""
+    def sw(device_id, mode, ports):
+        group = {f"Port{n}": member(1, mode, **trunk()) for n in range(1, cables + 1)} if mode else {
+            f"Port{n}": trunk() for n in range(1, cables + 1)}
+        return vswitch(device_id, (10,), {**group, **(ports or {})}, stp=stp, **extra)
+
+    people = [(side, n) for side in "ab" for n in range(1, hosts + 1)]
+    return build(
+        [sw("s1", near, near_ports), sw("s2", far, far_ports)]
+        + [host(f"{side}{n}", f"10.0.0.{n + (100 if side == 'b' else 0)}/24") for side, n in people],
+        *[(f"s1:Port{n}", f"s2:Port{n}") for n in range(1, cables + 1)],
+        *[(f"{side}{n}", f"s{1 if side == 'a' else 2}:Port{n + 10}") for side, n in people])

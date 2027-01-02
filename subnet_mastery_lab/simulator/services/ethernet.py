@@ -38,7 +38,7 @@ def receive(sim, switch, ingress, data):
     arrived = dict(data, vlan=number)
     if sim.vlan_aware:
         how = (f"its 802.1Q tag" if data["tag"] is not None
-               else "the access port" if net.interfaces[(switch, ingress)]["mode"] == "access"
+               else "the access port" if net.settings(switch, ingress)["mode"] == "access"
                else "the trunk's native VLAN")
         sim.emit(switch, "vlan", f"{name} places the frame in VLAN {number}, taken from {how}.",
                  frame=arrived, ingress=ingress)
@@ -70,9 +70,8 @@ def _switch(sim, switch, number, ingress, data):
         sim.deliver_to(switch, svi, data)
         return
     ports, excluded = [], []
-    for item in net.devices[switch]["interfaces"]:
-        port = item["name"]
-        if port == ingress or not net.switchport(switch, port) or not net.up(switch, port):
+    for port in net.live(switch):
+        if port == ingress:
             continue
         ok, result = net.egress(switch, port, number)
         if not ok:

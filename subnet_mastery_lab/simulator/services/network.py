@@ -1,19 +1,23 @@
 """A read-only view of a topology: what is up, what carries which VLAN, what is routed.
 
 The switching rules (how a port classifies, tags and accepts frames) live here so
-that forwarding, broadcast domains and diagnosis cannot disagree.
+that forwarding, broadcast domains and diagnosis cannot disagree. A switch
+interface may be a port ("Port1") or a port-channel ("Po1"); every method takes both.
 """
 
 import hashlib
 import ipaddress
 
-from . import stp, vlan
+from . import channels, stp, vlan
 from .devices import DEVICE_TYPES
 
 UP, DISABLED, OFF, DISCONNECTED, PEER_DOWN = "up", "disabled", "off", "disconnected", "peer-down"
+SUSPENDED, ERR_DISABLED, UNBUNDLED = "suspended", "err-disabled", "unbundled"
 STATE_TEXT = {
     UP: "up", DISABLED: "administratively down", OFF: "powered off",
     DISCONNECTED: "no cable", PEER_DOWN: "down (the other end is off or disabled)",
+    SUSPENDED: "suspended by its EtherChannel", ERR_DISABLED: "err-disabled by EtherChannel guard",
+    UNBUNDLED: "down (none of its ports is bundled)",
 }
 
 
@@ -33,7 +37,9 @@ class Network:
             self.peers[a], self.peers[b] = b, a
             self.link_of[a] = self.link_of[b] = index
         # A Network reads one unchanging document, so these are worked out once.
-        self._l3, self._states = {}, {}
+        self._l3, self._states, self._names, self._live = {}, {}, {}, {}
+        self.channels, self._logical, self._bundled, states = channels.compute(self)
+        self._states.update(states)
         self.stp = stp.compute(self)
         self.phases = {}    # ports not (yet) forwarding under STP; empty means converged
         self.set_phases({})
@@ -54,7 +60,7 @@ class Network:
         return kind.routes and self.devices[device_id].get("ip_routing", not kind.bridges)
 
     def switchport(self, device_id, port):
-        return self.is_switch(device_id) and not self.interfaces[(device_id, port)].get("routed")
+        return self.is_switch(device_id) and not self.settings(device_id, port).get("routed")
 
     def _local_state(self, key):
         if not self.devices[key[0]]["power"]:
@@ -79,11 +85,57 @@ class Network:
     def up(self, device_id, port):
         return self.state(device_id, port) == UP
 
+    # --- port-channels -------------------------------------------------------------
+    def settings(self, device_id, name):
+        """The switchport settings of a port or a port-channel."""
+        return self.interfaces.get((device_id, name)) or self._logical[(device_id, name)]
+
+    def logical(self, device_id, port):
+        """The interface a frame on this port belongs to: its port-channel once bundled, else the port."""
+        return self._bundled.get((device_id, port), port)
+
+    def ports(self, device_id, name):
+        """The bundled ports behind a port-channel; a port stands for itself."""
+        channel = self.channels.get((device_id, name))
+        return list(channel["active"]) if channel else [name]
+
+    def peer(self, device_id, name):
+        """(device, interface) at the other end of a port or port-channel, or None."""
+        channel = self.channels.get((device_id, name))
+        if channel:
+            return tuple(channel["peer"]) if channel["peer"] else None
+        return self.peers.get((device_id, name))
+
+    def cables(self, device_id, name):
+        """The cables (positions in the document) a port or port-channel uses."""
+        return [self.link_of[(device_id, port)] for port in self.ports(device_id, name)
+                if (device_id, port) in self.link_of]
+
+    def pick(self, device_id, name, src_mac, dst_mac):
+        """The port one flow always uses."""
+        channel = self.channels.get((device_id, name))
+        return channels.pick(channel["active"], src_mac, dst_mac) if channel else name
+
+    def switch_interfaces(self, device_id):
+        """The names a frame can be forwarded on: ports outside a bundle, then port-channels."""
+        if device_id not in self._names:
+            loose = [i["name"] for i in self.devices[device_id]["interfaces"]
+                     if (device_id, i["name"]) not in self._bundled and self.switchport(device_id, i["name"])]
+            self._names[device_id] = loose + [name for device, name in self.channels if device == device_id]
+        return self._names[device_id]
+
+    def live(self, device_id):
+        """The switch interfaces that are up."""
+        if device_id not in self._live:
+            self._live[device_id] = [n for n in self.switch_interfaces(device_id) if self.up(device_id, n)]
+        return self._live[device_id]
+
     # --- spanning tree -------------------------------------------------------------
     def set_phases(self, timed):
         """``timed`` maps (switch, port) to blocking, listening or learning."""
         self.phases = {key: "blocking" for key, role in self.stp["roles"].items() if role == stp.BLOCKED}
         self.phases.update(timed)
+        self._problems, self._plans, self._landings = {}, {}, {}      # these depend on the port states
 
     def phase(self, device_id, port):
         return self.phases.get((device_id, port), "forwarding")
@@ -105,7 +157,7 @@ class Network:
 
     def classify(self, device_id, port, tag):
         """(VLAN, "") for a frame arriving on a switch port, or (None, why it is dropped)."""
-        item, where = self.interfaces[(device_id, port)], f"{self.name(device_id)} {port}"
+        item, where = self.settings(device_id, port), f"{self.name(device_id)} {port}"
         if item["mode"] == "access":
             if tag is not None and tag != item["vlan"]:
                 return None, f"{where} is an access port and discards a frame tagged for VLAN {tag}"
@@ -119,7 +171,7 @@ class Network:
 
     def egress(self, device_id, port, number):
         """(True, tag or None) if a frame of this VLAN may leave the port, else (False, why)."""
-        item, where = self.interfaces[(device_id, port)], f"{self.name(device_id)} {port}"
+        item, where = self.settings(device_id, port), f"{self.name(device_id)} {port}"
         if item["mode"] == "access":
             if item["vlan"] != number:
                 return False, f"{where} belongs to VLAN {item['vlan']}"
@@ -161,6 +213,12 @@ class Network:
 
     def l3_problem(self, device_id, name):
         """Why a layer 3 interface is down, or "" when it is up."""
+        key = (device_id, name)
+        if key not in self._problems:
+            self._problems[key] = self._l3_problem(device_id, name)
+        return self._problems[key]
+
+    def _l3_problem(self, device_id, name):
         item = self.l3(device_id).get(name)
         if item is None:
             return f"{self.name(device_id)} has no interface {name}"
@@ -181,14 +239,10 @@ class Network:
         problem = self.vlan_problem(device_id, item["vlan"])
         if problem:
             return problem
-        for port in self.devices[device_id]["interfaces"]:
-            key = (device_id, port["name"])
-            if (self.switchport(*key) and self.forwarding(*key)
-                    and self.egress(*key, item["vlan"])[0]):
-                return ""
-        waiting = [key[1] for key in self.interfaces if key[0] == device_id and self.switchport(*key)
-                   and self.up(*key) and self.phase(*key) in ("listening", "learning")
-                   and self.egress(*key, item["vlan"])[0]]
+        carrying = [n for n in self.live(device_id) if self.egress(device_id, n, item["vlan"])[0]]
+        if any(self.forwarding(device_id, n) for n in carrying):
+            return ""
+        waiting = [n for n in carrying if self.phase(device_id, n) in ("listening", "learning")]
         note = (f". Temporary: Spanning Tree is still converging on {', '.join(waiting)}; "
                 "let simulated time pass") if waiting else ""
         return f"no port carrying VLAN {item['vlan']} is up and forwarding{note}"
@@ -260,23 +314,14 @@ class Network:
             return endpoints, links, blocked, visited
 
         def arrive(key, tag):
-            other = self.peers[key]
-            links.add(self.link_of[key])
-            if not self.is_switch(other[0]):
-                taken = self.accept(other[0], other[1], tag)
-                if taken:
-                    endpoints.add((other[0], taken))
-            elif not self.switchport(*other):
-                if tag is None:
-                    endpoints.add((other[0], other[1]))
-            elif not self.forwarding(*other):
-                blocked.append(f"{self.name(other[0])} {other[1]} is {self.phase(*other)} (spanning tree)")
-            else:
-                number, why = self.classify(other[0], other[1], tag)
-                if number is None:
-                    blocked.append(why)
-                else:
-                    waiting.append((other[0], number, other[1]))
+            used, endpoint, stopped, entered = self._landing(key, tag)
+            links.update(used)
+            if endpoint:
+                endpoints.add(endpoint)
+            if stopped:
+                blocked.append(stopped)
+            if entered:
+                waiting.append(entered)
 
         if item["kind"] == "svi":
             waiting.append((device_id, item["vlan"], ""))
@@ -291,20 +336,48 @@ class Network:
             svi = f"Vlan{number}"
             if (switch, svi) != (device_id, name) and svi in self.l3(switch) and self.l3_up(switch, svi):
                 endpoints.add((switch, svi))
-            for port in self.devices[switch]["interfaces"]:
-                key = (switch, port["name"])
-                if port["name"] == ingress or not self.switchport(*key) or not self.up(*key):
+            for port, tag, held in self._plan(switch, number):
+                if port == ingress:
                     continue
-                ok, result = self.egress(switch, port["name"], number)
-                if not ok:
-                    if port["mode"] == "trunk":
-                        blocked.append(result)
-                elif not self.forwarding(*key):
-                    blocked.append(f"{self.name(switch)} {port['name']} is {self.phase(*key)} (spanning tree)")
+                if held:
+                    blocked.append(held)
                 else:
-                    arrive(key, result)
+                    arrive((switch, port), tag)
         endpoints.discard((device_id, name))
         return endpoints, links, blocked, visited
+
+    def _plan(self, switch, number):
+        """What a switch does with a broadcast in a VLAN: [(interface, tag, why it is held back)]."""
+        if (switch, number) not in self._plans:
+            plan = self._plans[(switch, number)] = []
+            for name in self.live(switch):
+                ok, result = self.egress(switch, name, number)
+                if ok and self.forwarding(switch, name):
+                    plan.append((name, result, ""))
+                elif ok:
+                    plan.append((name, None, f"{self.name(switch)} {name} is {self.phase(switch, name)} (spanning tree)"))
+                elif self.settings(switch, name)["mode"] == "trunk":
+                    plan.append((name, None, result))
+        return self._plans[(switch, number)]
+
+    def _landing(self, key, tag):
+        """What a broadcast leaving an interface meets: (cables, endpoint, why it stops, switch VLAN entered)."""
+        found = self._landings.get((key, tag))
+        if found:
+            return found
+        other, endpoint, stopped, entered = self.peer(*key), None, "", None
+        if not self.is_switch(other[0]):
+            taken = self.accept(other[0], other[1], tag)
+            endpoint = (other[0], taken) if taken else None
+        elif not self.switchport(*other):
+            endpoint = other if tag is None else None
+        elif not self.forwarding(*other):
+            stopped = f"{self.name(other[0])} {other[1]} is {self.phase(*other)} (spanning tree)"
+        else:
+            number, stopped = self.classify(other[0], other[1], tag)
+            entered = (other[0], number, other[1]) if number is not None else None
+        found = self._landings[(key, tag)] = (self.cables(*key), endpoint, stopped, entered)
+        return found
 
     def domains(self):
         """Broadcast domains as seen by the layer 3 interfaces in the network."""
@@ -344,9 +417,12 @@ class Network:
                 node = parent[node]
             return node
 
-        closing = []
-        for index, link in enumerate(self.document["links"]):
-            a, b = tuple(link["a"]), tuple(link["b"])
+        closing, seen = [], set()
+        for link in self.document["links"]:
+            a, b = ((device, self.logical(device, port)) for device, port in (link["a"], link["b"]))
+            if a in seen:       # another cable of a port-channel already followed
+                continue
+            seen |= {a, b}
             if not (self.switchport(*a) and self.switchport(*b) and self.forwarding(*a) and self.forwarding(*b)):
                 continue
             edges = set()
@@ -360,8 +436,7 @@ class Network:
                             edges.add(ends[::-1] if flip else ends)
             for left, right in edges:
                 if root(left) == root(right):
-                    if index not in closing:
-                        closing.append(index)
+                    closing += [index for index in self.cables(*a) if index not in closing]
                 else:
                     parent[root(left)] = root(right)
         return closing

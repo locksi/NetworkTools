@@ -47,14 +47,14 @@ class Simulation:
         self.vlan_aware = net.uses_vlans()
 
     def emit(self, device, action, text, *, frame=None, peer=None, egress="", ingress="", learn=None,
-             before=None, vlan=None):
+             before=None, vlan=None, channel=""):
         if len(self.events) >= MAX_EVENTS:
             raise LimitReached
         event = {
             "n": len(self.events) + 1, "request": self.request, "device": device, "peer": peer,
             "egress": egress, "ingress": ingress, "action": action, "text": text, "learn": learn,
             "protocol": "", "src_mac": "", "dst_mac": "", "src_ip": "", "dst_ip": "", "ttl": None,
-            "vlan": vlan, "pdu": None, "before": None,
+            "vlan": vlan, "pdu": None, "before": None, "channel": channel,
         }
         if frame:
             body = frame["body"]
@@ -83,8 +83,13 @@ class Simulation:
             self.emit(device, "drop", f"{self.net.name(device)} {port} is not up, so the frame is discarded.",
                       frame=frame, egress=port)
             return
-        peer, ingress = self.net.peers[(device, port)]
-        self.emit(device, action, text, frame=frame, peer=peer, egress=port, ingress=ingress, before=before)
+        wire = self.net.pick(device, port, frame["src"], frame["dst"])
+        peer, ingress = self.net.peers[(device, wire)]
+        channel = port if wire != port else ""
+        if channel:
+            text += f" This flow uses {wire}, one of the ports of {port}."
+        self.emit(device, action, text, frame=frame, peer=peer, egress=wire, ingress=ingress, before=before,
+                  channel=channel)
         self.queue.append((peer, ingress, frame))
 
     def send_frame(self, device, iface, frame, text, action="send", before=None):
@@ -103,7 +108,7 @@ class Simulation:
     def _arrive(self, device, port, frame):
         net = self.net
         if net.is_switch(device) and net.switchport(device, port):
-            ethernet.receive(self, device, port, frame)
+            ethernet.receive(self, device, net.logical(device, port), frame)
             return
         tag = frame.get("tag")
         iface = net.accept(device, port, tag) if not net.is_switch(device) else (port if tag is None else None)
