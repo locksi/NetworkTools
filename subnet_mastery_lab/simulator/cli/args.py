@@ -2,6 +2,7 @@
 
 import ipaddress
 import re
+from dataclasses import replace
 
 from ..services import topology, vlan
 from . import names
@@ -63,6 +64,22 @@ def address(help="IP address", name="address", usable=True):
     return Arg("A.B.C.D", help, read, name=name)
 
 
+def destination(help="Destination IPv4 address", name="address"):
+    """An address to send traffic to. A name is a fair thing to type, so it gets an answer of its own."""
+    plain = address(help, name)
+
+    def read(texts, device):
+        if re.fullmatch(r"(?=.*[A-Za-z])[A-Za-z0-9._-]+", texts[0]):
+            raise BadValue("Names are not looked up in this simulator. Give the IPv4 address.", "address")
+        return plain.read(texts, device)
+    return Arg("A.B.C.D", help, read, name=name)
+
+
+def quiet(kind):
+    """The same argument, understood but not offered by ? or Tab."""
+    return replace(kind, offers=lambda partial, device: [])
+
+
 def mask(help="IP subnet mask", name="mask"):
     """A dotted mask, returned as a prefix length."""
     def read(texts, device):
@@ -76,7 +93,9 @@ def mask(help="IP subnet mask", name="mask"):
         if "01" in bits:
             inverse = f"{int(ip) ^ 0xFFFFFFFF:032b}"
             if "01" not in inverse:
-                raise BadValue("That is a wildcard mask, the inverse of a subnet mask.", "wildcard")
+                right = ipaddress.IPv4Address(int(ip) ^ 0xFFFFFFFF)
+                raise BadValue("That is a wildcard mask, the inverse of a subnet mask. The subnet mask with the same "
+                               f"meaning is {right}.", "wildcard")
             raise BadValue("A subnet mask is a run of ones followed by zeros; this one has a gap.", "mask")
         return 1, bits.count("1")
     return Arg("A.B.C.D", help, read, name=name)
