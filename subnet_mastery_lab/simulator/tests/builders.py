@@ -148,9 +148,9 @@ def triangle(priorities=(32768, 32768, 32768), costs=None, stp=True):
 
 # --- EtherChannel and RSTP (Milestone 7) --------------------------------------------
 
-def member(group, mode="active", **settings):
+def member(group, channel_mode="active", **settings):
     """A port in a channel group; give trunk() or access() settings as well."""
-    return {**settings, "channel": {"group": group, "mode": mode}}
+    return {**settings, "channel": {"group": group, "mode": channel_mode}}
 
 
 def channelled(cables=2, near="active", far="active", stp=True, hosts=6, near_ports=None, far_ports=None, **extra):
