@@ -246,7 +246,7 @@ def _host_message(sim, ok):
     return "Request timed out."
 
 
-def ping(document, state, source, destination, count=1, iface=None):
+def ping(document, state, source, destination, count=1, iface=None, ttl=ipv4.TTL):
     """Run echo requests. Returns results, events and the updated learned state."""
     net = Network(document)
     if source not in net.devices:
@@ -281,7 +281,7 @@ def ping(document, state, source, destination, count=1, iface=None):
                     sim.fail(source, "power_off", f"{net.name(source)} is powered off.",
                              ipv4.packet("", destination, "echo-request", number))
                 else:
-                    ipv4.originate(sim, source, ipv4.packet("", destination, "echo-request", number), iface)
+                    ipv4.originate(sim, source, ipv4.packet("", destination, "echo-request", number, ttl), iface)
                     sim.run()
             except LimitReached:
                 warning = "The simulation reached its event limit and was stopped."

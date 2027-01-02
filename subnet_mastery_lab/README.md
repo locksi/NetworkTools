@@ -4,7 +4,7 @@ A local Django application for learning networking (towards CompTIA Network+ and
 subject matter): a simulated network builder, a switching and VLAN academy with labs and
 troubleshooting, plus **Subnet Mastery**
 (IPv4 subnetting through problems, puzzles, design, spaced review and guided study).
-**This is Milestone 6.** The folder keeps its original name, `subnet_mastery_lab`.
+**This is Milestone 6.5 with part of Milestone 7** (see `MILESTONE_7_PROGRESS.md`). The folder keeps its original name, `subnet_mastery_lab`.
 
 It is not a certification course: many syllabus areas are not built (see the Learning
 Academy page), and no completion percentage is claimed.
@@ -357,10 +357,20 @@ probability of remembering.
 
 All thresholds are in `learning/learning_config.py`.
 
+## Device command lines (Milestone 7, partial)
+
+In the simulator, select a device and press **Terminal** (or `T` with it focused). Switches and
+routers take IOS-style commands, computers Windows-style ones (Linux-style if the device says so).
+Type `help` or `?`, or open the command reference at `/simulator/commands/`. Commands only change
+and read the simulated network; nothing runs on your computer. VLANs, trunks, addresses, static
+routes, EtherChannel/LACP, basic Spanning Tree, `show` commands, ping and traceroute work.
+
+Upgrading: back up `db.sqlite3`, then `python manage.py migrate` (adds `simulator/0005`).
+
 ## Not built yet
 
-Device command lines, OSPF, RIP, DHCP, DNS, NAT/PAT, ACLs, IPv6, wireless, EtherChannel,
-RSTP, real network emulation, configuration export, certification-style exams, accounts and
+OSPF, RIP, DHCP, DNS, NAT/PAT, ACLs, IPv6, wireless, RSTP, command-line labs and lessons,
+split terminals and output search, on-screen editing of EtherChannel settings, real network emulation, configuration export, certification-style exams, accounts and
 hosting.
 
 ## Known limitations
