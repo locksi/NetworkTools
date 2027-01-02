@@ -55,7 +55,7 @@ class Ios(executor.Shell):
         if session.mode in INTERFACE_MODES:
             session.targets = [t for t in session.targets if t in have]
         elif session.mode == VLAN:
-            known = {v["id"] for v in device.get("vlans", [])}
+            known = {str(v["id"]) for v in device.get("vlans", [])}
             session.targets = [t for t in session.targets if t in known]
         if session.mode in INTERFACE_MODES + (VLAN,) and not session.targets:
             session.enter(CONFIG)
@@ -214,4 +214,4 @@ def cisco_mac(mac):
 
 executor.SHELLS["ios"] = Ios(PROFILE)
 
-from . import diagnostics, files, general, interfaces, routing  # noqa: E402,F401  isort:skip
+from . import diagnostics, files, general, interfaces, routing, switching  # noqa: E402,F401  isort:skip
