@@ -8,6 +8,7 @@ A switch with STP turned off passes BPDUs through as ordinary frames.
 
 DEFAULT_COST = 19           # the classic 802.1D cost of a 100 Mb/s link; an educational default
 PORT_PRIORITY = 128
+CHANNEL_BASE = 64
 ROOT, DESIGNATED, BLOCKED, EDGE = "root", "designated", "blocked", "edge"
 FORWARD_DELAY, MAX_AGE = 15, 20
 MAX_BPDU_LOG = 400
@@ -19,11 +20,19 @@ def bridge_mac(net, switch):
 
 
 def port_number(port):
+    """Port-channels are numbered from 65, clear of every physical port."""
+    if port.startswith("Po") and port[2:].isdigit():
+        return CHANNEL_BASE + int(port[2:])
     return int("".join(ch for ch in port.rsplit("/", 1)[-1] if ch.isdigit()) or 0)
 
 
 def port_id(port):
     return (PORT_PRIORITY, port_number(port))
+
+
+def port_cost(net, switch, name):
+    channel = net.channels.get((switch, name))
+    return channel["cost"] if channel else net.interfaces[(switch, name)]["cost"] or DEFAULT_COST
 
 
 def bridge_text(bid):
@@ -37,20 +46,25 @@ def _runs_stp(net, device_id):
 
 def _neighbours(net, start):
     """STP ports on the same segment as ``start``, looking through non-STP switches."""
-    found, seen, waiting = [], {start}, [net.peers[start]]
+    peer = net.peer(*start)
+    if not net.switchport(*peer):
+        return []
+    if _runs_stp(net, peer[0]):
+        return [peer]
+    found, seen, waiting = [], {start}, [peer]
     while waiting:
         key = waiting.pop()
-        if key in seen or not net.switchport(*key) or not net.up(*key):
+        if key in seen or not net.switchport(*key):
             continue
         seen.add(key)
         if _runs_stp(net, key[0]):
             found.append(key)
             continue
-        for item in net.devices[key[0]]["interfaces"]:
-            other = (key[0], item["name"])
-            if other != key and net.switchport(*other) and net.up(*other):
+        for name in net.live(key[0]):
+            other = (key[0], name)
+            if other != key:
                 seen.add(other)
-                waiting.append(net.peers[other])
+                waiting.append(net.peer(*other))
     return sorted(found)
 
 
@@ -59,14 +73,13 @@ def compute(net):
     bids = {d: (net.devices[d]["stp"]["priority"], bridge_mac(net, d)) for d in switches}
     ports, roles = {}, {}
     for switch in switches:
-        for item in net.devices[switch]["interfaces"]:
-            key = (switch, item["name"])
-            if net.switchport(*key) and net.up(*key):
-                others = _neighbours(net, key)
-                if others:
-                    ports[key] = {"others": others, "cost": item["cost"] or DEFAULT_COST}
-                else:
-                    roles[key] = EDGE
+        for name in net.live(switch):
+            key = (switch, name)
+            others = _neighbours(net, key)
+            if others:
+                ports[key] = {"others": others, "cost": port_cost(net, switch, name)}
+            else:
+                roles[key] = EDGE
     best = {d: {"root": bids[d], "cost": 0, "port": None} for d in switches}
     log = []
 

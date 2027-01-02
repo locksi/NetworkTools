@@ -12,10 +12,9 @@ def fresh():
     return {"time": 0, "mac": {}, "arp": {}, "seen": {}}
 
 
-def _port_signature(net, key):
-    item = net.interfaces[key]
-    vlans = [[v["id"], v["active"]] for v in net.devices[key[0]].get("vlans", [])]
-    return [list(net.peers.get(key, ())), net.state(*key), item.get("mode"), item.get("vlan"),
+def _port_signature(net, key, vlans):
+    item = net.settings(*key)
+    return [list(net.peer(*key) or ()), net.state(*key), item.get("mode"), item.get("vlan"),
             item.get("native"), item.get("allowed"), item.get("routed"), vlans, net.stp["roles"].get(key, "")]
 
 
@@ -46,7 +45,7 @@ def _spanning_tree(state, net):
     for key, role in net.stp["roles"].items():
         if role == stp.EDGE:
             continue
-        name, peer = _wire(key), list(net.peers[key])
+        name, peer = _wire(key), list(net.peer(*key))
         record = {"role": role, "peer": peer, "since": None}
         old = (previous or {}).get("ports", {}).get(name)
         if previous is not None:
@@ -101,7 +100,8 @@ def reconcile(state, net):
     before = state.get("seen", {})
     _spanning_tree(state, net)
     net.set_phases(phases(state, net))
-    ports = {_wire(k): _port_signature(net, k) for k in net.interfaces if net.is_switch(k[0])}
+    vlans = {d: [[v["id"], v["active"]] for v in net.devices[d]["vlans"]] for d in net.devices if net.is_switch(d)}
+    ports = {_wire(k): _port_signature(net, k, vlans[k[0]]) for k in (*net.interfaces, *net.channels) if k[0] in vlans}
     owned = {(i["ip"], i["mac"]) for d in net.devices for i in net.l3(d).values() if i["ip"]}
     signatures = {d: _device_signature(net, d) for d in net.devices}
 
@@ -112,7 +112,9 @@ def reconcile(state, net):
         table = state["mac"][switch]
         for key, entry in list(table.items()):
             wire = f"{switch}/{entry['port']}"
-            if wire not in ports or not net.up(switch, entry["port"]) or before.get("ports", {}).get(wire) != ports[wire]:
+            if (wire not in ports or not net.up(switch, entry["port"])
+                    or net.logical(switch, entry["port"]) != entry["port"]      # the port has joined a bundle
+                    or before.get("ports", {}).get(wire) != ports[wire]):
                 del table[key]
     for device in list(state["arp"]):
         if device not in net.devices or before.get("devices", {}).get(device) != signatures[device]:
