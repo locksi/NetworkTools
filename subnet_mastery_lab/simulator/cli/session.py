@@ -15,6 +15,7 @@ class Session:
     history: list = field(default_factory=list)
     length: int = LENGTH                            # lines per page; 0 never pauses
     asking: dict | None = None                      # a question the device has asked and waits on
+    told: list = field(default_factory=list)        # remarks of the simulator that need saying only once
 
     def enter(self, mode, *targets):
         self.mode, self.targets = mode, list(targets)
