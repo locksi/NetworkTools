@@ -1,7 +1,7 @@
 {% extends "learning/base.html" %}
 {% load static shell %}
 {% block title %}{{ topology.name }} · Network Mastery Lab{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'simulator/css/sim.css' %}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'simulator/css/sim.css' %}"><link rel="stylesheet" href="{% static 'simulator/css/terminal.css' %}">{% endblock %}
 {% block body_class %}wide{% endblock %}
 {% block crumbs %}<li><span aria-current="page">{{ topology.name }}</span></li>{% endblock %}
 {% block content %}
@@ -13,6 +13,8 @@
   <symbol id="icon-switch" viewBox="0 0 48 48"><rect x="3" y="13" width="42" height="22" rx="4"/><path class="line" d="M10 20.500h17m-4.500-4 4.500 4-4.500 4M38 28H21m4.500-4-4.500 4 4.500 4"/></symbol>
   <symbol id="icon-l3switch" viewBox="0 0 48 48"><rect x="4" y="6" width="40" height="36" rx="5"/><path class="line" d="M11 17h15m-4-4 4 4-4 4M37 31H22m4-4-4 4 4 4M31 12v9h7m-3-3 3 3-3 3M17 36v-9h-7m3-3-3 3 3 3"/></symbol>
   <symbol id="icon-router" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><path class="line" d="M24 8.500v11.500m-4.500-4.500L24 20l4.500-4.500M24 39.500V28m-4.500 4.500L24 28l4.500 4.500M8.500 24H20m-11.500 0 4.500-4.500M8.500 24l4.500 4.500M28 24h11.500m-11.500 0 4.500-4.500M28 24l4.500 4.500"/></symbol>
+  <symbol id="icon-terminal" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6M12 19h8"/></symbol>
+  <symbol id="icon-beside" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/></symbol>
 </svg>
 <div class="sim{% if panel %} has-lab{% endif %}" id="sim">
   <div class="sim-bar">
@@ -66,7 +68,8 @@
         {% if panel %}<button type="button" class="tool" data-panel="lab" aria-pressed="true" title="Show or hide the instructions">{% icon "book-open" %}<span class="label">Lab</span></button>{% endif %}
         <button type="button" class="tool" data-panel="devices" aria-pressed="true" title="Show or hide the device library">{% icon "monitor" %}<span class="label">Devices</span></button>
         <button type="button" class="tool" data-panel="props" aria-pressed="true" title="Show or hide the properties panel">{% icon "panel-right" %}<span class="label">Properties</span></button>
-        <button type="button" class="tool" data-panel="events" aria-pressed="true" title="Show or hide the events panel">{% icon "panel-bottom" %}<span class="label">Events</span></button>
+        <button type="button" class="tool" data-panel="events" aria-pressed="true" title="Show or hide the panel with terminals, packet events and diagnostics">{% icon "panel-bottom" %}<span class="label">Events</span></button>
+        <button type="button" class="tool" data-cmd="terminal" title="Open a terminal on the selected device (T with a device focused)"><svg class="icon" aria-hidden="true"><use href="#icon-terminal"/></svg><span class="label">Terminal</span></button>
       </div>
     </div>
   </div>
@@ -108,55 +111,141 @@
       <section class="panel" id="side-status" aria-label="Network status" hidden></section>
       <section class="panel" id="side-help" aria-label="Shortcuts" hidden>
         <h2>Shortcuts</h2>
-        <table><tbody>{% include "learning/_simulator_keys.html" %}</tbody></table>
+        <table><tbody>{% include "learning/_simulator_keys.html" %}
+          <tr><td><kbd>T</kbd> or double click</td><td>Simulator, on a device</td><td>Open its terminal</td></tr></tbody></table>
         <p class="muted">Mouse wheel or pinch zooms at the pointer; drag empty canvas to pan; <kbd>Shift</kbd>+drag selects a box.</p>
         <p><a href="{% url 'help' %}">All help</a></p>
       </section>
     </div>
   </div>
   <div class="splitter row-splitter" data-resize="dock" role="separator" aria-orientation="horizontal" aria-label="Resize the events panel" tabindex="0"></div>
-  <section class="panel events" data-area="events" aria-label="Simulation">
-    <div class="sim-controls">
-      <form id="ping-form" class="row" autocomplete="off">
-        <label>Source <select id="ping-source"></select></label>
-        <label>Interface <select id="ping-iface"></select></label>
-        <label>Destination IPv4 <input type="text" id="ping-destination" list="addresses" spellcheck="false" maxlength="15"></label><datalist id="addresses"></datalist>
-        <label>Requests <select id="ping-count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+  <section class="panel events dock" data-area="events" aria-label="Terminals, packet events and diagnostics">
+    <div class="dock-head">
+      <div class="dock-tabs" role="tablist" aria-label="Bottom panel">
+        <button type="button" role="tab" id="dock-tab-terminal" data-dock="terminal" aria-controls="dock-terminal" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#icon-terminal"/></svg>Terminal<span class="dock-mark"></span></button>
+        <button type="button" role="tab" id="dock-tab-events" data-dock="events" aria-controls="dock-events" aria-selected="true">{% icon "list" %}Packet events<span class="dock-mark"></span></button>
+        <button type="button" role="tab" id="dock-tab-diagnostics" data-dock="diagnostics" aria-controls="dock-diagnostics" aria-selected="false" tabindex="-1">{% icon "activity" %}<span><span class="sr">Network </span>Diagnostics</span><span class="dock-mark"></span></button>
+      </div>
+      <form id="ping-form" class="dock-bar" data-for="events" autocomplete="off">
+        <label>Ping from <select id="ping-source"></select></label>
+        <select id="ping-iface" aria-label="Source interface"></select>
+        <label>to <input type="text" id="ping-destination" list="addresses" spellcheck="false" maxlength="15" placeholder="IPv4 address" aria-label="Ping to: destination IPv4 address"></label><datalist id="addresses"></datalist>
+        <select id="ping-count" aria-label="Number of requests">{% for n in "12345" %}<option value="{{ n }}">{{ n }} request{{ n|pluralize }}</option>{% endfor %}</select>
         <button type="submit">Run ping</button>
-        <button type="button" data-cmd="stepping" class="ghost">Step through ping</button>
+        <button type="button" data-cmd="stepping" class="ghost" aria-label="Step through ping">Step through</button>
       </form>
-      <div class="row playback">
-        <button type="button" data-cmd="restart" class="ghost">{% icon "skip-back" %}Restart</button>
-        <button type="button" data-cmd="back" class="ghost">{% icon "step-back" %}Back</button>
-        <button type="button" data-cmd="step" class="ghost">{% icon "step-forward" %}Step forward</button>
-        <button type="button" data-cmd="pause" class="ghost" id="pause">Pause</button>
-        <label>Speed <input type="range" id="speed" min="1" max="5" value="2"></label>
-        <button type="button" data-cmd="tick" class="ghost">Advance clock 5 min</button>
-        <label>Jump to event <input type="number" id="jump" min="0" max="0" value="0"></label>
-        <span id="counter" role="status"></span>
+      <div class="dock-bar term-bar" data-for="terminal" hidden>
+        <div id="term-tabs" class="term-tabs"></div>
+        <div class="term-tools" role="toolbar" aria-label="Terminal tools">
+          <button type="button" class="icon-button" id="term-new" popovertarget="term-devices" title="New terminal">{% icon "plus" %}<span class="sr">New terminal</span></button>
+          <button type="button" class="icon-button" data-term="beside" aria-pressed="false" title="Show two terminals beside each other"><svg class="icon" aria-hidden="true"><use href="#icon-beside"/></svg><span class="sr">Show beside</span></button>
+          <button type="button" class="icon-button" data-term="search" title="Search the output (Ctrl+Shift+F)">{% icon "search" %}<span class="sr">Search the output</span></button>
+          <button type="button" class="icon-button" popovertarget="term-settings" title="Terminal settings">{% icon "settings" %}<span class="sr">Terminal settings</span></button>
+          <button type="button" class="icon-button" data-term="help" title="Terminal keys">{% icon "keyboard" %}<span class="sr">Terminal keys</span></button>
+          <button type="button" class="icon-button" data-term="full" aria-pressed="false" title="Terminal full screen">{% icon "maximize-2" %}<span class="sr">Terminal full screen</span></button>
+          <button type="button" class="icon-button" data-term="close" title="Close this terminal">{% icon "x" %}<span class="sr">Close this terminal</span></button>
+        </div>
       </div>
     </div>
-    <div id="results" aria-live="polite"></div>
-    <div id="trace-filters" class="trace-filters" role="search" aria-label="Filter events">
-      <label>Find <input type="search" id="event-search" autocomplete="off" spellcheck="false"></label>
-      <label>Protocol <select id="f-protocol"><option value="">Any</option><option value="ARP">ARP</option><option value="ICMP">ICMP</option><option value="BPDU">STP</option></select></label>
-      <label>Layer <select id="f-layer"><option value="">Any</option><option value="ethernet">Ethernet frames</option><option value="ipv4">IPv4 packets</option><option value="vlan">VLAN</option></select></label>
-      <label>Device <select id="f-device"><option value="">Any</option></select></label>
-      <label>Interface <select id="f-iface"><option value="">Any</option></select></label>
-      <label>Result <select id="f-result"><option value="">All</option><option value="ok">Successful</option><option value="drop">Dropped</option></select></label>
-      <span id="shown" role="status" class="muted"></span>
-    </div>
-    <div class="trace">
-      <div class="log-wrap">
-        <table class="log-table" aria-label="Simulation events">
-          <thead><tr><th>#</th><th>Protocol</th><th>Source</th><th>Destination</th><th>Device</th><th>Interface</th><th>VLAN</th><th>Result</th><th>Explanation</th></tr></thead>
-          <tbody id="log"></tbody>
-        </table>
+    {% if config.cli.only %}<p class="dock-note" id="term-only">{% icon "lock" %}<span>This exercise is configured only from the command line{% if config.cli.cabling %}; cables and power can still be changed on the canvas{% endif %}. Open a terminal on a device to change its settings.</span>
+      <button type="button" class="ghost" data-cmd="terminal">Open a terminal</button></p>{% endif %}
+    <div class="dock-panel" id="dock-terminal" role="tabpanel" aria-labelledby="dock-tab-terminal" hidden>
+      <div class="term-panes" id="term-panes">
+        <div class="term-none pane-a" data-none="0"></div>
+        <div class="term-divider" id="term-divider" role="separator" aria-label="Divide the space between the two terminals" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" tabindex="0" hidden></div>
+        <div class="term-none pane-b" data-none="1" hidden></div>
       </div>
-      <div class="splitter" data-resize="detail" role="separator" aria-orientation="vertical" aria-label="Resize the packet inspector" tabindex="0"></div>
-      <div id="detail" aria-live="polite" aria-label="Packet inspector"><p class="muted">Run a ping or watch the BPDUs, then choose an event.</p></div>
+      <div class="term-keys" id="term-keys" role="toolbar" aria-label="Keys for touch screens"></div>
     </div>
+    <div class="dock-panel" id="dock-events" role="tabpanel" aria-labelledby="dock-tab-events">
+      <div class="event-tools">
+        <div class="playback" role="group" aria-label="Playback">
+          <button type="button" data-cmd="restart" class="ghost" aria-label="Restart" title="Back to the first event">{% icon "skip-back" %}</button>
+          <button type="button" data-cmd="back" class="ghost" aria-label="Back" title="One event back">{% icon "step-back" %}</button>
+          <button type="button" data-cmd="step" class="ghost" aria-label="Step forward" title="One event forward">{% icon "step-forward" %}</button>
+          <button type="button" data-cmd="pause" class="ghost" id="pause" aria-label="Pause" title="Pause">{% icon "pause" "when-playing" %}{% icon "play" "when-paused" %}</button>
+          <label>Speed <input type="range" id="speed" min="1" max="5" value="2"></label>
+          <label>Event <input type="number" id="jump" min="0" max="0" value="0" aria-label="Go to event"></label>
+          <span id="counter" role="status"></span>
+          <button type="button" data-cmd="tick" class="ghost" aria-label="Advance clock 5 min" title="Let five simulated minutes pass, so that old table entries expire">{% icon "clock" %}+5 min</button>
+        </div>
+        <div id="trace-filters" class="trace-filters" role="search" aria-label="Filter events">
+          <input type="search" id="event-search" aria-label="Find in events" placeholder="Find" autocomplete="off" spellcheck="false">
+          <select id="f-protocol" aria-label="Protocol"><option value="">Any protocol</option><option value="ARP">ARP</option><option value="ICMP">ICMP</option><option value="BPDU">STP</option></select>
+          <select id="f-layer" aria-label="Layer"><option value="">Any layer</option><option value="ethernet">Ethernet frames</option><option value="ipv4">IPv4 packets</option><option value="vlan">VLAN</option></select>
+          <select id="f-device" aria-label="Device"><option value="">Any device</option></select>
+          <select id="f-iface" aria-label="Interface"><option value="">Any interface</option></select>
+          <select id="f-result" aria-label="Result"><option value="">Any result</option><option value="ok">Successful</option><option value="drop">Dropped</option></select>
+          <span id="shown" role="status" class="muted"></span>
+        </div>
+      </div>
+      <div id="results" aria-live="polite"></div>
+      <div class="trace">
+        <div class="log-wrap">
+          <table class="log-table" aria-label="Simulation events">
+            <thead><tr><th>#</th><th>Protocol</th><th>Source</th><th>Destination</th><th>Device</th><th>Interface</th><th>VLAN</th><th>Result</th><th>Explanation</th></tr></thead>
+            <tbody id="log"></tbody>
+          </table>
+        </div>
+        <div class="splitter" data-resize="detail" role="separator" aria-orientation="vertical" aria-label="Resize the packet inspector" tabindex="0"></div>
+        <div id="detail" aria-live="polite" aria-label="Packet inspector"><p class="muted">Run a ping or watch the BPDUs, then choose an event.</p></div>
+      </div>
+    </div>
+    <div class="dock-panel" id="dock-diagnostics" role="tabpanel" aria-labelledby="dock-tab-diagnostics" tabindex="0" hidden></div>
+    <div id="term-devices" class="term-menu" popover role="group" aria-label="New terminal on"></div>
+    <div id="term-settings" class="term-menu" popover role="group" aria-label="Terminal settings">
+      <div class="term-size"><span id="term-size-label">Text size</span>
+        <button type="button" class="ghost" data-size="-1" aria-label="Smaller text">A−</button><output id="term-size" aria-labelledby="term-size-label"></output><button type="button" class="ghost" data-size="1" aria-label="Larger text">A+</button></div>
+      <label><input type="checkbox" data-setting="times"> Show the time of each command</label>
+      <label><input type="checkbox" data-setting="paging"> Stop at --More-- when output is long</label>
+      <label><input type="checkbox" data-setting="explain"> Explain commands and mistakes</label>
+      <p class="muted" id="term-explain-note" hidden>This exercise does not explain commands.</p>
+      <fieldset><legend>Packets of ping and traceroute</legend>
+        <label><input type="radio" name="term-packets" value="animate"> Animate packets</label>
+        <label><input type="radio" name="term-packets" value="instant"> Instant</label></fieldset>
+    </div>
+    <dialog id="term-help" aria-labelledby="term-help-title">
+      <h2 id="term-help-title">Terminal keys</h2>
+      <div class="scroll"><table><tbody>
+        <tr><td><kbd>Tab</kbd></td><td>Finish the word</td></tr>
+        <tr><td><kbd>?</kbd></td><td>What can be typed here (switches and routers)</td></tr>
+        <tr><td><kbd>Esc</kbd> then <kbd>Tab</kbd>, or <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Leave the terminal with the keyboard</td></tr>
+        <tr><td><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>Ctrl</kbd>+<kbd>P</kbd> / <kbd>N</kbd></td><td>Earlier and later commands</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd> / <kbd>E</kbd></td><td>Start and end of the line</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>F</kbd></td><td>One character left and right</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>U</kbd> / <kbd>K</kbd></td><td>Delete to the start, to the end</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>W</kbd></td><td>Delete the word before the cursor</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>L</kbd></td><td>Clear the screen</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd></td><td>Cancel the line, or stop output and animation. With text selected, copy</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Leave configuration mode, like end (switches and routers)</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>Search the output</td></tr>
+        <tr><td>At <kbd>--More--</kbd></td><td><kbd>Space</kbd> next page, <kbd>Enter</kbd> next line, <kbd>Q</kbd> stop</td></tr>
+      </tbody></table></div>
+      <p class="muted">Some browsers keep <kbd>Ctrl</kbd>+<kbd>W</kbd> and <kbd>Ctrl</kbd>+<kbd>N</kbd> for closing and opening windows. Use <kbd>Ctrl</kbd>+<kbd>Backspace</kbd> and <kbd>↓</kbd> there.</p>
+      <p><a href="{% url 'cli_reference' %}" target="_blank" rel="noopener">Command reference</a></p>
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
   </section>
+  <template id="term-template">
+    <div class="term" role="tabpanel">
+      <div class="term-title" hidden></div>
+      <form class="term-find" role="search" hidden>
+        <input type="search" aria-label="Search this terminal" placeholder="Search the output" autocomplete="off" spellcheck="false">
+        <span class="term-count" role="status"></span>
+        <button type="button" class="icon-button" data-find="-1" aria-label="Previous match">{% icon "chevron-up" %}</button>
+        <button type="button" class="icon-button" data-find="1" aria-label="Next match">{% icon "chevron-down" %}</button>
+        <button type="button" class="icon-button" data-find="0" aria-label="Close search">{% icon "x" %}</button>
+      </form>
+      <div class="term-scroll" tabindex="0" role="group">
+        <div class="term-log" role="log" aria-live="polite"></div>
+        <div class="term-line"><label class="term-prompt"></label><input class="term-input" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="1000"></div>
+      </div>
+      <button type="button" class="term-latest ghost" hidden>{% icon "chevron-down" %}Latest output</button>
+      <div class="term-actions" hidden></div>
+      <div class="term-paste" role="group" aria-label="Paste several lines" hidden></div>
+      <p class="term-status" role="status"></p>
+    </div>
+  </template>
   <dialog id="port-dialog" aria-labelledby="port-title">
     <form method="dialog">
       <h2 id="port-title">Choose an interface</h2>
@@ -173,4 +262,7 @@
 <script src="{% static 'simulator/js/play.js' %}"></script>
 <script src="{% static 'simulator/js/lab.js' %}"></script>
 <script src="{% static 'simulator/js/workbench.js' %}"></script>
+<script src="{% static 'simulator/js/dock.js' %}"></script>
+<script src="{% static 'simulator/js/terminal-view.js' %}"></script>
+<script src="{% static 'simulator/js/terminal.js' %}"></script>
 {% endblock %}

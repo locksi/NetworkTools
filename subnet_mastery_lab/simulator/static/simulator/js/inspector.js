@@ -153,9 +153,9 @@
     return !wanted || Object.values(r).join(" ").toLowerCase().includes(wanted);
   }
 
-  function choices(select, entries) {
+  function choices(select, any, entries) {
     const previous = select.value;
-    select.replaceChildren(new Option("Any", ""), ...entries.map(([value, text]) => new Option(text, value)));
+    select.replaceChildren(new Option(any, ""), ...entries.map(([value, text]) => new Option(text, value)));
     select.value = entries.some(([value]) => value === previous) ? previous : "";
   }
 
@@ -201,8 +201,8 @@
     events = list;
     if (open) open_ = open;
     if (!events.length) chosen = null;
-    choices($("f-device"), [...new Set(events.map((e) => e.device))].map((id) => [id, name(id)]));
-    choices($("f-iface"), [...new Set(events.map((e) => row(e).iface).filter((i) => i !== "—"))].sort().map((i) => [i, i]));
+    choices($("f-device"), "Any device", [...new Set(events.map((e) => e.device))].map((id) => [id, name(id)]));
+    choices($("f-iface"), "Any interface", [...new Set(events.map((e) => row(e).iface).filter((i) => i !== "—"))].sort().map((i) => [i, i]));
     draw(true);
     trace();
   };
