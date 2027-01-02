@@ -14,7 +14,6 @@
   <symbol id="icon-l3switch" viewBox="0 0 48 48"><rect x="4" y="6" width="40" height="36" rx="5"/><path class="line" d="M11 17h15m-4-4 4 4-4 4M37 31H22m4-4-4 4 4 4M31 12v9h7m-3-3 3 3-3 3M17 36v-9h-7m3-3-3 3 3 3"/></symbol>
   <symbol id="icon-router" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><path class="line" d="M24 8.500v11.500m-4.500-4.500L24 20l4.500-4.500M24 39.500V28m-4.500 4.500L24 28l4.500 4.500M8.500 24H20m-11.500 0 4.500-4.500M8.500 24l4.500 4.500M28 24h11.500m-11.500 0 4.500-4.500M28 24l4.500 4.500"/></symbol>
   <symbol id="icon-terminal" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6M12 19h8"/></symbol>
-  <symbol id="icon-beside" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/></symbol>
 </svg>
 <div class="sim{% if panel %} has-lab{% endif %}" id="sim">
   <div class="sim-bar">
@@ -112,7 +111,7 @@
       <section class="panel" id="side-help" aria-label="Shortcuts" hidden>
         <h2>Shortcuts</h2>
         <table><tbody>{% include "learning/_simulator_keys.html" %}
-          <tr><td><kbd>T</kbd> or double click</td><td>Simulator, on a device</td><td>Open its terminal</td></tr></tbody></table>
+          <tr><td><kbd>T</kbd></td><td>Simulator, on a device</td><td>Open its terminal</td></tr></tbody></table>
         <p class="muted">Mouse wheel or pinch zooms at the pointer; drag empty canvas to pan; <kbd>Shift</kbd>+drag selects a box.</p>
         <p><a href="{% url 'help' %}">All help</a></p>
       </section>
@@ -138,8 +137,6 @@
         <div id="term-tabs" class="term-tabs"></div>
         <div class="term-tools" role="toolbar" aria-label="Terminal tools">
           <button type="button" class="icon-button" id="term-new" popovertarget="term-devices" title="New terminal">{% icon "plus" %}<span class="sr">New terminal</span></button>
-          <button type="button" class="icon-button" data-term="beside" aria-pressed="false" title="Show two terminals beside each other"><svg class="icon" aria-hidden="true"><use href="#icon-beside"/></svg><span class="sr">Show beside</span></button>
-          <button type="button" class="icon-button" data-term="search" title="Search the output (Ctrl+Shift+F)">{% icon "search" %}<span class="sr">Search the output</span></button>
           <button type="button" class="icon-button" popovertarget="term-settings" title="Terminal settings">{% icon "settings" %}<span class="sr">Terminal settings</span></button>
           <button type="button" class="icon-button" data-term="help" title="Terminal keys">{% icon "keyboard" %}<span class="sr">Terminal keys</span></button>
           <button type="button" class="icon-button" data-term="full" aria-pressed="false" title="Terminal full screen">{% icon "maximize-2" %}<span class="sr">Terminal full screen</span></button>
@@ -150,11 +147,7 @@
     {% if config.cli.only %}<p class="dock-note" id="term-only">{% icon "lock" %}<span>This exercise is configured only from the command line{% if config.cli.cabling %}; cables and power can still be changed on the canvas{% endif %}. Open a terminal on a device to change its settings.</span>
       <button type="button" class="ghost" data-cmd="terminal">Open a terminal</button></p>{% endif %}
     <div class="dock-panel" id="dock-terminal" role="tabpanel" aria-labelledby="dock-tab-terminal" hidden>
-      <div class="term-panes" id="term-panes">
-        <div class="term-none pane-a" data-none="0"></div>
-        <div class="term-divider" id="term-divider" role="separator" aria-label="Divide the space between the two terminals" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" tabindex="0" hidden></div>
-        <div class="term-none pane-b" data-none="1" hidden></div>
-      </div>
+      <div class="term-panes" id="term-panes"><p class="muted" id="term-none">Open a terminal on a device: press <kbd>+</kbd>, or select a device and use the Terminal button.</p></div>
       <div class="term-keys" id="term-keys" role="toolbar" aria-label="Keys for touch screens"></div>
     </div>
     <div class="dock-panel" id="dock-events" role="tabpanel" aria-labelledby="dock-tab-events">
@@ -197,7 +190,6 @@
       <div class="term-size"><span id="term-size-label">Text size</span>
         <button type="button" class="ghost" data-size="-1" aria-label="Smaller text">A−</button><output id="term-size" aria-labelledby="term-size-label"></output><button type="button" class="ghost" data-size="1" aria-label="Larger text">A+</button></div>
       <label><input type="checkbox" data-setting="times"> Show the time of each command</label>
-      <label><input type="checkbox" data-setting="paging"> Stop at --More-- when output is long</label>
       <label><input type="checkbox" data-setting="explain"> Explain commands and mistakes</label>
       <p class="muted" id="term-explain-note" hidden>This exercise does not explain commands.</p>
       <fieldset><legend>Packets of ping and traceroute</legend>
@@ -211,17 +203,10 @@
         <tr><td><kbd>?</kbd></td><td>What can be typed here (switches and routers)</td></tr>
         <tr><td><kbd>Esc</kbd> then <kbd>Tab</kbd>, or <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Leave the terminal with the keyboard</td></tr>
         <tr><td><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>Ctrl</kbd>+<kbd>P</kbd> / <kbd>N</kbd></td><td>Earlier and later commands</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd> / <kbd>E</kbd></td><td>Start and end of the line</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>F</kbd></td><td>One character left and right</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>U</kbd> / <kbd>K</kbd></td><td>Delete to the start, to the end</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>W</kbd></td><td>Delete the word before the cursor</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>L</kbd></td><td>Clear the screen</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd></td><td>Cancel the line, or stop output and animation. With text selected, copy</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Leave configuration mode, like end (switches and routers)</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>Search the output</td></tr>
-        <tr><td>At <kbd>--More--</kbd></td><td><kbd>Space</kbd> next page, <kbd>Enter</kbd> next line, <kbd>Q</kbd> stop</td></tr>
       </tbody></table></div>
-      <p class="muted">Some browsers keep <kbd>Ctrl</kbd>+<kbd>W</kbd> and <kbd>Ctrl</kbd>+<kbd>N</kbd> for closing and opening windows. Use <kbd>Ctrl</kbd>+<kbd>Backspace</kbd> and <kbd>↓</kbd> there.</p>
       <p><a href="{% url 'cli_reference' %}" target="_blank" rel="noopener">Command reference</a></p>
       <form method="dialog"><button>Close</button></form>
     </dialog>
@@ -229,21 +214,10 @@
   <template id="term-template">
     <div class="term" role="tabpanel">
       <div class="term-title" hidden></div>
-      <form class="term-find" role="search" hidden>
-        <input type="search" aria-label="Search this terminal" placeholder="Search the output" autocomplete="off" spellcheck="false">
-        <span class="term-count" role="status"></span>
-        <button type="button" class="icon-button" data-find="-1" aria-label="Previous match">{% icon "chevron-up" %}</button>
-        <button type="button" class="icon-button" data-find="1" aria-label="Next match">{% icon "chevron-down" %}</button>
-        <button type="button" class="icon-button" data-find="0" aria-label="Close search">{% icon "x" %}</button>
-      </form>
       <div class="term-scroll" tabindex="0" role="group">
         <div class="term-log" role="log" aria-live="polite"></div>
         <div class="term-line"><label class="term-prompt"></label><input class="term-input" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="1000"></div>
       </div>
-      <button type="button" class="term-latest ghost" hidden>{% icon "chevron-down" %}Latest output</button>
-      <div class="term-actions" hidden></div>
-      <div class="term-paste" role="group" aria-label="Paste several lines" hidden></div>
-      <p class="term-status" role="status"></p>
     </div>
   </template>
   <dialog id="port-dialog" aria-labelledby="port-title">
@@ -263,6 +237,5 @@
 <script src="{% static 'simulator/js/lab.js' %}"></script>
 <script src="{% static 'simulator/js/workbench.js' %}"></script>
 <script src="{% static 'simulator/js/dock.js' %}"></script>
-<script src="{% static 'simulator/js/terminal-view.js' %}"></script>
 <script src="{% static 'simulator/js/terminal.js' %}"></script>
 {% endblock %}

@@ -298,7 +298,7 @@ def show_vlan(ctx, a):
         raise Refused(f"VLAN id {only} not found in current VLAN database", outcome=outcomes.VALUE)
     ctx.print("", "VLAN Name                             Status    Ports",
               "---- -------------------------------- --------- -------------------------------",
-              *column(rows, (5, 33, 10, 31)))
+              *column(rows, (4, 32, 9, 31)))
 
 
 @ios("show.interfaces.trunk", "show interfaces trunk", modes=SHOW, devices=SWITCHES, group=GROUP, kind="show",

@@ -24,35 +24,31 @@ Contracts are in `docs/ARCHITECTURE.md`. Summary:
 
 ## Agents
 
-Shared rules: scratchpad `agents/COMMON.md`. All were stopped once by a usage limit (2027-01-01, about 23:45 UTC)
-and resumed at about 23:52 UTC.
-
-| Workstream | Owns | State |
-|---|---|---|
-| C engine: channels, RSTP, traceroute, convergence | `services/` engine files | running |
-| B1 terminal and dock | `terminal.*`, `workspace.html`, `play.js`, `inspector.js` | running |
-| B2 workspace and GUI for new settings | other JS and CSS | running |
-| F1 enterprise layouts and faults | `layouts.py`, `faults*.py`, `fault_runs.py`, `grading.py` | running |
-| A1 IOS switching, EtherChannel, spanning tree | `cli/ios/{interfaces,switching,aggregation,spanning}.py` | running |
-| A2 IOS routing and diagnostics, Windows, Linux | `cli/ios/{routing,diagnostics}.py`, `windows.py`, `linux.py` | running |
-| E CLI Academy (cli01 to cli22), F2 CLI labs (25), G assessments and analytics, H browser acceptance | to be assigned | not started |
-
-Lead owns: `views.py`, `urls.py`, `models.py`, migrations, `restrictions.py`, `cli/consoles.py`, `lab_runs.py`.
+Stopped for good on 2027-01-02: the account reached its monthly spend limit. Do not resume or spawn them.
+Their finished work is merged. One piece of unfinished work is not merged: branch
+`worktree-agent-a8400a0a11b9735cc` (cable label placement and GUI settings, never checked by the lead).
+The worktrees exist only on the machine that ran the session, not on the remote.
 
 ## Status
 
-- [x] Schema, store, migration 0005, startup configurations (`788e365`)
-- [x] CLI core, endpoints, restrictions, command reference page (`06453d8`)
-- [ ] Engine: EtherChannel, RSTP, traceroute, convergence comparison; then `lacp/` and `converge/` endpoints
-- [ ] CLI command families
-- [ ] Terminal, GUI settings and configuration tab
-- [ ] Layouts and faults
-- [ ] CLI labs, academy modules, command reference search, question templates, analytics, timed challenges
-- [ ] Browser acceptance, accessibility, benchmarks, upgrade check, README, screenshots, final report
+- [x] Schema, store, migration 0005, startup configurations
+- [x] CLI core, endpoints, restrictions, command reference page
+- [x] EtherChannel/LACP engine
+- [x] IOS interface, routing, VLAN, trunk, EtherChannel and configuration file commands, ping
+- [x] Device terminal in the bottom panel (tabs, history, Tab, ?, paste, text size, full screen)
+- [x] Enterprise layouts (service only, no page)
+- [ ] Commands: spanning-tree, show arp, show mac address-table, clear, traceroute, Windows and Linux profiles
+- [ ] RSTP, convergence comparison, `lacp/` and `converge/` endpoints
+- [ ] Terminal: split view, output search, pagination
+- [ ] GUI editing of the new settings and configuration tab
+- [ ] New fault types (30 wanted, 14 exist), CLI labs (25), CLI Academy (22), question templates (220),
+      analytics, timed challenges
+- [ ] Benchmarks, upgrade check, README, screenshots for this milestone
 
 ## Test results
 
-- `06453d8`: 474 passing (parallel 4, about 25 s).
+- `06453d8`: 474 passing.
+- VLAN/EtherChannel commands: 561 passing.
 
 ## Outstanding
 
@@ -62,4 +58,5 @@ Lead owns: `views.py`, `urls.py`, `models.py`, migrations, `restrictions.py`, `c
 ## Commits
 
 - `788e365` configuration model
-- `06453d8` CLI core and endpoints (pushed)
+- `06453d8` CLI core and endpoints
+- `git log` has the later ones

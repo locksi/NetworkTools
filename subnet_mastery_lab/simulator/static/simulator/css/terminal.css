@@ -1,0 +1,51 @@
+/* The tabbed bottom panel and the device terminals. */
+.dock { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.dock-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); padding: var(--s1) var(--s2); border-bottom: 1px solid var(--line); }
+.dock-tabs { display: flex; gap: var(--s1); }
+.dock-tabs button { min-height: 2rem; font-size: .82rem; background: transparent; color: var(--muted); border: 0; gap: var(--s1); }
+.dock-tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.dock-mark span[aria-hidden] { margin-left: var(--s1); font-size: .75rem; }
+.dock-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); font-size: .82rem; }
+.dock-bar[hidden], .dock-panel[hidden] { display: none; }
+.dock-bar select, .dock-bar input, .dock-bar button, .event-tools select, .event-tools input, .event-tools button { min-height: 1.9rem; font-size: .8rem; }
+.term-bar { flex: 1; justify-content: space-between; min-width: 0; }
+.term-tabs { display: flex; gap: var(--s1); overflow-x: auto; }
+.term-tabs .term-tab { background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
+.term-tabs .term-tab[aria-selected="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.term-tools { display: flex; gap: 1px; }
+.dock-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin: 0; padding: var(--s1) var(--s3); background: var(--hint); font-size: .82rem; }
+.dock-panel { flex: 1; min-height: 0; overflow: auto; padding: var(--s1) var(--s2); }
+#dock-terminal { display: flex; flex-direction: column; padding: 0; }
+#dock-terminal[hidden] { display: none; }
+.term-panes { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#term-none { margin: var(--s4); }
+.term { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.term[hidden] { display: none; }
+.term-scroll { flex: 1; min-height: 0; overflow: auto; padding: var(--s2) var(--s3); background: var(--bg); font-family: var(--mono); font-size: var(--term-size, 13px); line-height: 1.4; cursor: text; }
+.term-row { white-space: pre; }
+.term-echo { font-weight: 600; }
+.term-note, .term-error { white-space: pre-wrap; color: var(--muted); }
+.term-error { color: var(--bad); }
+.term-explain { margin: var(--s1) 0 var(--s2); padding: var(--s1) var(--s2); border-left: 3px solid var(--accent); background: var(--accent-soft); font-family: var(--font); }
+.term-explain p { margin: var(--s1) 0; }
+.term-line { display: flex; align-items: baseline; gap: .5ch; }
+.term-prompt { white-space: pre; font-weight: 600; }
+.term .term-input { flex: 1; min-width: 8ch; min-height: 1.6rem; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--text); font: inherit; }
+.term .term-input:focus, .term .term-input:focus-visible { outline: none; box-shadow: none; }
+.term-line:focus-within { box-shadow: inset 0 -2px 0 var(--accent); }
+.term-keys { display: none; gap: var(--s1); padding: var(--s1) var(--s2); overflow-x: auto; }
+@media (pointer: coarse), (max-width: 40rem) { .term-keys { display: flex; } }
+.term-menu { border: 1px solid var(--line); border-radius: var(--r2); background: var(--card); color: var(--text); box-shadow: var(--shadow-lift); padding: var(--s3); max-height: 70vh; overflow: auto; }
+#term-devices:popover-open { display: flex; flex-direction: column; gap: var(--s1); }
+.term-size { display: flex; align-items: center; gap: var(--s2); }
+.term-menu label { display: block; margin: var(--s2) 0; }
+#term-help { max-width: min(40rem, 94vw); }
+.event-tools { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); align-items: center; }
+.playback, .trace-filters { display: flex; flex-wrap: wrap; gap: var(--s1); align-items: center; font-size: .8rem; }
+.playback input[type="number"] { width: 5rem; }
+.playback input[type="range"] { width: 6rem; }
+.when-paused, .paused .when-playing { display: none; }
+.paused .when-paused { display: inline; }
+#results:empty { display: none; }
+#results { max-height: 6rem; overflow: auto; }
+.dock:fullscreen { background: var(--card); }

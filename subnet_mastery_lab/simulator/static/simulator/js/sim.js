@@ -62,6 +62,17 @@ const Sim = (() => {
     render();
   }
 
+  // A change made in a terminal: undoable here, and already saved when the server says so.
+  function adopt(document_, state, revision) {
+    if (JSON.stringify(document_) !== JSON.stringify(s.doc)) {
+      s.undo.push(copy(s.doc));
+      if (s.undo.length > 100) s.undo.shift();
+      s.redo = [];
+    }
+    accept(document_, state);
+    if (revision !== undefined) markSaved(revision, document_);
+  }
+
   // Every edit goes through here: change a copy, let the server check it, keep it if valid.
   function apply(change) {
     return queue(async () => {
@@ -849,6 +860,6 @@ const Sim = (() => {
   return {
     s, config, commands, listeners, post, queue, apply, flush, save, message, device, types, el, button, table,
     setState, markSaved, render, showPanel, phone, svg, fit, dirty, hooks, searchable, help, stateOf, stateDot,
-    peerOf, remove, duplicate, select, applyView, canvas,
+    peerOf, remove, duplicate, select, applyView, canvas, adopt,
   };
 })();
