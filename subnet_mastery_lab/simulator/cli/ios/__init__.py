@@ -214,4 +214,4 @@ def cisco_mac(mac):
 
 executor.SHELLS["ios"] = Ios(PROFILE)
 
-from . import files, general  # noqa: E402,F401  isort:skip
+from . import files, general, interfaces  # noqa: E402,F401  isort:skip
