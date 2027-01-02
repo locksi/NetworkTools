@@ -3,7 +3,7 @@
 import copy
 import ipaddress
 
-from . import simulation
+from . import configuration, runtime, simulation
 from .devices import DEVICE_TYPES
 from .network import Network
 
@@ -45,6 +45,112 @@ def _ping(net, document, goal):
     if result["warning"]:
         return None, result["warning"]
     return result["success"], result["results"][0]["explanation"]
+
+
+# --- objectives of the enterprise networks ----------------------------------------------
+
+def _meant(net, goal):
+    """The address of ``b`` an objective is about: in the named network, when ``b`` has several."""
+    wanted = ipaddress.IPv4Network(goal["network"]) if goal.get("network") else None
+    items = [i for i in net.l3(goal["b"]).values() if i["ip"]
+             and (wanted is None or ipaddress.IPv4Address(i["ip"]) in wanted)]
+    return max(items, key=lambda i: net.l3_up(goal["b"], i["name"]), default=None)
+
+
+def _answerer(events):
+    """The device that sent the first echo reply."""
+    return next((e["device"] for e in events
+                 if ((e["pdu"] or {}).get("icmp") or {}).get("name") == "echo-reply"), None)
+
+
+def _shared_address(net, device_id, ip):
+    """Another working interface with the same address. Which of the two gets the traffic is chance."""
+    other = next(((d, n) for d, n in net.owners(ip) if d != device_id and net.l3_up(d, n)), None)
+    return f"{ip} of {net.name(device_id)} is also in use on {net.name(other[0])} {other[1]}." if other else ""
+
+
+def _reach(net, document, goal, state=None):
+    """``b`` itself answers ``a``, and no other device shares an address with either of them."""
+    a, b = goal["a"], goal["b"]
+    item = _meant(net, goal)
+    if not item:
+        return False, f"{net.name(b)} has no address" + (f" in {goal['network']}." if goal.get("network") else ".")
+    for device_id, ip in [(b, item["ip"])] + [(a, i["ip"]) for i in _addresses(net, a)]:
+        shared = _shared_address(net, device_id, ip)
+        if shared:
+            return False, shared
+    result, _ = simulation.ping(document, state, a, item["ip"])
+    if result["warning"]:
+        return False, result["warning"]
+    if not result["success"]:
+        return False, result["results"][0]["explanation"]
+    answered = _answerer(result["events"])
+    return answered == b, "" if answered == b else f"{net.name(answered)} answered instead of {net.name(b)}."
+
+
+def _apart(net, document, goal):
+    item = _meant(net, goal)
+    if not item:
+        return True, ""
+    result, _ = simulation.ping(document, None, goal["a"], item["ip"])
+    if result["warning"]:
+        return False, result["warning"]
+    why = f"{net.name(goal['a'])} gets an answer from {net.name(goal['b'])}." if result["success"] else ""
+    return not why, why
+
+
+def _without(document, pair):
+    """The document once for each cable between two devices, with that cable removed."""
+    for index, link in enumerate(document["links"]):
+        if {link["a"][0], link["b"][0]} == set(pair):
+            yield {**document, "links": document["links"][:index] + document["links"][index + 1:]}
+
+
+def _recovers(net, document, goal):
+    """A converged network loses a cable; the ping must work again within so many simulated seconds."""
+    settled = runtime.reconcile(None, net)
+    cable = f"{net.name(goal['cut'][0])}–{net.name(goal['cut'][1])}"
+    tried = False
+    for changed in _without(document, goal["cut"]):
+        tried, after = True, Network(changed)
+        state = runtime.reconcile(settled, after)
+        state["time"] += goal["seconds"] - 1        # the ping itself takes the last second
+        ok, why = _reach(after, changed, goal, state)
+        if not ok:
+            return False, f"{goal['seconds']} s after a {cable} cable fails: {why}"
+    return tried, "" if tried else f"No cable joins {cable}."
+
+
+def _persists(net, document, goal, history):
+    """Restart every network device, as after a power cut, and compare with how things work now."""
+    after = {**document, "devices": [configuration.reloaded(document, d) if configuration.has_startup(d) else d
+                                     for d in document["devices"]]}
+    if after == document:
+        return True, ""
+    again, lost = Network(after), []
+    for item in goal["goals"]:
+        if (not evaluate(after, item, {}, history, again)[0]) and evaluate(document, item, {}, history, net)[0]:
+            lost.append(item["text"])
+    return not lost, ("After a restart this would no longer be true: " + "; ".join(lost[:3])
+                      + (f"; and {len(lost) - 3} more" if len(lost) > 3 else "") + ".") if lost else ""
+
+
+def _enterprise(net, document, goal, history):
+    """(passed, why) for the objectives of the enterprise networks, or None for other kinds."""
+    kind = goal["type"]
+    if kind == "reach":
+        return _reach(net, document, goal)
+    if kind == "apart":
+        return _apart(net, document, goal)
+    if kind == "recovers":
+        return _recovers(net, document, goal)
+    if kind == "persists":
+        return _persists(net, document, goal, history)
+    if kind == "every":
+        failed = [(item["text"], why) for item in goal["goals"]
+                  for ok, why in [evaluate(document, item, {}, history, net)] if not ok]
+        return not failed, "; ".join(f"{text}: {why}" for text, why in failed[:3])
+    return None
 
 
 def _facing(net, device_id, other):
@@ -134,7 +240,8 @@ def _switching(net, document, goal):
             for index in cuts:
                 changed = copy.deepcopy(document)
                 del changed["links"][index]
-                ok, why = _ping(Network(changed), changed, goal)
+                view = Network(changed)
+                ok, why = (_reach if "network" in goal else _ping)(view, changed, goal)
                 if not ok:
                     return False, (f"With a {net.name(pair[0])}–{net.name(pair[1])} cable removed it fails: "
                                    f"{why}")
@@ -142,9 +249,12 @@ def _switching(net, document, goal):
     return None
 
 
-def evaluate(document, objective, answers, history):
-    """(passed, explanation of a failure). ``history`` is a set of (source, target) successful pings."""
-    net = Network(document)
+def evaluate(document, objective, answers, history, net=None):
+    """(passed, explanation of a failure). ``history`` is a set of (source, target) successful pings.
+
+    ``net`` is the ``Network`` of the document when the caller has one already.
+    """
+    net = net or Network(document)
     kind = objective["type"]
     if kind == "question":
         given = answers.get(objective["id"], "")
@@ -157,9 +267,9 @@ def evaluate(document, objective, answers, history):
     missing = [w for w in wanted if w not in net.devices]
     if missing:
         return False, "A device this lab started with has been deleted. Reset the lab to restore it."
-    switching = _switching(net, document, objective)
-    if switching:
-        return switching
+    found = _switching(net, document, objective) or _enterprise(net, document, objective, history)
+    if found:
+        return found
     if kind == "cabled":
         a, b = objective["a"], objective["b"]
         ok = any(net.up(d, p) and peer[0] == b for (d, p), peer in net.peers.items() if d == a)
@@ -184,8 +294,8 @@ def evaluate(document, objective, answers, history):
 
 
 def grade(document, objectives, answers=None, history=frozenset()):
-    results = []
+    results, net = [], Network(document)
     for objective in objectives:
-        passed, why = evaluate(document, objective, answers or {}, history)
+        passed, why = evaluate(document, objective, answers or {}, history, net)
         results.append({"text": objective["text"], "passed": passed, "why": "" if passed else why})
     return {"passed": all(r["passed"] for r in results), "objectives": results}
