@@ -18,6 +18,7 @@ from learning.views_learning import locked_page
 
 from .cli import consoles, names, registry
 from .models import NetworkTopology, SimulationRun
+from .services.cli_labs import CLI_LABS
 from .services import (catalogue, fault_runs, faults, lab_runs, labs, restrictions, runtime, simulation, store,
                        topology)
 from .services.devices import DEVICE_TYPES
@@ -408,8 +409,10 @@ def lab_list(request):
             "assisted": sum(a.success == "assisted" for a in mine),
         })
     core = len(labs.LABS)
+    end = len(rows) - len(CLI_LABS)
     return render(request, "simulator/labs.html", {"groups": (
-        ("Addressing and routing", rows[:core]), ("Switching, VLANs and Spanning Tree", rows[core:]))})
+        ("Addressing and routing", rows[:core]), ("Switching, VLANs and Spanning Tree", rows[core:end]),
+        ("Command line", rows[end:]))})
 
 
 @require_POST

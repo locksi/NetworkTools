@@ -25,7 +25,7 @@ def failures(report):
 class Catalogue(TestCase):
     def test_twenty_labs_with_difficulty_and_content(self):
         self.assertEqual(len(SWITCH_LABS), 20)
-        self.assertEqual(len(ALL_LABS), 28)
+        self.assertEqual(len([l for l in ALL_LABS.values() if not getattr(l, "cli_only", False)]), 28)
         self.assertEqual({l.difficulty for l in SWITCH_LABS.values()}, {"Beginner", "Intermediate", "Advanced"})
         for lab in SWITCH_LABS.values():
             content = lab.build(5)

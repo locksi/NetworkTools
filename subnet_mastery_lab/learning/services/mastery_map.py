@@ -94,6 +94,7 @@ def overview(learner):
     switching = [r["credit"] for r in report if r["code"] not in ROUTING_MODULES]
     routing = [r["credit"] for r in report if r["code"] in ROUTING_MODULES]
     passed = {a.slug for a in lab_attempts if a.completed_at and a.slug in ALL_LABS}
+    counted = {s for s, lab in ALL_LABS.items() if not getattr(lab, "cli_only", False)}  # versions count once
     due = spacing.due(learner)
     trouble = fault_runs.summary(learner)
 
@@ -146,7 +147,7 @@ def overview(learner):
                     ("Routing", _percent(routing))],
         "modules": report,
         "modules_completed": sum(r["status"] == modules.COMPLETED for r in report),
-        "labs_passed": len(passed), "labs_total": len(ALL_LABS),
+        "labs_passed": len(passed & counted), "labs_total": len(counted),
         "troubleshooting": trouble,
         "revision": revision[:6],
         "next_module": next_module,

@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from simulator.models import NetworkLabSubmission
 from simulator.services import labs
-from simulator.services.catalogue import ALL_LABS
+from simulator.services.switch_labs import SWITCH_LABS
 
 from ..models import QuestionAttempt
 
@@ -63,7 +63,7 @@ def accuracy_trend(rows, width=560, height=140, pad=8):
 def lab_completion(learner):
     passed = set(learner.lab_attempts.exclude(completed_at=None).values_list("slug", flat=True))
     groups = {}
-    for slug, lab in ALL_LABS.items():
+    for slug, lab in {**labs.LABS, **SWITCH_LABS}.items():     # command-line versions repeat these
         name = "Foundation labs" if slug in labs.LABS else f"Switching: {lab.difficulty.lower()}"
         row = groups.setdefault(name, {"name": name, "passed": 0, "total": 0})
         row["total"] += 1

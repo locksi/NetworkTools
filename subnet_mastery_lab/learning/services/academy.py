@@ -6,6 +6,7 @@ either vendor's blueprint. Nothing here claims certification coverage.
 
 from simulator.services import labs
 from simulator.services.catalogue import ALL_LABS
+from simulator.services.switch_labs import SWITCH_LABS
 
 AVAILABLE, PARTIAL, PLANNED = "available", "partial", "planned"
 STATUS_TEXT = {AVAILABLE: "Available", PARTIAL: "Partly covered", PLANNED: "Not yet implemented"}
@@ -75,6 +76,6 @@ def lab_record(learner):
         "assisted": sum(a.success == "assisted" for a in done),
         "passed": len({a.slug for a in done if a.slug in labs.LABS}),
         "total": len(labs.LABS),
-        "switching_passed": len({a.slug for a in done if a.slug in ALL_LABS and a.slug not in labs.LABS}),
-        "switching_total": len(ALL_LABS) - len(labs.LABS),
+        "switching_passed": len({a.slug for a in done if a.slug in SWITCH_LABS}),
+        "switching_total": len(SWITCH_LABS),
     }

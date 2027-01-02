@@ -42,7 +42,9 @@ The worktrees exist only on the machine that ran the session, not on the remote.
 - [ ] RSTP, convergence comparison, `lacp/` and `converge/` endpoints
 - [ ] Terminal: split view, output search, pagination
 - [ ] GUI editing of the new settings and configuration tab
-- [ ] New fault types (30 wanted, 14 exist), CLI labs (25), CLI Academy (22), question templates (220),
+- [x] Command-line labs: 7 of 25 (`services/cli_labs.py`), each passed by typed commands in `test_cli_labs`
+- [ ] 18 more command-line labs
+- [ ] New fault types (30 wanted, 14 exist), CLI Academy (22), question templates (220),
       analytics, timed challenges
 - [ ] Benchmarks, upgrade check, README, screenshots for this milestone
 
@@ -54,6 +56,24 @@ The worktrees exist only on the machine that ran the session, not on the remote.
   keyboard and accessibility suites pass.
 - Table and host commands: 565 passing.
 - Traceroute and Spanning Tree commands: 567 passing.
+
+## Accounts and syllabus (added after the above, 2027-01-02)
+
+Decisions: Django authentication with default-deny middleware; one `LearnerProfile` per user, set as
+`request.learner`; old records assigned only by `assign_learner`; syllabus is data in
+`learning/syllabus.py` with progress derived from existing records (no new tables, no migration).
+
+Done: sign-in, sign-out, password change, private records, syllabus, command-line labs, Docker files,
+`docs/ACCOUNTS.md`, `docs/DEPLOYMENT.md`.
+
+Verified: 592 unit tests; browser acceptance (desktop, tablet, mobile), 28/28 labs, academy 59/59,
+troubleshooting 14/14, workspace, keyboard, accessibility (32 pages, 0 findings), two-account check
+(`e2e/accounts_check.py`, desktop and phone); image built and run locally, with import, assignment,
+backup and restore; three older databases upgraded with no rows changed. The acceptance, workspace,
+keyboard and troubleshooting suites ran before the command-line labs were added.
+
+Not verified: anything on the real server (proxy, DNS, certificate, Bitwarden and Postfix coexistence);
+the command-line labs in a real browser. No sign-in rate limiting in the application.
 
 ## Outstanding
 

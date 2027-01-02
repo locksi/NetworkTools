@@ -201,6 +201,8 @@ troubleshooting and an enterprise network.
   schedules reviews of the related topics, with no credit given.
 * **Try a similar problem** uses different addresses and VLAN numbers.
 
+Seven switching labs also have a **CLI:** version, configured only by typing commands.
+
 ## Troubleshooting scenarios
 
 *Troubleshooting* in the menu builds a working network and injects faults: Beginner 1,
