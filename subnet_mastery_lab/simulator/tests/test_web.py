@@ -15,6 +15,7 @@ from simulator.services import catalogue, lab_runs, labs, store, topology
 
 from .builders import build, find, host, interface, switch, two_routers
 from learning.tests.schema import restore_latest
+from learning.tests.base import SignedInTestCase as TestCase, fresh_browser, sign_in  # noqa: F811
 
 
 def post(client, name, row, body):
@@ -80,9 +81,9 @@ class Persistence(Base):
 
     def test_a_new_browser_sees_the_saved_network(self):
         row = self.make(two_routers())
-        page = Client().get(reverse("workspace", args=[row.pk]))
+        page = fresh_browser().get(reverse("workspace", args=[row.pk]))
         self.assertEqual(page.context["config"]["document"], store.load(row))
-        self.assertContains(Client().get(reverse("simulator")), "Net")
+        self.assertContains(fresh_browser().get(reverse("simulator")), "Net")
 
 
 class Simulation(Base):

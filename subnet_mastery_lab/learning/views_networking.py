@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 from simulator.services import store
 from simulator.services.catalogue import ALL_LABS
 
-from .models import LearnerProfile, PracticeSession
+from .models import PracticeSession
 from .networking import MODULES
 from .presenters import handle_submission, question_context
 from .services import lesson_panel, modules, netdiagram, notebook
@@ -24,7 +24,7 @@ def _module(code):
 
 @never_cache
 def module(request, code):
-    learner = LearnerProfile.local()
+    learner = request.learner
     content = _module(code)
     lock = tracker.explorer_lock(learner)
     if lock:
@@ -53,7 +53,7 @@ def module(request, code):
 
 @require_POST
 def module_practice(request, code):
-    learner = LearnerProfile.local()
+    learner = request.learner
     _module(code)
     attempt = tracker.start_practice(learner, code, "beginner")
     return redirect("practice_question", pk=attempt.pk)
@@ -63,7 +63,7 @@ def module_practice(request, code):
 def module_sandbox(request, code):
     """A private copy of the module's example network, opened in the simulator."""
     content = _module(code)
-    learner = LearnerProfile.local()
+    learner = request.learner
     name = f"{content['title']} example"[:60]
     row = store.create(learner, name, modules.scenario(code)["document"])
     return redirect("workspace", pk=row.pk)
@@ -72,13 +72,13 @@ def module_sandbox(request, code):
 @require_POST
 def module_assess(request, code):
     _module(code)
-    session = modules.start_assessment(LearnerProfile.local(), code)
+    session = modules.start_assessment(request.learner, code)
     return redirect("assessment", pk=session.pk)
 
 
 @never_cache
 def assessment(request, pk):
-    session = get_object_or_404(PracticeSession, pk=pk, learner=LearnerProfile.local(),
+    session = get_object_or_404(PracticeSession, pk=pk, learner=request.learner,
                                 mode=PracticeSession.Mode.ASSESS)
     code = session.attempts.first().qtype if session.attempts.exists() else None
     if code is None:

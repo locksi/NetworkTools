@@ -4,7 +4,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from .models import Bookmark, LearnerProfile, StudyNote
+from .models import Bookmark, StudyNote
 from .services import notebook
 from .services import progress_tracker as tracker
 from .views_learning import locked_page
@@ -12,7 +12,7 @@ from .views_learning import locked_page
 
 def _open(request):
     """The learner and page being written to; refused while an assessment is open."""
-    learner = LearnerProfile.local()
+    learner = request.learner
     key = request.POST.get("page", "")
     found = notebook.page(key)
     if not found:
@@ -54,7 +54,7 @@ def bookmark(request):
 
 @never_cache
 def notes(request):
-    learner = LearnerProfile.local()
+    learner = request.learner
     lock = tracker.explorer_lock(learner)
     if lock:
         return locked_page(request, lock)

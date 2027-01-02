@@ -10,6 +10,7 @@ from simulator.services import configuration, simulation, store, topology
 
 from .builders import build, find, host, interface, multilayer, ping, stick, switch, triangle, two_vlans
 from learning.tests.schema import restore_latest
+from learning.tests.base import SignedInTestCase as TestCase  # noqa: F811
 
 
 class SwitchingPersistence(TestCase):

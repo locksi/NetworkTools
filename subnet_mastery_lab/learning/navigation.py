@@ -9,6 +9,7 @@ GROUPS = (
         ("continue", "Continue Learning", "continue", "circle-play", ()),
     )),
     ("Learn", (
+        ("syllabus", "Networking Syllabus", "syllabus", "waypoints", ()),
         ("academy", "Learning Academy", "academy", "graduation-cap", ("module",)),
         ("subnet", "Subnet Mastery", "subnet_hub", "binary", (
             "mastery", "start", "diagnostic", "diagnostic_result", "practice", "practice_question", "binary",

@@ -4,6 +4,7 @@ from django.test import TestCase
 
 from learning.models import LearnerProfile
 from simulator.services import fault_runs, faults, grading, store, topology
+from learning.tests.base import SignedInTestCase as TestCase  # noqa: F811
 
 LEVEL_RANGE = {"beginner": (1, 1), "intermediate": (2, 3), "advanced": (4, 6)}
 

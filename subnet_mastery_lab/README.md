@@ -21,6 +21,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 python manage.py migrate
+python manage.py createsuperuser
 python manage.py runserver
 ```
 
@@ -32,6 +33,7 @@ py -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python manage.py migrate
+python manage.py createsuperuser
 python manage.py runserver
 ```
 
@@ -41,12 +43,25 @@ environment and run `python manage.py runserver` again.
 **Your progress** is stored in `db.sqlite3` in this folder. Copy that file to back it up;
 delete it (then run `migrate`) to start over.
 
-**From a phone on your own network** (no login protects the app, so do this only on a
-network you trust): replace `192.168.1.20` with your computer's address.
+**From a phone on your own network** (plain HTTP, so do this only on a network you trust): replace `192.168.1.20` with your computer's address.
 
 ```bash
 DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,192.168.1.20 python manage.py runserver 0.0.0.0:8000
 ```
+
+## Accounts
+
+Everyone signs in, and each account has its own networks and progress. An administrator creates
+accounts; there is no sign-up page. **Upgrading from the single-user version:** after `migrate` and
+`createsuperuser`, run `python manage.py assign_learner USERNAME` to give your existing records to your
+account. Nothing is claimed automatically. Details, session policy and admin tasks:
+[docs/ACCOUNTS.md](docs/ACCOUNTS.md). Server install with Docker: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Networking Syllabus
+
+**Learn → Networking Syllabus** orders ten phases from foundations to operations and marks each topic
+Available, Partially available or Planned. Planned topics have no content and are never counted. The
+data is in `learning/syllabus.py`.
 
 ## Upgrading from an earlier milestone
 
@@ -432,6 +447,8 @@ Correct answers are never stored or sent to the browser before you submit: each 
 recalculated on the server from the question's parameters.
 
 ## Tests
+
+Browser check that two accounts stay separate: `python e2e/accounts_check.py`.
 
 ```bash
 python manage.py test

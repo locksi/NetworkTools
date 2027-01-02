@@ -1,0 +1,20 @@
+# Network Mastery Lab behind an HTTPS proxy. See docs/DEPLOYMENT.md.
+name: networklab
+services:
+  lab:
+    build: .
+    restart: unless-stopped
+    # Only this machine can reach the port; the HTTPS proxy is what faces the internet.
+    ports:
+      - "127.0.0.1:${LAB_PORT:-8010}:8000"
+    env_file: ${LAB_ENV_FILE:-/etc/networklab/lab.env}
+    environment:
+      DJANGO_DEBUG: "0"
+      SUBNET_LAB_DB: /data/db.sqlite3
+    volumes:
+      - data:/data
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+volumes:
+  data:

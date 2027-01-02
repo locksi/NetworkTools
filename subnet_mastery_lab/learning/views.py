@@ -35,14 +35,14 @@ def _attempt_for(request, pk, mode):
     return get_object_or_404(
         QuestionAttempt.objects.select_related("session"),
         pk=pk,
-        session__learner=LearnerProfile.local(),
+        session__learner=request.learner,
         session__mode=mode,
     )
 
 
 @require_GET
 def dashboard(request):
-    learner = LearnerProfile.local()
+    learner = request.learner
     context = tracker.dashboard(learner)
     context["curriculum"] = lessons.overview(learner)
     context["study_lengths"] = config.SESSION_LENGTHS
@@ -74,7 +74,7 @@ def dashboard(request):
 
 def start_learning(request):
     """Diagnostic first; afterwards, a problem on the weakest topic."""
-    learner = LearnerProfile.local()
+    learner = request.learner
     diagnostic_done = learner.sessions.filter(mode=Mode.DIAGNOSTIC, completed_at__isnull=False).exists()
     if request.method == "POST":
         if not diagnostic_done:
@@ -95,7 +95,7 @@ def start_learning(request):
 
 @never_cache
 def diagnostic(request):
-    learner = LearnerProfile.local()
+    learner = request.learner
     session = learner.sessions.filter(mode=Mode.DIAGNOSTIC, completed_at=None).first()
     if request.method == "POST" and session is None and "start" in request.POST:
         tracker.start_diagnostic(learner)
@@ -127,7 +127,7 @@ def diagnostic_result(request, pk):
     session = get_object_or_404(
         PracticeSession,
         pk=pk,
-        learner=LearnerProfile.local(),
+        learner=request.learner,
         mode=Mode.DIAGNOSTIC,
         completed_at__isnull=False,
     )
@@ -173,7 +173,7 @@ def new_practice(learner, qtype, difficulty):
 
 
 def practice(request):
-    learner = LearnerProfile.local()
+    learner = request.learner
     form = PracticeSetupForm(request.POST or None, initial={"difficulty": "beginner"})
     if request.method == "POST" and form.is_valid():
         return new_practice(learner, form.cleaned_data["qtype"], form.cleaned_data["difficulty"])
@@ -200,13 +200,13 @@ def practice_question(request, pk):
 @require_POST
 def practice_similar(request, pk):
     attempt = _attempt_for(request, pk, Mode.PRACTICE)
-    return new_practice(LearnerProfile.local(), attempt.qtype, attempt.difficulty)
+    return new_practice(request.learner, attempt.qtype, attempt.difficulty)
 
 
 # --- active recall ---------------------------------------------------------------
 
 def recall(request):
-    learner = LearnerProfile.local()
+    learner = request.learner
     session = learner.sessions.filter(mode=Mode.RECALL, completed_at=None).first()
     form = DifficultyForm(request.POST or None, initial={"difficulty": "beginner"})
     if request.method == "POST" and form.is_valid():
@@ -221,7 +221,7 @@ def recall(request):
 
 @never_cache
 def recall_session(request, pk):
-    session = get_object_or_404(PracticeSession, pk=pk, learner=LearnerProfile.local(), mode=Mode.RECALL)
+    session = get_object_or_404(PracticeSession, pk=pk, learner=request.learner, mode=Mode.RECALL)
 
     if request.method == "POST":
         if "end" in request.POST:
@@ -275,7 +275,7 @@ def recall_session(request, pk):
 @never_cache
 @ensure_csrf_cookie
 def explorer(request):
-    learner = LearnerProfile.local()
+    learner = request.learner
     lock = tracker.explorer_lock(learner)
     if lock:
         return locked_page(request, lock)
@@ -288,7 +288,7 @@ def explorer(request):
 @require_GET
 @never_cache
 def subnet_api(request):
-    learner = LearnerProfile.local()
+    learner = request.learner
     if tracker.explorer_lock(learner):
         return JsonResponse(
             {"errors": ["The calculator is locked while an assessment or challenge is unfinished."]},
@@ -305,7 +305,7 @@ def subnet_api(request):
 
 @require_GET
 def mistakes(request):
-    learner = LearnerProfile.local()
+    learner = request.learner
     lock = tracker.explorer_lock(learner)
     if lock:
         return locked_page(request, lock)
@@ -331,13 +331,13 @@ def mistakes(request):
 
 @require_POST
 def mistake_retry(request, pk):
-    attempt = get_object_or_404(QuestionAttempt, pk=pk, session__learner=LearnerProfile.local())
-    return new_practice(LearnerProfile.local(), attempt.qtype, attempt.difficulty)
+    attempt = get_object_or_404(QuestionAttempt, pk=pk, session__learner=request.learner)
+    return new_practice(request.learner, attempt.qtype, attempt.difficulty)
 
 
 @require_GET
 def knowledge_map(request):
-    nodes = [n for level in mastery_map.knowledge_map(LearnerProfile.local()) for n in level]
+    nodes = [n for level in mastery_map.knowledge_map(request.learner) for n in level]
     route = mastery_map.recommended_path(nodes)
     for node in nodes:
         node["href"] = (reverse("module", args=[node["arg"]]) if node["url"] == "module"

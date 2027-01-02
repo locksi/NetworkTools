@@ -54,6 +54,9 @@ from playwright.sync_api import sync_playwright
 
 DB.unlink(missing_ok=True)
 call_command("migrate", verbosity=0)
+sys.path.insert(0, str(Path(APP) / "e2e"))
+import signin  # noqa: E402
+signin.create(APP)
 log = open(LOG, "w")
 
 
@@ -281,6 +284,7 @@ with sync_playwright() as p:
     context = browser.new_context(viewport={"width": VIEW[0], "height": VIEW[1]}, device_scale_factor=1,
                                   has_touch=False)
     pg = context.new_page()
+    signin.sign_in(pg, BASE)
     watch(pg)
 
     pg.goto(BASE + "/"); shot(pg, "01-dashboard", True); step(1, "launched")

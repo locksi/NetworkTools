@@ -7,6 +7,7 @@ from simulator.services import grading, lab_runs, store, topology
 from simulator.services.catalogue import ALL_LABS, SWITCH_LABS
 
 from .builders import find, interface
+from learning.tests.base import SignedInTestCase as TestCase  # noqa: F811
 
 SEEDS = (1, 2, 3, 11, 42)
 

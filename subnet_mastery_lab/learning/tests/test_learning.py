@@ -15,6 +15,7 @@ from learning.services import progress_tracker as tracker
 
 from .test_puzzles import post_data
 from .schema import restore_latest
+from learning.tests.base import SignedInTestCase as TestCase, fresh_browser, sign_in  # noqa: F811
 
 IP = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
 
@@ -252,10 +253,10 @@ class ChallengeTests(Base):
         page = self.finish(session, url, wrong={2, 4})
         self.assertContains(page, "3 / 5")
         self.assertContains(page, "Retry with new questions")
-        fresh = Client().get(reverse("dashboard"))
+        fresh = fresh_browser().get(reverse("dashboard"))
         self.assertEqual(fresh.context["challenge_results"][0]["result"].score, 3)
         self.assertEqual(fresh.context["overall"]["attempted"], 0)  # not part of practice accuracy
-        self.assertContains(Client().get(reverse("mistakes")), "Did not know")
+        self.assertContains(fresh_browser().get(reverse("mistakes")), "Did not know")
 
     def test_locks_resumes_and_can_be_quit(self):
         session, url = self.start("table")
@@ -311,6 +312,7 @@ class MigrationTests(TransactionTestCase):
             attempt=attempt, category="block_size", submitted="192.168.10.0")
 
         restore_latest()  # the current schema, which the pages below need
+        sign_in(self.client)    # the account that is given the old records
         kept = QuestionAttempt.objects.get(pk=attempt.pk)
         self.assertEqual((kept.last_answer, kept.seconds, kept.outcome_label), ("192.168.10.64", 40, "Correct (assisted)"))
         self.assertEqual((kept.params, kept.response, kept.stage, kept.unsure), ({}, {}, "", False))

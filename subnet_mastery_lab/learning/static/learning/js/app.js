@@ -12,7 +12,7 @@
   } catch (e) { /* days are then counted in UTC */ }
 
   document.addEventListener("DOMContentLoaded", () => {
-    shell();
+    if (document.getElementById("sidebar")) shell();     // the sign-in page has none
 
     document.getElementById("theme-toggle").addEventListener("click", () => {
       const dark = root.dataset.theme

@@ -29,6 +29,7 @@ from learning.services import retention_tracker as retention
 from learning.services import spaced_repetition as spacing
 from learning.services import study_planner as planner
 from .schema import restore_latest
+from learning.tests.base import SignedInTestCase as TestCase  # noqa: F811
 
 Mode = PracticeSession.Mode
 JAMAICA = zoneinfo.ZoneInfo("America/Jamaica")

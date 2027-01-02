@@ -1,6 +1,7 @@
 {% extends "learning/base.html" %}
 {% block title %}Learning Academy · Network Mastery Lab{% endblock %}
 {% block content %}
+<p class="notice"><a href="{% url 'syllabus' %}">Not sure where to start? Follow the Networking Syllabus.</a></p>
 <h1>Learning Academy</h1>
 <section class="card">
   <form method="post" action="{% url 'set_track' %}" class="row">{% csrf_token %}<input type="hidden" name="next" value="academy">

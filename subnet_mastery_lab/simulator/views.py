@@ -13,7 +13,6 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 
-from learning.models import LearnerProfile
 from learning.services import progress_tracker as tracker
 from learning.views_learning import locked_page
 
@@ -28,12 +27,8 @@ MAX_BODY = 2_000_000   # above 40 switches with every port described, in channel
 KEEP_RUNS = 50
 
 
-def _learner():
-    return LearnerProfile.local()
-
-
-def _row(pk):
-    return get_object_or_404(NetworkTopology, pk=pk, learner=_learner())
+def _row(request, pk):
+    return get_object_or_404(NetworkTopology, pk=pk, learner=request.learner)
 
 
 def _unlocked(view):
@@ -41,7 +36,7 @@ def _unlocked(view):
 
     @wraps(view)
     def inner(request, *args, **kwargs):
-        lock = tracker.explorer_lock(_learner())
+        lock = tracker.explorer_lock(request.learner)
         if lock:
             return locked_page(request, lock)
         return view(request, *args, **kwargs)
@@ -57,7 +52,7 @@ def _name(request, fallback="Untitled network"):
 
 @never_cache
 def index(request):
-    learner = _learner()
+    learner = request.learner
     saved = learner.topologies.filter(kind=NetworkTopology.Kind.FREE)
     if request.method == "POST":
         if saved.count() >= MAX_SAVED:
@@ -71,7 +66,7 @@ def index(request):
 
 @require_POST
 def manage(request, pk):
-    row = _row(pk)
+    row = _row(request, pk)
     action = request.POST.get("action")
     if row.kind != NetworkTopology.Kind.FREE:
         return redirect("labs")
@@ -93,7 +88,7 @@ def manage(request, pk):
 @ensure_csrf_cookie
 @_unlocked
 def workspace(request, pk):
-    row = _row(pk)
+    row = _row(request, pk)
     tracker.mark_open_practice_assisted(row.learner)
     attempt = getattr(row, "lab_attempt", None)
     document, rules = store.load(row), restrictions.policy(row)
@@ -133,7 +128,7 @@ def _api(view):
     @require_POST
     @wraps(view)
     def inner(request, pk):
-        row = _row(pk)
+        row = _row(request, pk)
         if tracker.explorer_lock(row.learner):
             return JsonResponse({"error": "The simulator is locked while an assessment is unfinished."},
                                 status=423)
@@ -376,7 +371,7 @@ def _fault_action(row, attempt, body):
 @never_cache
 @_unlocked
 def troubleshoot(request):
-    return render(request, "simulator/troubleshoot.html", {"summary": fault_runs.summary(_learner())})
+    return render(request, "simulator/troubleshoot.html", {"summary": fault_runs.summary(request.learner)})
 
 
 @require_POST
@@ -385,7 +380,7 @@ def troubleshoot_start(request):
     level = request.POST.get("level")
     if level not in faults.LEVELS:
         return redirect("troubleshoot")
-    return redirect("workspace", pk=fault_runs.start(_learner(), level).topology_id)
+    return redirect("workspace", pk=fault_runs.start(request.learner, level).topology_id)
 
 
 @_unlocked
@@ -401,7 +396,7 @@ def command_reference(request):
 @never_cache
 @_unlocked
 def lab_list(request):
-    learner = _learner()
+    learner = request.learner
     attempts = list(learner.lab_attempts.all())
     rows = []
     for number, lab_def in enumerate(catalogue.ALL_LABS.values(), start=1):
@@ -422,5 +417,5 @@ def lab_list(request):
 def lab_start(request, slug):
     if slug not in catalogue.ALL_LABS:
         return redirect("labs")
-    attempt = lab_runs.start(_learner(), slug, request.POST.get("mode", "guided"))
+    attempt = lab_runs.start(request.learner, slug, request.POST.get("mode", "guided"))
     return redirect("workspace", pk=attempt.topology_id)

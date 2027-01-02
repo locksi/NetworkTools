@@ -5,6 +5,7 @@ from simulator.services import store
 
 from ..models import LearnerProfile
 from ..navigation import GROUPS
+from learning.tests.base import SignedInTestCase as TestCase  # noqa: F811
 
 
 class Navigation(TestCase):

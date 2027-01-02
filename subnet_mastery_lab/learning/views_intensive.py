@@ -6,19 +6,19 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from . import learning_config as config
-from .models import IntensiveStudySession, LearnerProfile, QuestionAttempt, ReviewAttempt
+from .models import IntensiveStudySession, QuestionAttempt, ReviewAttempt
 from .presenters import handle_submission, question_context
 from .services import intensive_study as intensive
 from .services import spaced_repetition as spacing
 from .services import study_planner as planner
 
 
-def _study(pk):
-    return get_object_or_404(IntensiveStudySession, pk=pk, learner=LearnerProfile.local())
+def _study(request, pk):
+    return get_object_or_404(IntensiveStudySession, pk=pk, learner=request.learner)
 
 
 def home(request):
-    learner = LearnerProfile.local()
+    learner = request.learner
     if request.method == "POST":
         return redirect("intensive_play", pk=intensive.start(learner).pk)
     level = intensive.level_for(learner)
@@ -62,7 +62,7 @@ def _question_context(study, attempt, form=None):
 
 @never_cache
 def play(request, pk):
-    study = _study(pk)
+    study = _study(request, pk)
     if request.method == "POST":
         return _post(request, study)
     if study.completed_at:
@@ -133,5 +133,5 @@ def _post(request, study):
 @require_POST
 def heartbeat(request, pk):
     """Sent while the session page is visible, so reading time is counted."""
-    intensive.tick(_study(pk))
+    intensive.tick(_study(request, pk))
     return HttpResponse(status=204)

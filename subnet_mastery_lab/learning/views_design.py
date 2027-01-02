@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 
 from .forms import DifficultyForm
-from .models import LearnerProfile, NetworkDesignAttempt, WrittenReflection
+from .models import NetworkDesignAttempt, WrittenReflection
 from .services import demos
 from .services import kinds
 from .services import progress_tracker as tracker
@@ -53,7 +53,7 @@ def _submit(learner, parent, rows):
 
 @never_cache
 def design(request, pk=None):
-    learner = LearnerProfile.local()
+    learner = request.learner
     if request.method == "POST" and "qtype" in request.POST:
         form = DifficultyForm(request.POST)
         if request.POST["qtype"] in PRACTICE_TYPES and form.is_valid():
@@ -106,7 +106,7 @@ def design(request, pk=None):
 @never_cache
 def design_reveal(request, pk):
     """One worked plan, offered only for a requirement that has been attempted."""
-    learner = LearnerProfile.local()
+    learner = request.learner
     lock = tracker.explorer_lock(learner)
     if lock:
         return locked_page(request, lock)
@@ -124,10 +124,10 @@ def design_reveal(request, pk):
 
 @never_cache
 def design_demo(request):
-    lock = tracker.explorer_lock(LearnerProfile.local())
+    lock = tracker.explorer_lock(request.learner)
     if lock:
         return locked_page(request, lock)
-    tracker.mark_open_practice_assisted(LearnerProfile.local())
+    tracker.mark_open_practice_assisted(request.learner)
     return render(request, "learning/design_demo.html", {"panels": demos.plan_panels()})
 
 
@@ -135,7 +135,7 @@ def design_demo(request):
 
 @never_cache
 def explain(request):
-    learner = LearnerProfile.local()
+    learner = request.learner
     lock = tracker.explorer_lock(learner)
     if lock:
         return locked_page(request, lock)
@@ -164,7 +164,7 @@ def explain(request):
 
 @never_cache
 def reflection(request, pk):
-    learner = LearnerProfile.local()
+    learner = request.learner
     lock = tracker.explorer_lock(learner)
     if lock:
         return locked_page(request, lock)

@@ -10,6 +10,7 @@ from learning.models import (
 )
 from learning.services import answer_validator as validator
 from learning.services import progress_tracker as tracker
+from learning.tests.base import SignedInTestCase as TestCase, fresh_browser, sign_in  # noqa: F811
 
 
 def answer_of(attempt):
@@ -73,7 +74,7 @@ class DiagnosticTests(Base):
         self.client.post(url, {"attempt": first.pk, "answer": answer_of(first)})  # stale resubmit
         first.refresh_from_db()
         self.assertFalse(first.is_correct)
-        self.assertContains(Client().get(url), "question 2 of 12")
+        self.assertContains(fresh_browser().get(url), "question 2 of 12")
 
 
 class PracticeTests(Base):
@@ -226,7 +227,7 @@ class DashboardTests(Base):
         self.client.post(url, {"answer": answer_of(attempt)})
         attempt, url = self.practice("mask")
         self.client.post(url, {"solution": "1"})
-        context = Client().get(reverse("dashboard")).context  # a fresh browser
+        context = fresh_browser().get(reverse("dashboard")).context  # a fresh browser
         overall = context["overall"]
         closed = QuestionAttempt.objects.filter(is_correct__isnull=False)
         self.assertEqual(overall["attempted"], closed.count())

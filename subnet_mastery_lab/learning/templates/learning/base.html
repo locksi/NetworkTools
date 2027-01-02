@@ -44,6 +44,15 @@
           <input type="search" name="q" id="site-search" placeholder="Search" aria-label="Search lessons, labs, networks and pages" value="{{ search_query|default:'' }}" maxlength="80">
           <kbd aria-hidden="true">/</kbd>
         </form>
+        <details class="account">
+          <summary class="icon-button" aria-label="Account: {{ user.get_username }}"><span aria-hidden="true">{{ user.get_username|slice:":1"|upper }}</span></summary>
+          <div class="account-menu card">
+            <p>Signed in as <strong>{{ user.get_username }}</strong></p>
+            <a href="{% url 'password_change' %}">Change password</a>
+            {% if user.is_staff %}<a href="{% url 'admin:index' %}">Administration</a>{% endif %}
+            <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="ghost">Sign out</button></form>
+          </div>
+        </details>
         <button type="button" id="theme-toggle" class="icon-button" aria-label="Switch between light and dark" data-tip="Light or dark">{% icon "sun-moon" %}</button>
       </header>
       <main id="main" tabindex="-1">

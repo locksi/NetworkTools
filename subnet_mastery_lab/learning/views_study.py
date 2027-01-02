@@ -5,7 +5,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 
 from . import learning_config as config
-from .models import LearnerProfile, PracticeSession, QuestionAttempt, ReviewAttempt
+from .models import PracticeSession, QuestionAttempt, ReviewAttempt
 from .presenters import handle_submission, question_context
 from .services import kinds
 from .services import progress_tracker as tracker
@@ -19,7 +19,7 @@ ROLE_LABELS = {"review": "Scheduled review", "weak": "Focus practice", "mix": "M
 
 
 def smart_study(request):
-    learner = LearnerProfile.local()
+    learner = request.learner
     session = planner.current_session(learner, Mode.SMART)
     if request.method == "POST":
         length = request.POST.get("length")
@@ -40,7 +40,7 @@ def smart_study(request):
 
 
 def review(request):
-    learner = LearnerProfile.local()
+    learner = request.learner
     if request.method == "POST":
         session = planner.start_review(learner)
         return redirect("study_play", pk=session.pk) if session else redirect("review")
@@ -95,7 +95,7 @@ def _feedback(session, attempt):
 @never_cache
 def play(request, pk):
     session = get_object_or_404(
-        PracticeSession, pk=pk, learner=LearnerProfile.local(), mode__in=[Mode.REVIEW, Mode.SMART])
+        PracticeSession, pk=pk, learner=request.learner, mode__in=[Mode.REVIEW, Mode.SMART])
 
     if request.method == "POST":
         if "stop" in request.POST:

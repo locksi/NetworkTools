@@ -1,0 +1,48 @@
+{% extends "learning/base.html" %}
+{% block title %}Networking Syllabus · Network Mastery Lab{% endblock %}
+{% block content %}
+<h1>Networking Syllabus</h1>
+<p class="muted">Ten phases from first principles towards network administration. Study them in order; the status of each topic says what is really here.</p>
+
+<div class="card syllabus-start">
+  {% if next_up %}<p><strong>{% if started %}Next in order:{% else %}Start here:{% endif %}</strong>
+    <a href="{{ next_up.url }}">{{ next_up.number }} {{ next_up.title }}</a></p>
+    {% if not started %}<p class="muted">Phase 1 has no lessons yet, so the first lesson is in Phase 2. You can read Phase 1's goals below.</p>{% endif %}
+  {% else %}<p>You have completed every lesson and lab that the syllabus links.</p>{% endif %}
+  {% if resume %}<p><strong>Continue where you left off:</strong> <a href="{{ resume.url }}">{{ resume.title }}</a></p>{% endif %}
+</div>
+
+<form method="get" class="syllabus-filter" role="search" aria-label="Filter the syllabus">
+  <label>Search <input type="search" name="q" value="{{ query }}" maxlength="80"></label>
+  <label>Phase <select name="phase"><option value="">All phases</option>{% for value, title in choices %}<option value="{{ value }}"{% if value == phase %} selected{% endif %}>{{ value }}. {{ title }}</option>{% endfor %}</select></label>
+  <label>Content <select name="status"><option value="">Any</option>{% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <button type="submit">Filter</button>
+  {% if query or phase or status %}<a href="{% url 'syllabus' %}">Clear</a>{% endif %}
+</form>
+
+{% for part in phases %}
+<section aria-labelledby="phase-{{ part.number }}">
+  <h2 id="phase-{{ part.number }}">Phase {{ part.number }} — {{ part.title }}</h2>
+  <p class="muted">{{ part.summary }}
+    {% if part.countable %}<span class="syllabus-count">{{ part.done }} of {{ part.countable }} topics with content completed.</span>
+    <progress max="{{ part.countable }}" value="{{ part.done }}" aria-label="Phase {{ part.number }}: {{ part.done }} of {{ part.countable }} completed"></progress>
+    {% else %}<span class="syllabus-count">Nothing to complete yet.</span>{% endif %}</p>
+  <ul class="syllabus-list">
+    {% for row in part.topics %}
+    <li class="card syllabus-topic {{ row.topic.status }}" id="topic-{{ row.topic.key }}">
+      <h3><span class="muted">{{ row.number }}</span> {{ row.topic.title }}</h3>
+      <p class="tags"><span class="tag {{ row.topic.status }}">{{ row.label }}</span>{% if row.state %} <span class="tag state">Your progress: {{ row.state }}</span>{% endif %}</p>
+      <p>{{ row.topic.understand }}</p>
+      {% if row.topic.note %}<p class="muted">{{ row.topic.note }}</p>{% endif %}
+      {% if row.needs %}<p class="muted">Study first: {% for need in row.needs %}<a href="{% url 'syllabus' %}#topic-{{ need.key }}">{{ need.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+      {% if row.items or row.links %}<ul class="syllabus-items">
+        {% for item in row.items %}<li>{{ item.kind }}: <a href="{{ item.url }}">{{ item.title }}</a> <span class="muted">({{ item.state }})</span></li>{% endfor %}
+        {% for link in row.links %}<li><a href="{{ link.url }}">{{ link.title }}</a></li>{% endfor %}
+      </ul>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% empty %}<p role="status">No topics match. <a href="{% url 'syllabus' %}">Show the whole syllabus</a>.</p>
+{% endfor %}
+{% endblock %}

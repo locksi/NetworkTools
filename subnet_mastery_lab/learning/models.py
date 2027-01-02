@@ -5,7 +5,10 @@ from django.db import models
 
 
 class LearnerProfile(models.Model):
-    """The single local learner. ``user`` is unused until authentication is added."""
+    """One person's study record. Everything a learner saves hangs off their profile.
+
+    ``user`` is empty only on the profile of the single-user versions, until an
+    administrator assigns it with ``manage.py assign_learner``."""
 
     class Track(models.TextChoices):
         NETWORK_PLUS = "network_plus", "CompTIA Network+"
@@ -25,7 +28,13 @@ class LearnerProfile(models.Model):
         return self.name
 
     @classmethod
+    def for_user(cls, user):
+        profile, _ = cls.objects.get_or_create(user=user, defaults={"name": user.get_username()[:80]})
+        return profile
+
+    @classmethod
     def local(cls):
+        """The profile of the single-user versions (and of tests). Views must not use this.""" 
         profile, _ = cls.objects.get_or_create(pk=1)
         return profile
 

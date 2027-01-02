@@ -24,6 +24,7 @@ from learning.services import study_planner as planner
 
 from .test_adaptive import NINE_AM, Base, Milestone3MigrationTests, post_data, right
 from .schema import restore_latest
+from learning.tests.base import fresh_browser
 
 
 class IntensiveBase(Base):
@@ -100,7 +101,7 @@ class SessionTests(IntensiveBase):
         self.assertContains(page, "Intensive Study summary")
         self.assertEqual(page.context["summary"]["final"]["independent"], 8)
         self.assertEqual(page.context["summary"]["break_minutes"], 10)
-        self.assertContains(Client().get(reverse("dashboard")), "Sessions completed: 1")
+        self.assertContains(fresh_browser().get(reverse("dashboard")), "Sessions completed: 1")
 
     def test_time_is_counted_per_stage_and_breaks_separately(self):
         study = self.start()
@@ -134,7 +135,7 @@ class SessionTests(IntensiveBase):
     def test_resumes_from_a_fresh_browser_and_only_one_can_be_open(self):
         study = self.start()
         self.answer(study)
-        other = Client()
+        other = fresh_browser()
         self.assertEqual(other.post(reverse("intensive")).url, self.url)
         self.assertContains(other.get(reverse("dashboard")), "Resume session")
         with self.assertRaises(IntegrityError), transaction.atomic():

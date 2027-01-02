@@ -38,6 +38,13 @@ from django.conf import settings; settings.ALLOWED_HOSTS = ["testserver"]
 from django.test import Client
 from simulator.models import NetworkTopology
 client = Client()
+from django.contrib.auth import get_user_model
+from learning.models import LearnerProfile
+user, _ = get_user_model().objects.get_or_create(username="upgrade-check")    # in the copy only
+profile = LearnerProfile.local()
+profile.user = profile.user or user
+profile.save()
+client.force_login(profile.user)
 paths = ["/", "/academy/", "/map/", "/progress/", "/performance/", "/notes/", "/review/", "/simulator/",
          "/simulator/labs/", "/simulator/troubleshoot/"]
 paths += [f"/simulator/{t.pk}/" for t in NetworkTopology.objects.all()]

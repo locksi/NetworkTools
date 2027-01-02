@@ -11,6 +11,7 @@ urlpatterns = [
     path("notes/bookmark/", views_notes.bookmark, name="bookmark"),
     path("goal/", views_platform.set_goal, name="set_goal"),
     path("academy/", views_platform.academy_page, name="academy"),
+    path("academy/syllabus/", views_platform.syllabus_page, name="syllabus"),
     path("academy/assessment/<int:pk>/", views_networking.assessment, name="assessment"),
     path("academy/<slug:code>/", views_networking.module, name="module"),
     path("academy/<slug:code>/practice/", views_networking.module_practice, name="module_practice"),

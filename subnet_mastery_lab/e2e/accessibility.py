@@ -22,7 +22,8 @@ TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 PAGES = ["/", "/academy/", "/academy/net06/", "/subnet/", "/learn/", "/learn/ipv4-addresses/", "/explorer/", "/practice/",
          "/binary/", "/puzzles/", "/design/", "/explain/", "/recall/", "/map/", "/progress/", "/performance/",
          "/mistakes/", "/study/", "/intensive/", "/review/", "/challenge/", "/assessments/", "/notes/",
-         "/settings/", "/help/", "/search/?q=vlan", "/simulator/", "/simulator/labs/", "/simulator/troubleshoot/"]
+         "/settings/", "/help/", "/search/?q=vlan", "/simulator/", "/simulator/labs/", "/simulator/troubleshoot/",
+         "/academy/syllabus/", "/accounts/password/"]
 
 LAYOUT = """() => {
   const found = [];
@@ -100,6 +101,12 @@ def main():
                 for problem in audit(browser, path, theme, size, size in AXE_SIZES, axe_source):
                     records.append({"path": path, "theme": theme, "size": f"{size[0]}x{size[1]}", **problem})
                 loads += 1
+    browser.page.context.clear_cookies()          # the sign-in page is only shown to visitors
+    for theme in ("light", "dark"):
+        for size in (AXE_SIZES if args.quick else SIZES):
+            for problem in audit(browser, "/accounts/login/", theme, size, size in AXE_SIZES, axe_source):
+                records.append({"path": "/accounts/login/", "theme": theme, "size": f"{size[0]}x{size[1]}", **problem})
+            loads += 1
     scripts = browser.problems + server.errors()
     kept = [r for r in records if accepted(r)]
     records = [r for r in records if not accepted(r)]

@@ -9,7 +9,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from .curriculum import BY_SLUG, LESSONS, MODULES
 from .forms import DifficultyForm
-from .models import LearnerProfile, LessonProgress, PracticeSession, QuestionAttempt
+from .models import LessonProgress, PracticeSession, QuestionAttempt
 from .presenters import diagrams_for, handle_submission, question_context
 from .services import challenges
 from .services import notebook
@@ -43,12 +43,12 @@ def locked_page(request, lock):
 
 @require_GET
 def curriculum(request):
-    return render(request, "learning/curriculum.html", lessons.overview(LearnerProfile.local()))
+    return render(request, "learning/curriculum.html", lessons.overview(request.learner))
 
 
 @require_GET
 def continue_learning(request):
-    pick = lessons.overview(LearnerProfile.local())["recommended"]
+    pick = lessons.overview(request.learner)["recommended"]
     if pick:
         return redirect("lesson", slug=pick["lesson"].slug)
     return redirect("curriculum")
@@ -64,7 +64,7 @@ def lesson(request, slug):
     item = BY_SLUG.get(slug)
     if item is None:
         raise Http404("No such lesson")
-    learner = LearnerProfile.local()
+    learner = request.learner
     progress = lessons.open_lesson(learner, item)
 
     step = request.POST.get("step") or request.GET.get("step") or lessons.STEPS[progress.step]
@@ -189,7 +189,7 @@ def _start_from(request, allowed):
     qtype = request.POST.get("qtype")
     form = DifficultyForm(request.POST)
     if qtype in allowed and form.is_valid():
-        return new_practice(LearnerProfile.local(), qtype, form.cleaned_data["difficulty"])
+        return new_practice(request.learner, qtype, form.cleaned_data["difficulty"])
     return None
 
 
@@ -219,7 +219,7 @@ def binary_training(request):
         response = _start_from(request, BINARY_TYPES)
         if response:
             return response
-    learner = LearnerProfile.local()
+    learner = request.learner
     lock = tracker.explorer_lock(learner)
     if lock:
         return locked_page(request, lock)
@@ -235,7 +235,7 @@ def binary_training(request):
 # --- challenges --------------------------------------------------------------------
 
 def challenge_list(request):
-    learner = LearnerProfile.local()
+    learner = request.learner
     if request.method == "POST":
         form = DifficultyForm(request.POST)
         slug = request.POST.get("slug")
@@ -258,7 +258,7 @@ def challenge_list(request):
 def challenge_play(request, pk):
     session = get_object_or_404(
         PracticeSession.objects.select_related("challenge"),
-        pk=pk, learner=LearnerProfile.local(), mode=PracticeSession.Mode.CHALLENGE,
+        pk=pk, learner=request.learner, mode=PracticeSession.Mode.CHALLENGE,
         challenge__isnull=False,  # a quit run has no result record
     )
     definition = challenges.CHALLENGES[session.challenge.slug]

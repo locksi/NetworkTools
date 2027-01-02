@@ -7,6 +7,7 @@ from django.utils import timezone
 from ..models import LearnerProfile, QuestionAttempt
 from ..services import analytics, modules
 from .test_networking import answer
+from learning.tests.base import SignedInTestCase as TestCase  # noqa: F811
 
 
 class Figures(TestCase):

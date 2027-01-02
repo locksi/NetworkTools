@@ -13,6 +13,7 @@ from simulator.models import CommandRecord, ConfigArchive
 from simulator.services import restrictions, store
 
 from .builders import access, build, find, host, router, trunk, vswitch
+from learning.tests.base import SignedInTestCase as TestCase  # noqa: F811
 
 
 def network():

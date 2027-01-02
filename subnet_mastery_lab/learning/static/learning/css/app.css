@@ -394,3 +394,33 @@ button.linkish, button.linkish:hover { background: none; border: 0; padding: 0; 
 
 /* Hidden helper text inside a wide table must not widen the page. */
 .scroll { position: relative; }
+
+/* Accounts */
+body.auth { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: var(--s4); }
+.auth-card { width: min(24rem, 100%); }
+.auth-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
+.auth-head .brand { display: flex; align-items: center; gap: var(--s2); font-weight: 600; margin: 0; }
+.auth-card form, .auth-form { display: flex; flex-direction: column; gap: var(--s2); }
+.auth-form { max-width: 28rem; }
+.auth-form div { display: flex; flex-direction: column; gap: var(--s1); }
+.auth-card input { width: 100%; }
+.notice.error, .auth-form .errorlist { color: var(--bad); }
+.account { position: relative; }
+.account summary { list-style: none; cursor: pointer; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.account summary::-webkit-details-marker { display: none; }
+.account-menu { position: absolute; right: 0; top: 100%; z-index: 40; min-width: 13rem; display: flex; flex-direction: column; gap: var(--s2); box-shadow: var(--shadow-lift); }
+.account-menu p { margin: 0; }
+
+/* Networking syllabus */
+.syllabus-filter { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: end; margin-block: var(--s4); }
+.syllabus-filter label { display: flex; flex-direction: column; gap: var(--s1); max-width: 100%; }
+.syllabus-filter select { max-width: 100%; }
+.syllabus-list, .syllabus-items { margin: 0; padding: 0; list-style: none; }
+.syllabus-list { display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); }
+.syllabus-topic { margin: 0; overflow-wrap: anywhere; scroll-margin-top: 5rem; }
+.syllabus-topic h3 { margin-top: 0; }
+.syllabus-topic.planned { border-style: dashed; }
+.tag { display: inline-block; padding: 0 var(--s2); border: 1px solid var(--line-strong); border-radius: var(--r1); font-size: .8rem; }
+.tag.available { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+.tag.partial { background: var(--hint); }
+.syllabus-items li { padding-block: var(--s1); }

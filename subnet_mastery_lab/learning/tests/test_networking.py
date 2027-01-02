@@ -16,6 +16,7 @@ from learning.services import study_planner as planner
 from learning.services.kinds import switching
 from simulator.services import lab_runs
 from simulator.services.catalogue import ALL_LABS
+from learning.tests.base import SignedInTestCase as TestCase  # noqa: F811
 
 TYPES = {dsl.MC, dsl.MULTI, dsl.CALC, dsl.DIAGRAM, dsl.PACKET, dsl.CONFIG, dsl.PREDICT, dsl.TROUBLE, dsl.PRACTICAL}
 

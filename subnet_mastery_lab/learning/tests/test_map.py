@@ -4,6 +4,7 @@ from django.urls import reverse
 from ..models import LearnerProfile, ModuleProgress
 from ..services import mastery_map, modules
 from .test_networking import answer
+from learning.tests.base import SignedInTestCase as TestCase  # noqa: F811
 
 
 def nodes():

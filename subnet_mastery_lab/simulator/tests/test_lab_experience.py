@@ -4,6 +4,7 @@ from learning.models import LearnerProfile
 
 from ..services import lab_runs
 from ..services.topology import TopologyError
+from learning.tests.base import SignedInTestCase as TestCase  # noqa: F811
 
 
 class LiveChecklistAndSummary(TestCase):

@@ -18,6 +18,8 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 APP = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(APP / "e2e"))
+import signin  # noqa: E402
 
 
 class Server:
@@ -36,6 +38,7 @@ class Server:
                         DJANGO_ALLOWED_HOSTS="127.0.0.1")
         self.env.pop("DJANGO_SETTINGS_MODULE", None)
         subprocess.run([sys.executable, "manage.py", "migrate", "-v0"], cwd=APP, env=self.env, check=True)
+        signin.create(APP, self.env)
         self.log = self.out / "server.log"
         self.process = None
         self.start()
@@ -87,6 +90,7 @@ class Browser:
         page.on("console", lambda m: m.type == "error" and self.problems.append(f"console: {m.text} at {page.url}"))
         page.on("response", lambda r: r.status >= 400 and self.problems.append(f"HTTP {r.status} {r.url}"))
         page.on("dialog", lambda d: d.accept())
+        signin.sign_in(page, server.base)
         page.on("request", lambda r: self.pending.add(r))
         page.on("requestfinished", lambda r: self.pending.discard(r))
         page.on("requestfailed", lambda r: self.pending.discard(r))

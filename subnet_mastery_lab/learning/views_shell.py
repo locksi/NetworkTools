@@ -44,7 +44,7 @@ def search(request):
     words = query.lower().split()
     groups = {}
     if words:
-        for kind, title, extra, url in _entries(LearnerProfile.local()):
+        for kind, title, extra, url in _entries(request.learner):
             haystack = f"{title} {extra}".lower()
             if all(word in haystack for word in words):
                 # A match in the title outranks one found only in the description.
@@ -57,7 +57,7 @@ def search(request):
 
 @never_cache
 def assessments(request):
-    learner = LearnerProfile.local()
+    learner = request.learner
     open_codes = set(learner.sessions.filter(mode=PracticeSession.Mode.ASSESS, completed_at=None)
                      .values_list("attempts__qtype", flat=True))
     rows = [{**row, "resume": row["code"] in open_codes} for row in modules.rows(learner)]
@@ -68,7 +68,7 @@ def assessments(request):
 
 @never_cache
 def performance(request):
-    learner = LearnerProfile.local()
+    learner = request.learner
     context = tracker.dashboard(learner)
     context["curriculum"] = lessons.overview(learner)
     context["network"] = mastery_map.overview(learner)
@@ -83,7 +83,7 @@ def performance(request):
 
 
 def settings_page(request):
-    learner = LearnerProfile.local()
+    learner = request.learner
     return render(request, "learning/settings.html",
                   {"learner": learner, "tracks": LearnerProfile.Track.choices, "goals": range(1, 8)})
 

@@ -4,6 +4,7 @@ from django.urls import reverse
 from ..models import Bookmark, LearnerProfile, ModuleProgress, StudyNote
 from ..networking import MODULES
 from ..services import modules
+from learning.tests.base import SignedInTestCase as TestCase  # noqa: F811
 
 KEY = "module:net07"
 
